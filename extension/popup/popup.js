@@ -503,6 +503,46 @@ element('github_link').addEventListener('click', guarded(async event => {
     await messenger.windows.openDefaultBrowser(shared.homepage_url);
 }));
 
+let update_check_busy = false;
+
+// the link shows the status of a check in its own place; status text is greyed out and does not react to clicks
+function set_update_link(text, is_status) {
+    const link = element('check_updates_link');
+    link.textContent = text;
+    link.title = is_status ? text : '';
+    link.classList.toggle('status', is_status);
+}
+
+function wait(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+// the check goes through the background page, which reloads the add-on once a found update is installed; the popup
+// closes with it and opens again on the release notes. any other result shows for a moment before the link is back
+element('check_updates_link').addEventListener('click', guarded(async event => {
+    event.preventDefault();
+    if (update_check_busy) {
+        return;
+    }
+    update_check_busy = true;
+    set_update_link('checking for updates...', true);
+    let result;
+    try {
+        result = await messenger.runtime.sendMessage({ type: 'check_for_updates' });
+    } catch (error) {
+        result = { status: 'error', reason: error.message || String(error) };
+    }
+    if (result.status === 'updating') {
+        const busy = last_state && shared.busy_phases.has(last_state.phase);
+        set_update_link('updating to ' + result.version + (busy ? ' after the current run' : '...'), true);
+        return;
+    }
+    set_update_link(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
+    await wait(result.status === 'latest' ? 2000 : 4000);
+    set_update_link('check for updates', false);
+    update_check_busy = false;
+}));
+
 element('back_button').addEventListener('click', close_overlay);
 element('settings_back_button').addEventListener('click', close_overlay);
 
@@ -515,13 +555,23 @@ element('rescan_button').addEventListener('click', guarded(async () => {
 messenger.compactor.on_update.addListener(render);
 
 guarded(async () => {
-    const stored = await messenger.storage.local.get(['last_result', 'update_notice', 'settings']);
+    const stored = await messenger.storage.local.get([
+        'last_result',
+        'update_notice',
+        'settings',
+        'open_notes_after_update',
+    ]);
     last_result = stored.last_result || null;
     update_notice = stored.update_notice || null;
     settings = { ...shared.default_settings, ...stored.settings };
     render_update_link();
     const state = await messenger.compactor.get_state();
     render(state);
+    // after an update asked for on the settings page, the popup opens on the release notes
+    if (stored.open_notes_after_update) {
+        await messenger.storage.local.remove('open_notes_after_update');
+        await show_update_notes();
+    }
     // a fresh scan is cheap, so the numbers are rebuilt every time the popup opens while nothing is running
     if (state.phase === 'idle' || state.phase === 'ready') {
         await scan();

@@ -1,3 +1,7 @@
+## version 1.5 (November 29, 2026)
+
+- the settings page has a "check for updates" link: a new version is installed right away, or after the current run if one is going, and the popup then opens on its release notes
+
 ## version 1.4 (November 29, 2026)
 
 - the add-on can now also empty the trash and the spam folders of every account before compacting; these folders are found by the *role* Thunderbird gives them, not by their name, and are emptied with Thunderbird's own routines, subfolders included

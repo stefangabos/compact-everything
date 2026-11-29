@@ -6,6 +6,9 @@ const shared = {
 
     label: 'compact everything',
 
+    // phases of a scan or run, during which an update of the add-on waits
+    busy_phases: new Set(['running', 'stopping', 'scanning', 'emptying']),
+
     // folder roles that can be emptied before compacting, in the order they are shown, and how each is named
     empty_kinds: ['trash', 'junk'],
     empty_kind_names: { trash: 'trash', junk: 'spam' },

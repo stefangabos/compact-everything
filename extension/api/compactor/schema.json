@@ -48,6 +48,13 @@
         "description": "lets the folders being emptied or compacted finish and starts no new ones",
         "async": true,
         "parameters": []
+      },
+      {
+        "name": "check_for_updates",
+        "type": "function",
+        "description": "checks the add-on for an update and installs one that is found; resolves with the status 'latest', 'updating' with the new version, or 'error' with the reason",
+        "async": true,
+        "parameters": []
       }
     ],
     "events": [

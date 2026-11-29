@@ -399,6 +399,22 @@ details.failed summary {
     font-size: 12px;
 }
 
+/* the update link shows the status of a check in its own place, size and line, so nothing around it moves */
+#check_updates_link {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: top;
+}
+
+#check_updates_link.status {
+    color: var(--muted);
+    cursor: default;
+    text-decoration: none;
+}
+
 /* same weight and size as the headings of the settings page */
 .label.error {
     color: var(--error);
