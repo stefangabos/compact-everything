@@ -4,12 +4,16 @@
 
 const busy_phases = shared.busy_phases;
 
+// an update asked for in the popup opens the release notes only when it is installed within this long, so an update
+// that waits behind a long run does not open the popup at some random later moment
+const NOTES_AFTER_UPDATE_MS = 60 * 1000;
+
 let last_saved_finish = null;
 let last_badge_text = null;
 let last_title = null;
 let update_waiting = false;
 let update_check_running = false;
-let update_asked_for = false;
+let update_asked_at = null;
 let reloading = false;
 
 function log_error(error) {
@@ -61,7 +65,7 @@ async function remember_result(state) {
 // reload, as nothing else survives it
 async function reload_for_update() {
     try {
-        if (update_asked_for) {
+        if (update_asked_at !== null && Date.now() - update_asked_at < NOTES_AFTER_UPDATE_MS) {
             await messenger.storage.local.set({ open_notes_after_update: true });
         }
     } finally {
@@ -90,7 +94,7 @@ async function check_for_updates() {
     try {
         const result = await messenger.compactor.check_for_updates();
         if (result.status === 'updating') {
-            update_asked_for = true;
+            update_asked_at = Date.now();
         }
         return result;
     } finally {
