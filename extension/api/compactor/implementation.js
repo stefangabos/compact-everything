@@ -16,6 +16,9 @@ const FOLDER_TIMEOUT_MS = 30 * 60 * 1000;
 // a trash or spam folder whose emptying has not reported back after this long is recorded as timed out
 const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 
+// how long a server folder is given to fetch its message list before it is emptied with the messages already known
+const SYNC_TIMEOUT_MS = 2 * 60 * 1000;
+
 // minimum delay between two update events sent to the popup and the background page
 const UPDATE_THROTTLE_MS = 150;
 
@@ -566,6 +569,40 @@ async function reindex_local_folder(folder) {
     return 'timeout';
 }
 
+// a folder on a server can hold messages Thunderbird has not fetched yet, which an emptying that works from the local
+// message list leaves behind; the list is brought up to date first. a sync that fails or takes too long leaves the
+// emptying with the messages already known, as Exchange reports only syncs that succeed
+function sync_server_folder(folder) {
+    return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+            if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve();
+            }
+        };
+        const listener = {
+            QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
+            OnStartRunningUrl() {},
+            OnStopRunningUrl() {
+                finish();
+            },
+        };
+        const timer = setTimeout(finish, SYNC_TIMEOUT_MS);
+        try {
+            // the first parameter is a message window in older versions and a boolean in newer ones, null fits both
+            if (is_imap_folder(folder)) {
+                folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateFolderWithListener(null, listener);
+            } else {
+                folder.getNewMessages(null, listener);
+            }
+        } catch (error) {
+            finish();
+        }
+    });
+}
+
 // empties one folder the way Thunderbird's own commands do: a trash through the account's own routine, a spam folder
 // by deleting its subfolders and then all its messages, without moving them to the trash
 async function empty_target(kind, target) {
@@ -581,6 +618,9 @@ async function empty_target(kind, target) {
         if (index_status !== Cr.NS_OK) {
             return { status: index_status, message_count: 0 };
         }
+    } else if (kind === 'junk' || !is_imap_folder(folder)) {
+        // an IMAP trash is emptied on the server as a whole, every other server folder from its local message list
+        await sync_server_folder(folder);
     }
     const count = message_count(folder);
     let deleted_messages = false;
