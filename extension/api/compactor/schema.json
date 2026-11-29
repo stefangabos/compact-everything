@@ -37,6 +37,12 @@
                 "type": "boolean",
                 "optional": true,
                 "description": "empties the spam folders of every account before compacting"
+              },
+              "trigger": {
+                "type": "string",
+                "optional": true,
+                "enum": ["manual", "automatic"],
+                "description": "what started the run, kept in its result for the history; manual when left out"
               }
             }
           }

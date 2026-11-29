@@ -33,6 +33,15 @@ const shared = {
         return 0;
     },
 
+    // the history keeps the runs of the last 12 calendar months, the current one included
+    history_months: 12,
+
+    // start of the oldest month the history keeps, as a timestamp
+    history_start(now) {
+        const date = new Date(now);
+        return new Date(date.getFullYear(), date.getMonth() - (shared.history_months - 1), 1).getTime();
+    },
+
     percent_done(progress) {
         return progress.total ? Math.floor((progress.done * 100) / progress.total) : 0;
     },

@@ -1,6 +1,7 @@
 ## version 1.5 (TBA)
 
 - added a "check for updates" link to the setings page
+- added a history of the runs of the last 12 months, with the latest runs and a bar chart of the space recovered per month
 - fixed a 10 minute wait when emptying the spam folder of an Exchange account fails
 - fixed spam messages on IMAP accounts staying on the server, marked as deleted, when a run stopped right after emptying
 - fixed local trash and spam folders whose index was missing or out of date being skipped or failing to empty

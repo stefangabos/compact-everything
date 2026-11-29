@@ -913,6 +913,7 @@ function finish_run() {
         failed_count: progress.failed_count,
         empty_failed_count: progress.empty_failed_count,
         rescan_failed: progress.rescan_failed,
+        trigger: progress.trigger,
         started_at: progress.started_at,
         finished_at: Date.now(),
         // a stop only counts when it actually left folders out
@@ -1206,6 +1207,7 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                         empty_failed_count: 0,
                         rescan_failed: false,
                         savings: [],
+                        trigger: options && options.trigger === 'automatic' ? 'automatic' : 'manual',
                         started_at: Date.now(),
                     };
                     emptying = kinds.length

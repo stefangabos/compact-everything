@@ -353,6 +353,66 @@ details.failed summary {
     color: var(--text);
 }
 
+/* the first icon button takes the free space of the title row, the ones after it sit right next to it */
+.icon_button + .icon_button {
+    margin-left: 0;
+}
+
+/* twelve monthly bars, oldest on the left; heights follow the largest month and an empty month keeps a thin stub */
+.chart {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 4px;
+    height: 110px;
+}
+
+.chart[hidden] {
+    display: none;
+}
+
+.chart_column {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.chart_bar_area {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+}
+
+.chart_bar {
+    width: 100%;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+}
+
+.chart_bar.empty {
+    background: var(--track);
+}
+
+.chart_label {
+    font-size: 10px;
+    line-height: 1;
+    text-align: center;
+    color: var(--muted);
+}
+
+.chart_label.current {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* a second, smaller line under the name of a list row */
+.list .detail {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+}
+
 /* settings and about are two groups: headings sit close to their content, the groups further apart */
 .settings_view {
     gap: 20px;

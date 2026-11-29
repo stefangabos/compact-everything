@@ -18,7 +18,7 @@ When you delete or move messages, Thunderbird does not remove them from disk rig
 - shows live progress: folders done, space recovered so far, and the folders being worked on right now
 - reports the real result, measured on disk: total space recovered, a breakdown by account, the folders that shrank the most, and any folder that could not be compacted, with the reason
 - keeps working when the popup is closed, with the progress shown as a percentage on the toolbar button
-- remembers the result of the last run
+- remembers the result of the last run, and keeps a history of the runs of the last 12 months behind the chart icon: the latest runs and a bar chart of the space recovered per month
 
 ## Screenshots
 
@@ -70,7 +70,7 @@ Packages the `extension` folder into `compact-everything.xpi`.
 
 ## Privacy
 
-The add-on does not collect, send or share any data. It reads folder information and file sizes on your computer, and keeps the result of the last run in the add-on's local storage. Thunderbird itself checks this repository for new versions of the add-on about once a day, and also when *check for updates* is clicked on the settings page.
+The add-on does not collect, send or share any data. It reads folder information and file sizes on your computer, and keeps the result of the last run and the history of the last 12 months in the add-on's local storage. Thunderbird itself checks this repository for new versions of the add-on about once a day, and also when *check for updates* is clicked on the settings page.
 
 ## License
 

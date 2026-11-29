@@ -11,6 +11,7 @@ const views = {
     done: element('view_done'),
     changelog: element('view_changelog'),
     settings: element('view_settings'),
+    history: element('view_history'),
 };
 
 const releases_url = shared.homepage_url + '/releases';
@@ -81,7 +82,8 @@ function show_view(name) {
     }
 }
 
-// fills a list with name / value rows, the value in a badge whose fill shows the row's share of the largest value
+// fills a list with name / value rows, the value in a badge whose fill shows the row's share of the largest value;
+// a row with a detail shows it on a smaller line under the name
 function fill_list(list, rows, with_share) {
     list.replaceChildren();
     const largest = rows.reduce((maximum, row) => Math.max(maximum, row.amount || 0), 0);
@@ -90,6 +92,12 @@ function fill_list(list, rows, with_share) {
         const name = document.createElement('span');
         name.className = 'name';
         name.textContent = row.name;
+        if (row.detail) {
+            const detail = document.createElement('span');
+            detail.className = 'detail';
+            detail.textContent = row.detail;
+            name.append(detail);
+        }
         const value = document.createElement('span');
         value.className = 'value';
         const badge = document.createElement('span');
@@ -491,6 +499,135 @@ element('settings_button').addEventListener('click', () => {
     }
 });
 
+// one entry per calendar month of the history, oldest first, with what its runs recovered
+function history_months(history, now) {
+    const today = new Date(now);
+    const months = [];
+    for (let back = shared.history_months - 1; back >= 0; back--) {
+        const start = new Date(today.getFullYear(), today.getMonth() - back, 1);
+        const end = new Date(today.getFullYear(), today.getMonth() - back + 1, 1);
+        const runs = history.filter(entry =>
+            entry.finished_at >= start.getTime() && entry.finished_at < end.getTime()
+        );
+        months.push({
+            start,
+            current: back === 0,
+            run_count: runs.length,
+            recovered_bytes: runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0),
+        });
+    }
+    return months;
+}
+
+function render_history_chart(months) {
+    const chart = element('history_chart');
+    chart.replaceChildren();
+    const largest = months.reduce((maximum, month) => Math.max(maximum, month.recovered_bytes), 0);
+    for (const month of months) {
+        const label_text = month.start.toLocaleString([], { month: 'long', year: 'numeric' }) + ': ' +
+            format_bytes(month.recovered_bytes) + ' in ' + format_count(month.run_count, 'run', 'runs');
+        const column = document.createElement('div');
+        column.className = 'chart_column';
+        column.title = label_text;
+        column.setAttribute('role', 'img');
+        column.setAttribute('aria-label', label_text);
+        const area = document.createElement('div');
+        area.className = 'chart_bar_area';
+        const bar = document.createElement('div');
+        bar.className = 'chart_bar';
+        if (month.recovered_bytes > 0 && largest > 0) {
+            bar.style.height = Math.max(2, Math.round((month.recovered_bytes / largest) * 100)) + '%';
+        } else {
+            bar.classList.add('empty');
+        }
+        area.append(bar);
+        const label = document.createElement('div');
+        label.className = 'chart_label' + (month.current ? ' current' : '');
+        label.textContent = month.start.toLocaleString([], { month: 'narrow' });
+        column.append(area, label);
+        chart.append(column);
+    }
+}
+
+// the history is read from storage every time the view is drawn, so it always shows the runs that ended last
+async function render_history() {
+    const stored = await messenger.storage.local.get('history');
+    const now = Date.now();
+    const history_start = shared.history_start(now);
+    const history = (Array.isArray(stored.history) ? stored.history : [])
+        .filter(entry => entry.finished_at >= history_start)
+        .sort((first, second) => second.finished_at - first.finished_at);
+    const has_runs = history.length > 0;
+    element('history_empty').hidden = has_runs;
+    for (const id of ['history_totals', 'history_emptied', 'history_peak', 'history_chart', 'history_runs_block']) {
+        element(id).hidden = !has_runs;
+    }
+    if (!has_runs) {
+        return;
+    }
+
+    const recovered = history.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
+    const emptied = history.reduce((total, entry) => total + (entry.emptied_messages || 0), 0);
+    element('history_totals').textContent =
+        format_bytes(recovered) + ' recovered in ' + format_count(history.length, 'run', 'runs');
+    element('history_emptied').hidden = emptied === 0;
+    element('history_emptied').textContent = format_count(emptied, 'message', 'messages') + ' emptied';
+
+    const months = history_months(history, now);
+    render_history_chart(months);
+    const best = months.reduce((top, month) => (month.recovered_bytes > top.recovered_bytes ? month : top), months[0]);
+    element('history_peak').textContent = best.recovered_bytes > 0
+        ? 'best month: ' + best.start.toLocaleString([], { month: 'long', year: 'numeric' }) + ', ' +
+          format_bytes(best.recovered_bytes)
+        : '';
+
+    fill_list(
+        element('history_runs'),
+        history.slice(0, 10).map(entry => {
+            const details = [];
+            if (entry.emptied_messages) {
+                details.push('emptied ' + format_count(entry.emptied_messages, 'message', 'messages'));
+            }
+            details.push(format_count(entry.folder_count || 0, 'folder', 'folders'));
+            if (entry.failed_count) {
+                details.push(format_count(entry.failed_count, 'problem', 'problems'));
+            }
+            if (entry.stopped) {
+                details.push('stopped early');
+            }
+            return {
+                name: format_date(entry.finished_at) + (entry.trigger === 'automatic' ? ', automatic' : ''),
+                detail: details.join(', '),
+                value: format_bytes(entry.recovered_bytes || 0),
+                amount: entry.recovered_bytes || 0,
+            };
+        }),
+        true
+    );
+}
+
+async function open_history() {
+    overlay_stack.length = 0;
+    await render_history();
+    open_overlay('history');
+}
+
+element('history_button').addEventListener('click', guarded(async () => {
+    if (overlay_stack[overlay_stack.length - 1] === 'history') {
+        overlay_stack.length = 0;
+        render(last_state);
+    } else {
+        await open_history();
+    }
+}));
+
+// a run that ends while the history is open shows up in it straight away
+messenger.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.history && overlay_stack[overlay_stack.length - 1] === 'history') {
+        render_history().catch(log_error);
+    }
+});
+
 // the background page watches this setting and updates the toolbar button
 element('show_label_setting').addEventListener('change', guarded(async event => {
     settings = { ...settings, show_label: event.target.checked };
@@ -558,6 +695,7 @@ element('check_updates_link').addEventListener('click', guarded(async event => {
 
 element('back_button').addEventListener('click', close_overlay);
 element('settings_back_button').addEventListener('click', close_overlay);
+element('history_back_button').addEventListener('click', close_overlay);
 
 element('rescan_button').addEventListener('click', guarded(async () => {
     const stored = await messenger.storage.local.get('last_result');
