@@ -11,11 +11,15 @@ const NOTES_AFTER_UPDATE_MS = 60 * 1000;
 // the schedule is checked this often; a check only compares dates and starts a run when one is due
 const SCHEDULE_CHECK_MS = 60 * 1000;
 
-// no automatic run starts this soon after the background page starts, so the accounts can connect first after
-// Thunderbird starts; a run missed while Thunderbird was closed happens right after
+// no automatic run starts this soon after Thunderbird starts or the computer wakes up, so the accounts can connect
+// first; a run missed meanwhile happens right after
 const SCHEDULE_START_DELAY_MS = 3 * 60 * 1000;
 
-const background_started_at = Date.now();
+// a gap this much longer than the check interval between two checks means the computer was asleep in between
+const SCHEDULE_WAKE_GAP_MS = 3 * SCHEDULE_CHECK_MS;
+
+let schedule_quiet_until = Date.now() + SCHEDULE_START_DELAY_MS;
+let last_schedule_tick_at = Date.now();
 
 let last_saved_finish = null;
 let last_badge_text = null;
@@ -202,7 +206,8 @@ async function check_schedule() {
     if (schedule_check_running || reloading || update_waiting) {
         return;
     }
-    if (Date.now() - background_started_at < SCHEDULE_START_DELAY_MS) {
+    // nothing starts while the accounts may still be connecting, or while Thunderbird has no network
+    if (Date.now() < schedule_quiet_until || !navigator.onLine) {
         return;
     }
     schedule_check_running = true;
@@ -237,4 +242,13 @@ async function check_schedule() {
     }
 }
 
-setInterval(() => check_schedule().catch(log_error), SCHEDULE_CHECK_MS);
+// timers do not run while the computer sleeps, so the first check after waking up comes long after the one before
+// it, and starts the same delay as a start of Thunderbird
+setInterval(() => {
+    const now = Date.now();
+    if (now - last_schedule_tick_at > SCHEDULE_WAKE_GAP_MS) {
+        schedule_quiet_until = now + SCHEDULE_START_DELAY_MS;
+    }
+    last_schedule_tick_at = now;
+    check_schedule().catch(log_error);
+}, SCHEDULE_CHECK_MS);
