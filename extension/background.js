@@ -237,7 +237,11 @@ async function check_schedule() {
             trigger: 'automatic',
         });
         if (started.progress && started.progress.trigger === 'automatic' && busy_phases.has(started.phase)) {
-            await messenger.storage.local.set({ schedule_state: { ...state, anchor: slot } });
+            // a schedule changed in the popup while the run was starting keeps its new start, without this anchor
+            const current = (await messenger.storage.local.get('schedule_state')).schedule_state;
+            if (current && current.since === state.since) {
+                await messenger.storage.local.set({ schedule_state: { ...current, anchor: slot } });
+            }
         }
     } finally {
         schedule_check_running = false;
