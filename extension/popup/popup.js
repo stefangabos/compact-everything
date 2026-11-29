@@ -681,7 +681,7 @@ function render_history_chart(buckets, range) {
             format_bytes(bucket.recovered_bytes) + ' in ' + format_count(bucket.run_count, 'run', 'runs');
         const column = document.createElement('div');
         column.className = 'chart_column';
-        column.tabIndex = 0;
+        column.tabIndex = index === buckets.length - 1 ? 0 : -1;
         column.setAttribute('role', 'img');
         column.setAttribute('aria-label', label_text);
         const area = document.createElement('div');
@@ -716,6 +716,28 @@ function render_history_chart(buckets, range) {
         chart.append(column);
     });
 }
+
+// the chart is a single stop for the Tab key, on the latest bar; the arrow keys, Home and End move between the bars
+element('history_chart').addEventListener('keydown', event => {
+    const columns = [...element('history_chart').querySelectorAll('.chart_column')];
+    const index = columns.indexOf(document.activeElement);
+    if (index < 0) {
+        return;
+    }
+    const targets = {
+        ArrowLeft: Math.max(0, index - 1),
+        ArrowRight: Math.min(columns.length - 1, index + 1),
+        Home: 0,
+        End: columns.length - 1,
+    };
+    if (!(event.key in targets)) {
+        return;
+    }
+    event.preventDefault();
+    columns[index].tabIndex = -1;
+    columns[targets[event.key]].tabIndex = 0;
+    columns[targets[event.key]].focus();
+});
 
 // the history is read from storage every time the view is drawn, so it always shows the runs that ended last; the
 // totals, the chart and the run list all cover the chosen period
