@@ -264,10 +264,14 @@ function render_done(state) {
     if (failed_count > result.failed.length) {
         failed_rows.push({ name: 'and ' + (failed_count - result.failed.length).toLocaleString() + ' more', value: '' });
     }
-    // folders that could not be emptied are listed with the others, the summary counts them apart
+    // folders that could not be emptied, and a scan after emptying that failed, are listed with the others and counted
+    // apart in the summary
     const empty_failed_count = result.empty_failed_count || 0;
-    const compact_failed_count = failed_count - empty_failed_count;
+    const compact_failed_count = failed_count - empty_failed_count - (result.rescan_failed ? 1 : 0);
     const failure_parts = [];
+    if (result.rescan_failed) {
+        failure_parts.push('the folders could not be read after emptying');
+    }
     if (compact_failed_count > 0) {
         failure_parts.push(format_count(compact_failed_count, 'folder', 'folders') + ' could not be compacted');
     }

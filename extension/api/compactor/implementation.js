@@ -858,6 +858,7 @@ function finish_run() {
         failed: progress.failed.slice(),
         failed_count: progress.failed_count,
         empty_failed_count: progress.empty_failed_count,
+        rescan_failed: progress.rescan_failed,
         started_at: progress.started_at,
         finished_at: Date.now(),
         // a stop only counts when it actually left folders out
@@ -897,12 +898,9 @@ async function run() {
             progress.total = scan_result.folder_count;
         } catch (error) {
             rescan_failed = true;
+            progress.rescan_failed = true;
             console.error('compact everything: scan after emptying failed', error);
-            record_failure(
-                'all accounts',
-                'all folders',
-                'not compacted: the folders could not be read after emptying, ' + error_text(error)
-            );
+            record_failure('all accounts', 'all folders', 'could not be read after emptying: ' + error_text(error));
         }
         emptying.active = false;
         if (stop_requested || rescan_failed) {
@@ -1132,6 +1130,7 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                         failed: [],
                         failed_count: 0,
                         empty_failed_count: 0,
+                        rescan_failed: false,
                         savings: [],
                         started_at: Date.now(),
                     };
