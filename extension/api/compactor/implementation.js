@@ -442,8 +442,9 @@ function compact_folder(folder) {
 }
 
 // runs an emptying operation and resolves with the status Thunderbird reports. local folders are done when the call
-// returns, IMAP reports through the url listener, other account types through whichever listener they use, and a
-// delete on them also ends with a folder event, the only report Exchange sends when the server refuses it. an
+// returns, IMAP reports through the url listener, other account types through whichever listener they use. a failed
+// delete on those also sends a folder event, the only report Exchange gives when the server refuses it; success
+// comes from the listeners alone, as a delete made by hand in the same folder sends the same success event. an
 // operation that returns false had nothing to do
 function run_emptying_operation(folder, operation) {
     return new Promise(resolve => {
@@ -455,7 +456,7 @@ function run_emptying_operation(folder, operation) {
         } catch (error) {
             reports_through_url = false;
         }
-        // IMAP sends the "completed" event before its server has done the delete, so only the listeners count there
+        // IMAP reports a failed delete through its url listener
         const folder_listener = {
             QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
             onFolderEvent(event_folder, event) {
@@ -464,8 +465,6 @@ function run_emptying_operation(folder, operation) {
                 }
                 if (event === 'DeleteOrMoveMsgFailed') {
                     finish('delete_failed');
-                } else if (event === 'DeleteOrMoveMsgCompleted') {
-                    finish(Cr.NS_OK);
                 }
             },
         };
