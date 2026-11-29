@@ -614,67 +614,129 @@ element('settings_button').addEventListener('click', () => {
     }
 });
 
-// one entry per calendar month of the history, oldest first, with what its runs recovered
-function history_months(history, now) {
+// the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer
+const history_ranges = {
+    '7d': { unit: 'day', count: 7, gap: 6, radius: 3 },
+    '14d': { unit: 'day', count: 14, gap: 4, radius: 3 },
+    '30d': { unit: 'day', count: 30, gap: 2, radius: 2 },
+    '6m': { unit: 'month', count: 6, gap: 6, radius: 3 },
+    '12m': { unit: 'month', count: 12, gap: 4, radius: 3 },
+};
+
+// one entry per day or calendar month of the period, oldest first, with what its runs recovered
+function history_buckets(history, range, now) {
     const today = new Date(now);
-    const months = [];
-    for (let back = shared.history_months - 1; back >= 0; back--) {
-        const start = new Date(today.getFullYear(), today.getMonth() - back, 1);
-        const end = new Date(today.getFullYear(), today.getMonth() - back + 1, 1);
+    const buckets = [];
+    for (let back = range.count - 1; back >= 0; back--) {
+        const start = range.unit === 'day'
+            ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - back)
+            : new Date(today.getFullYear(), today.getMonth() - back, 1);
+        const end = range.unit === 'day'
+            ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - back + 1)
+            : new Date(today.getFullYear(), today.getMonth() - back + 1, 1);
         const runs = history.filter(entry =>
             entry.finished_at >= start.getTime() && entry.finished_at < end.getTime()
         );
-        months.push({
+        buckets.push({
             start,
             current: back === 0,
             run_count: runs.length,
             recovered_bytes: runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0),
         });
     }
-    return months;
+    return buckets;
 }
 
-function render_history_chart(months) {
+function bucket_name(bucket, range) {
+    return range.unit === 'day'
+        ? bucket.start.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric' })
+        : bucket.start.toLocaleString([], { month: 'long', year: 'numeric' });
+}
+
+// the labels under the bars: the short name of the day of the week for 7 days, the day of the month for 14 days,
+// every fifth day of the month for 30 days, and the short name of the month for the months
+function bucket_label(bucket, range) {
+    if (range.unit === 'month') {
+        return bucket.start.toLocaleString([], { month: 'short' });
+    }
+    if (range.count <= 7) {
+        return bucket.start.toLocaleString([], { weekday: 'short' });
+    }
+    if (range.count <= 14 || bucket.start.getDate() % 5 === 0) {
+        return String(bucket.start.getDate());
+    }
+    return '';
+}
+
+function render_history_chart(buckets, range) {
     const chart = element('history_chart');
     chart.replaceChildren();
-    const largest = months.reduce((maximum, month) => Math.max(maximum, month.recovered_bytes), 0);
-    for (const month of months) {
-        const label_text = month.start.toLocaleString([], { month: 'long', year: 'numeric' }) + ': ' +
-            format_bytes(month.recovered_bytes) + ' in ' + format_count(month.run_count, 'run', 'runs');
+    chart.style.setProperty('--columns', String(range.count));
+    chart.style.setProperty('--gap', range.gap + 'px');
+    chart.style.setProperty('--radius', range.radius + 'px');
+    const largest = buckets.reduce((maximum, bucket) => Math.max(maximum, bucket.recovered_bytes), 0);
+    const edge_count = Math.max(1, Math.round(buckets.length / 6));
+    buckets.forEach((bucket, index) => {
+        const label_text = bucket_name(bucket, range) + ': ' +
+            format_bytes(bucket.recovered_bytes) + ' in ' + format_count(bucket.run_count, 'run', 'runs');
         const column = document.createElement('div');
         column.className = 'chart_column';
-        column.title = label_text;
+        column.tabIndex = 0;
         column.setAttribute('role', 'img');
         column.setAttribute('aria-label', label_text);
         const area = document.createElement('div');
         area.className = 'chart_bar_area';
         const bar = document.createElement('div');
         bar.className = 'chart_bar';
-        if (month.recovered_bytes > 0 && largest > 0) {
-            bar.style.height = Math.max(2, Math.round((month.recovered_bytes / largest) * 100)) + '%';
+        if (bucket.recovered_bytes > 0 && largest > 0) {
+            bar.style.height = Math.max(2, Math.round((bucket.recovered_bytes / largest) * 100)) + '%';
         } else {
             bar.classList.add('empty');
         }
+        // the value of a bar shows above it while the bar is pointed at or has the focus; in the sixth of the chart
+        // nearest either end it lines up with that edge, so it stays inside the popup
+        const value = document.createElement('span');
+        value.className = 'chart_value';
+        if (index < edge_count) {
+            value.classList.add('from_start');
+        } else if (index >= buckets.length - edge_count) {
+            value.classList.add('from_end');
+        }
+        const amount = document.createElement('strong');
+        amount.textContent = format_bytes(bucket.recovered_bytes);
+        const period = document.createElement('span');
+        period.textContent = bucket_name(bucket, range);
+        value.append(amount, period);
+        bar.append(value);
         area.append(bar);
         const label = document.createElement('div');
-        label.className = 'chart_label' + (month.current ? ' current' : '');
-        label.textContent = month.start.toLocaleString([], { month: 'narrow' });
+        label.className = 'chart_label' + (bucket.current ? ' current' : '');
+        label.textContent = bucket_label(bucket, range);
         column.append(area, label);
         chart.append(column);
-    }
+    });
 }
 
-// the history is read from storage every time the view is drawn, so it always shows the runs that ended last
+// the history is read from storage every time the view is drawn, so it always shows the runs that ended last; the
+// totals, the chart and the run list all cover the chosen period
 async function render_history() {
     const stored = await messenger.storage.local.get('history');
     const now = Date.now();
-    const history_start = shared.history_start(now);
-    const history = (Array.isArray(stored.history) ? stored.history : [])
-        .filter(entry => entry.finished_at >= history_start)
+    const range_key = history_ranges[settings.history_range] ? settings.history_range : '12m';
+    const range = history_ranges[range_key];
+    element('history_range').value = range_key;
+    const buckets_now = history_buckets([], range, now);
+    const period_start = buckets_now[0].start.getTime();
+    const all_runs = Array.isArray(stored.history) ? stored.history : [];
+    const history = all_runs
+        .filter(entry => entry.finished_at >= period_start)
         .sort((first, second) => second.finished_at - first.finished_at);
     const has_runs = history.length > 0;
     element('history_empty').hidden = has_runs;
-    for (const id of ['history_totals', 'history_emptied', 'history_peak', 'history_chart', 'history_runs_block']) {
+    element('history_empty').textContent = all_runs.length
+        ? 'no runs in the last ' + element('history_range').selectedOptions[0].textContent
+        : 'no runs recorded yet';
+    for (const id of ['history_totals', 'history_chart', 'history_runs_block']) {
         element(id).hidden = !has_runs;
     }
     if (!has_runs) {
@@ -682,19 +744,9 @@ async function render_history() {
     }
 
     const recovered = history.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
-    const emptied = history.reduce((total, entry) => total + (entry.emptied_messages || 0), 0);
     element('history_totals').textContent =
         format_bytes(recovered) + ' recovered in ' + format_count(history.length, 'run', 'runs');
-    element('history_emptied').hidden = emptied === 0;
-    element('history_emptied').textContent = format_count(emptied, 'message', 'messages') + ' emptied';
-
-    const months = history_months(history, now);
-    render_history_chart(months);
-    const best = months.reduce((top, month) => (month.recovered_bytes > top.recovered_bytes ? month : top), months[0]);
-    element('history_peak').textContent = best.recovered_bytes > 0
-        ? 'best month: ' + best.start.toLocaleString([], { month: 'long', year: 'numeric' }) + ', ' +
-          format_bytes(best.recovered_bytes)
-        : '';
+    render_history_chart(history_buckets(history, range, now), range);
 
     fill_list(
         element('history_runs'),
@@ -720,6 +772,13 @@ async function render_history() {
         true
     );
 }
+
+// the chosen period is kept with the other settings, so the history opens on it the next time
+element('history_range').addEventListener('change', guarded(async event => {
+    settings = { ...settings, history_range: event.target.value };
+    await render_history();
+    await messenger.storage.local.set({ settings });
+}));
 
 async function open_history() {
     overlay_stack.length = 0;

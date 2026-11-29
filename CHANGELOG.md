@@ -1,7 +1,7 @@
 ## version 1.5 (TBA)
 
 - added a "check for updates" link to the setings page
-- added a history of the runs of the last 12 months, with the latest runs and a bar chart of the space recovered per month
+- added a history of the runs of the last 12 months, with the latest runs and a bar chart of the space recovered per day or per month, over the last 7, 14 or 30 days or 6 or 12 months
 - added automatic runs every day, on chosen days of the week, or on a day of the month, at a set time, with their own choice of emptying the trash and the spam folders
 - fixed a 10 minute wait when emptying the spam folder of an Exchange account fails
 - fixed spam messages on IMAP accounts staying on the server, marked as deleted, when a run stopped right after emptying

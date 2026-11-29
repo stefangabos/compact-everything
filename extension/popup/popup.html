@@ -78,15 +78,22 @@
 
     <section id="view_history" class="settings_view" hidden>
         <div>
-            <h2>last 12 months</h2>
+            <h2 class="history_heading">
+                <label for="history_range">last</label>
+                <select id="history_range">
+                    <option value="7d">7 days</option>
+                    <option value="14d">14 days</option>
+                    <option value="30d">30 days</option>
+                    <option value="6m">6 months</option>
+                    <option value="12m">12 months</option>
+                </select>
+            </h2>
             <p id="history_totals" class="small"></p>
-            <p id="history_emptied" class="muted small"></p>
-            <p id="history_peak" class="muted small"></p>
         </div>
         <div id="history_chart" class="chart"></div>
         <div id="history_runs_block">
             <h2>latest runs</h2>
-            <div class="list"><ul id="history_runs"></ul></div>
+            <div class="list history_runs_list"><ul id="history_runs"></ul></div>
         </div>
         <p id="history_empty" class="muted small" hidden>no runs recorded yet</p>
         <button id="history_back_button" type="button">back</button>

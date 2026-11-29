@@ -4,6 +4,7 @@
 const shared = {
     default_settings: {
         show_label: true,
+        history_range: '12m',
         empty_trash: false,
         empty_junk: false,
         schedule: {

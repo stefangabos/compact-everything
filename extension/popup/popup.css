@@ -358,11 +358,28 @@ details.failed summary {
     margin-left: 0;
 }
 
-/* twelve monthly bars, oldest on the left; heights follow the largest month and an empty month keeps a thin stub */
+/* the period of the history is picked in its heading, in the heading's own type */
+.history_heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.history_heading select {
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--background);
+    color: inherit;
+    font: inherit;
+}
+
+/* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
+   stub. the number of columns and the space between them come from the chosen period */
 .chart {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(var(--columns, 12), minmax(0, 1fr));
+    gap: var(--gap, 4px);
     height: 110px;
 }
 
@@ -384,9 +401,10 @@ details.failed summary {
 }
 
 .chart_bar {
+    position: relative;
     width: 100%;
     min-height: 2px;
-    border-radius: 3px 3px 0 0;
+    border-radius: var(--radius, 3px) var(--radius, 3px) 0 0;
     background: var(--accent);
 }
 
@@ -394,16 +412,89 @@ details.failed summary {
     background: var(--track);
 }
 
+.chart_column:focus {
+    outline: none;
+}
+
+/* the bar pointed at sits above its neighbours, so its value bubble is not covered by the bars after it */
+.chart_column:hover,
+.chart_column:focus {
+    position: relative;
+    z-index: 2;
+}
+
+.chart_column:hover .chart_bar,
+.chart_column:focus-visible .chart_bar {
+    filter: brightness(1.15);
+}
+
+/* the value of a bar, in a small bubble above it, centered or lined up with the chart's edge near its ends */
+.chart_value {
+    display: none;
+    position: absolute;
+    z-index: 3;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--background);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.chart_value.from_start {
+    left: 0;
+    transform: none;
+    text-align: left;
+}
+
+.chart_value.from_end {
+    right: 0;
+    left: auto;
+    transform: none;
+    text-align: right;
+}
+
+.chart_value strong {
+    display: block;
+}
+
+.chart_value span {
+    color: var(--muted);
+}
+
+.chart_column:hover .chart_value,
+.chart_column:focus .chart_value {
+    display: block;
+}
+
 .chart_label {
+    min-height: 10px;
     font-size: 10px;
     line-height: 1;
     text-align: center;
+    white-space: nowrap;
     color: var(--muted);
 }
 
 .chart_label.current {
     color: var(--text);
     font-weight: 600;
+}
+
+/* the latest runs scroll inside a box of their own, so the chart above and the back button below stay in place; the
+   box ends partway through a row, which shows there is more to scroll to */
+.history_runs_list {
+    max-height: 200px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* a second, smaller line under the name of a list row */
