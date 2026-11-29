@@ -75,6 +75,13 @@ const WAITING_INSTALL_STATES = new Set([
     AddonManager.STATE_INSTALLING,
 ]);
 
+// states in which an update has not been handed to Thunderbird for installing yet
+const CANCELLABLE_INSTALL_STATES = new Set([
+    AddonManager.STATE_AVAILABLE,
+    AddonManager.STATE_DOWNLOADING,
+    AddonManager.STATE_DOWNLOADED,
+]);
+
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
 let store_rewrite_queue = Promise.resolve();
 
@@ -991,8 +998,9 @@ function install_error_text(error) {
 }
 
 // installs an update and resolves once Thunderbird has taken it on: postponed, as the background page holds updates
-// back until no run is going, or already installed
-function install_update(install) {
+// back until no run is going, or already installed. the install is kept on the attempt so it can be cancelled
+function install_update(install, attempt) {
+    attempt.install = install;
     return new Promise(resolve => {
         let settled = false;
         const finish = result => {
@@ -1022,8 +1030,9 @@ function install_update(install) {
 }
 
 // checks this add-on for an update the way Thunderbird's add-ons manager does when asked to, and installs an update
-// that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }
-async function find_and_install_update(addon_id) {
+// that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }.
+// an attempt given up before the update is found does not install it
+async function find_and_install_update(addon_id, attempt) {
     const addon = await AddonManager.getAddonByID(addon_id);
     if (!addon) {
         return { status: 'error', reason: 'the add-on is not installed' };
@@ -1053,7 +1062,25 @@ async function find_and_install_update(addon_id) {
         );
         return waiting_install ? { status: 'updating', version: waiting_install.version } : { status: 'latest' };
     }
-    return install_update(check.found_install);
+    if (attempt.given_up) {
+        return { status: 'error', reason: 'the update check did not finish' };
+    }
+    return install_update(check.found_install, attempt);
+}
+
+// an update check past its time limit does not install anything later: an update still downloading is cancelled, as
+// installing it would reload the add-on and close the popup without warning
+function give_up_update_attempt(attempt) {
+    attempt.given_up = true;
+    const install = attempt.install;
+    if (!install || !CANCELLABLE_INSTALL_STATES.has(install.state)) {
+        return;
+    }
+    try {
+        install.cancel();
+    } catch (error) {
+        console.error('compact everything: could not cancel the update', error);
+    }
 }
 
 // a failed scan keeps the previous result and reports the error; "ready" is only announced when asked for, so a
@@ -1164,14 +1191,15 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                 // a click while a check is going joins that check
                 async check_for_updates() {
                     if (!update_check) {
+                        const attempt = { given_up: false, install: null };
                         let timer = null;
                         const time_limit = new Promise(resolve => {
-                            timer = setTimeout(
-                                () => resolve({ status: 'error', reason: 'the update check did not finish' }),
-                                UPDATE_CHECK_TIMEOUT_MS
-                            );
+                            timer = setTimeout(() => {
+                                give_up_update_attempt(attempt);
+                                resolve({ status: 'error', reason: 'the update check did not finish' });
+                            }, UPDATE_CHECK_TIMEOUT_MS);
                         });
-                        const check = find_and_install_update(context.extension.id)
+                        const check = find_and_install_update(context.extension.id, attempt)
                             .catch(error => ({ status: 'error', reason: error_text(error) }));
                         update_check = Promise.race([check, time_limit]).finally(() => {
                             clearTimeout(timer);
