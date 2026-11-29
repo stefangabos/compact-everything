@@ -518,7 +518,8 @@ function wait(milliseconds) {
 }
 
 // the check goes through the background page, which reloads the add-on once a found update is installed; the popup
-// closes with it and opens again on the release notes. any other result shows for a moment before the link is back
+// closes with it and opens again on the release notes. every result shows for a moment before the link is back, also
+// an update that waits for the current run to end
 element('check_updates_link').addEventListener('click', guarded(async event => {
     event.preventDefault();
     if (update_check_busy) {
@@ -535,9 +536,9 @@ element('check_updates_link').addEventListener('click', guarded(async event => {
     if (result.status === 'updating') {
         const busy = last_state && shared.busy_phases.has(last_state.phase);
         set_update_link('updating to ' + result.version + (busy ? ' after the current run' : '...'), true);
-        return;
+    } else {
+        set_update_link(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
     }
-    set_update_link(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
     await wait(result.status === 'latest' ? 2000 : 4000);
     set_update_link('check for updates', false);
     update_check_busy = false;
