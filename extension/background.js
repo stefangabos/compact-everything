@@ -199,9 +199,9 @@ messenger.compactor.on_update.addListener(state => {
     install_update_when_idle(state);
 });
 
-// starts the automatic run of a due slot, with the schedule's own choices of what to empty; the slot is stored as the
-// anchor before the run starts, so it is never run twice. while a run is going or an update waits to be installed,
-// the next check tries again
+// starts the automatic run of a due slot, with the schedule's own choices of what to empty; once the run has started,
+// the slot is stored as the anchor, so it is never run twice. a run that did not start, as when reading the accounts
+// failed, leaves the slot due, and while a run is going or an update waits to be installed the next check tries again
 async function check_schedule() {
     if (schedule_check_running || reloading || update_waiting) {
         return;
@@ -231,12 +231,14 @@ async function check_schedule() {
         if (busy_phases.has(run_state.phase)) {
             return;
         }
-        await messenger.storage.local.set({ schedule_state: { ...state, anchor: slot } });
-        await messenger.compactor.start({
+        const started = await messenger.compactor.start({
             empty_trash: schedule.empty_trash,
             empty_junk: schedule.empty_junk,
             trigger: 'automatic',
         });
+        if (started.progress && started.progress.trigger === 'automatic' && busy_phases.has(started.phase)) {
+            await messenger.storage.local.set({ schedule_state: { ...state, anchor: slot } });
+        }
     } finally {
         schedule_check_running = false;
     }

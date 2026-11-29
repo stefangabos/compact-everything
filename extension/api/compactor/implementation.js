@@ -997,6 +997,7 @@ function snapshot() {
                   done: progress.done,
                   recovered_bytes: progress.recovered_bytes,
                   current: progress.current.slice(),
+                  trigger: progress.trigger,
               }
             : null,
         result: run_result,
