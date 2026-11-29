@@ -503,7 +503,8 @@ async function empty_target(kind, target) {
         return { status: 'offline', message_count: 0 };
     }
     const count = message_count(folder);
-    const status = await run_emptying_operation(folder, listener => {
+    let deleted_messages = false;
+    let status = await run_emptying_operation(folder, listener => {
         if (kind === 'trash') {
             folder.emptyTrash(listener);
             return true;
@@ -517,8 +518,14 @@ async function empty_target(kind, target) {
         }
         // the second parameter is a message window in older versions and a boolean in newer ones, null fits both
         folder.deleteMessages(messages, null, true, false, listener, false);
+        deleted_messages = true;
         return true;
     });
+    // IMAP only marks the deleted spam messages, an expunge on the server takes them away, so they are gone even when
+    // the run stops before compacting or the account is skipped then
+    if (status === Cr.NS_OK && deleted_messages && is_imap_folder(folder)) {
+        status = await compact_folder(folder);
+    }
     return { status, message_count: status === Cr.NS_OK ? count : 0 };
 }
 

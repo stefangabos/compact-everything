@@ -2,6 +2,7 @@
 
 - added a "check for updates" link to the seetings page
 - fixed a 10 minute wait when emptying the spam folder of an Exchange account fails
+- fixed spam messages on IMAP accounts staying on the server, marked as deleted, when a run stopped right after emptying
 
 ## version 1.4 (November 29, 2026)
 
