@@ -552,8 +552,13 @@ async function render_schedule_status() {
     const state = stored.schedule_state && stored.schedule_state.since
         ? stored.schedule_state
         : { since: now, anchor: null };
+    // automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
     const next_run = shared.next_scheduled_run(schedule, state, now);
-    parts.push(next_run <= now ? 'next run: within a few minutes' : 'next run: ' + format_schedule_time(next_run));
+    if (next_run > now) {
+        parts.push('next run: ' + format_schedule_time(next_run));
+    } else {
+        parts.push(navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again');
+    }
     const automatic_runs = (Array.isArray(stored.history) ? stored.history : [])
         .filter(entry => entry.trigger === 'automatic')
         .sort((first, second) => second.finished_at - first.finished_at);
