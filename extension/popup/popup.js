@@ -505,12 +505,20 @@ element('github_link').addEventListener('click', guarded(async event => {
 
 let update_check_busy = false;
 
-// the link shows the status of a check in its own place; status text is greyed out and does not react to clicks
+// the link shows the status of a check in its own place; status text is greyed out, does not react to clicks, is left
+// out of the tab order and is marked disabled for screen readers, which read each change out through aria-live
 function set_update_link(text, is_status) {
     const link = element('check_updates_link');
     link.textContent = text;
     link.title = is_status ? text : '';
     link.classList.toggle('status', is_status);
+    if (is_status) {
+        link.setAttribute('aria-disabled', 'true');
+        link.setAttribute('tabindex', '-1');
+    } else {
+        link.removeAttribute('aria-disabled');
+        link.removeAttribute('tabindex');
+    }
 }
 
 function wait(milliseconds) {
