@@ -2,9 +2,18 @@
 
 // values and helpers used by both the background page and the popup
 const shared = {
-    default_settings: { show_label: true },
+    default_settings: { show_label: true, empty_trash: false, empty_junk: false },
 
     label: 'compact everything',
+
+    // folder roles that can be emptied before compacting, in the order they are shown, and how each is named
+    empty_kinds: ['trash', 'junk'],
+    empty_kind_names: { trash: 'trash', junk: 'spam' },
+
+    // "trash", "spam" or "trash and spam"
+    empty_kinds_text(kinds) {
+        return kinds.map(kind => shared.empty_kind_names[kind]).join(' and ');
+    },
 
     homepage_url: messenger.runtime.getManifest().homepage_url,
 

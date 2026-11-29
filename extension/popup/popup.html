@@ -55,13 +55,25 @@
             <span class="label">likely recoverable</span>
             <span id="ready_estimate" class="big"></span>
         </div>
+        <div class="empty_options">
+            <label class="setting_row">
+                <input type="checkbox" id="empty_trash_option">
+                <span>empty trash</span>
+                <span id="empty_trash_count" class="option_count muted"></span>
+            </label>
+            <label class="setting_row">
+                <input type="checkbox" id="empty_junk_option">
+                <span>empty spam</span>
+                <span id="empty_junk_count" class="option_count muted"></span>
+            </label>
+        </div>
         <button id="start_button" class="primary" type="button">compact all folders</button>
         <p id="last_run" class="muted small" hidden></p>
     </section>
 
     <section id="view_running" hidden>
         <div class="figure">
-            <span class="label">recovered so far</span>
+            <span id="running_label" class="label">recovered so far</span>
             <span id="running_recovered" class="big"></span>
         </div>
         <div class="bar"><div id="running_bar" class="bar_fill"></div></div>

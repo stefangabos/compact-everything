@@ -377,6 +377,19 @@ details.failed summary {
     accent-color: var(--accent);
 }
 
+/* the emptying options sit between the estimate and the button, each message count aligned to the right; the extra
+   margin makes the space around them look the same as the space between the summary and the estimate */
+.empty_options {
+    display: grid;
+    gap: 6px;
+    margin: 6px 0;
+}
+
+.option_count {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
 .info_rows {
     display: grid;
     gap: 8px;

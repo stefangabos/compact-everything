@@ -110,8 +110,11 @@ function render_summary(state) {
         element('summary').textContent = ' ';
         return;
     }
-    // after a run the size on disk is the scanned size minus what the run recovered
-    const recovered = state.phase === 'done' && state.result ? state.result.recovered_bytes : 0;
+    // after a run the size on disk is the scanned size minus what compacting recovered; the scan made after emptying
+    // already leaves out what emptying freed
+    const recovered = state.phase === 'done' && state.result
+        ? state.result.recovered_bytes - (state.result.emptied_bytes || 0)
+        : 0;
     element('summary').textContent =
         format_count(scan.account_count, 'account', 'accounts') + ', ' +
         format_count(scan.folder_count, 'folder', 'folders') + ', ' +
@@ -128,42 +131,89 @@ function render_scanning(state) {
     element('retry_button').hidden = !failed;
 }
 
+function chosen_empty_kinds() {
+    return shared.empty_kinds.filter(kind => settings['empty_' + kind]);
+}
+
+// the options stay available at 0 messages, as the count of a folder Thunderbird has not indexed yet can be behind
 function render_ready(state) {
-    element('ready_estimate').textContent = format_bytes(state.scan ? state.scan.recoverable_bytes : 0);
-    element('start_button').disabled = !state.scan || state.scan.folder_count === 0;
+    const scan = state.scan;
+    const chosen = chosen_empty_kinds();
+    let estimate = scan ? scan.recoverable_bytes : 0;
+    for (const kind of shared.empty_kinds) {
+        const empty = scan ? scan.empty[kind] : { message_count: 0, bytes: 0 };
+        const checkbox = element('empty_' + kind + '_option');
+        checkbox.checked = chosen.includes(kind);
+        element('empty_' + kind + '_count').textContent = format_count(empty.message_count, 'message', 'messages');
+        if (chosen.includes(kind)) {
+            estimate += empty.bytes;
+        }
+    }
+    element('ready_estimate').textContent = format_bytes(estimate);
+
+    const start_button = element('start_button');
+    start_button.textContent = chosen.length
+        ? 'empty ' + shared.empty_kinds_text(chosen) + ', then compact'
+        : 'compact all folders';
+    start_button.disabled = !scan || (scan.folder_count === 0 && chosen.length === 0);
+
     const last_run = element('last_run');
     if (last_result) {
         last_run.hidden = false;
         last_run.textContent =
             'last run ' + format_date(last_result.finished_at) + ': ' +
             format_bytes(last_result.recovered_bytes) + ' recovered' +
+            (last_result.emptied_messages
+                ? ', ' + format_count(last_result.emptied_messages, 'message', 'messages') + ' emptied'
+                : '') +
             (last_result.stopped ? ' (stopped early)' : '');
     } else {
         last_run.hidden = true;
     }
 }
 
-function render_running(state) {
-    const progress = state.progress;
-    const percent = shared.percent_done(progress);
-    element('running_recovered').textContent = format_bytes(progress.recovered_bytes);
-    element('running_bar').style.width = percent + '%';
-    element('running_count').textContent =
-        progress.done.toLocaleString() + ' of ' + format_count(progress.total, 'folder', 'folders');
-    element('running_percent').textContent = percent + '%';
-
+function render_current(entries) {
     const current = element('running_current');
     current.replaceChildren();
-    for (const entry of progress.current) {
+    for (const entry of entries) {
         const item = document.createElement('li');
         item.textContent = entry.account_name + ' / ' + entry.folder_label;
         item.title = item.textContent;
         current.append(item);
     }
+}
 
+function render_stop_button(state) {
     const stop_button = element('stop_button');
     stop_button.disabled = state.phase === 'stopping';
     stop_button.textContent = state.phase === 'stopping' ? 'stopping after the current folders...' : 'stop';
+}
+
+function render_emptying(state) {
+    const emptying = state.emptying;
+    const percent = shared.percent_done(emptying);
+    element('running_label').textContent = 'emptied so far';
+    element('running_recovered').textContent = format_count(emptying.emptied_messages, 'message', 'messages');
+    element('running_bar').style.width = percent + '%';
+    element('running_count').textContent =
+        'emptying ' + shared.empty_kinds_text(emptying.kinds) + ': ' +
+        emptying.done.toLocaleString() + ' of ' + format_count(emptying.total, 'folder', 'folders');
+    element('running_percent').textContent = percent + '%';
+    render_current(emptying.current);
+    render_stop_button(state);
+}
+
+function render_running(state) {
+    const progress = state.progress;
+    const percent = shared.percent_done(progress);
+    element('running_label').textContent = 'recovered so far';
+    element('running_recovered').textContent = format_bytes(progress.recovered_bytes);
+    element('running_bar').style.width = percent + '%';
+    element('running_count').textContent =
+        progress.done.toLocaleString() + ' of ' + format_count(progress.total, 'folder', 'folders');
+    element('running_percent').textContent = percent + '%';
+    render_current(progress.current);
+    render_stop_button(state);
 }
 
 function render_done(state) {
@@ -171,7 +221,12 @@ function render_done(state) {
     element('done_label').textContent = result.stopped ? 'recovered before stopping' : 'recovered';
     element('done_recovered').textContent = format_bytes(result.recovered_bytes);
 
+    const emptied_kinds = result.emptied_kinds || [];
     element('done_detail').textContent =
+        (emptied_kinds.length
+            ? 'emptied ' + format_count(result.emptied_messages, 'message', 'messages') + ' from ' +
+              shared.empty_kinds_text(emptied_kinds) + '. '
+            : '') +
         format_count(result.folder_count, 'folder', 'folders') + ' processed in ' +
         format_duration(result.finished_at - result.started_at) + ', ' +
         (result.shrunk_count === 0
@@ -209,8 +264,18 @@ function render_done(state) {
     if (failed_count > result.failed.length) {
         failed_rows.push({ name: 'and ' + (failed_count - result.failed.length).toLocaleString() + ' more', value: '' });
     }
+    // folders that could not be emptied are listed with the others, the summary counts them apart
+    const empty_failed_count = result.empty_failed_count || 0;
+    const compact_failed_count = failed_count - empty_failed_count;
+    const failure_parts = [];
+    if (compact_failed_count > 0) {
+        failure_parts.push(format_count(compact_failed_count, 'folder', 'folders') + ' could not be compacted');
+    }
+    if (empty_failed_count > 0) {
+        failure_parts.push(format_count(empty_failed_count, 'folder', 'folders') + ' could not be emptied');
+    }
     element('done_failed_block').hidden = failed_count === 0;
-    element('done_failed_summary').textContent = format_count(failed_count, 'folder', 'folders') + ' could not be compacted';
+    element('done_failed_summary').textContent = failure_parts.join(', ');
     fill_list(element('done_failed'), failed_rows, false);
 }
 
@@ -221,8 +286,12 @@ function render(state) {
     if (overlay_stack.length) {
         return;
     }
-    if (state.phase === 'running' || state.phase === 'stopping') {
-        render_running(state);
+    if (state.phase === 'emptying' || state.phase === 'running' || state.phase === 'stopping') {
+        if (state.emptying && state.emptying.active) {
+            render_emptying(state);
+        } else {
+            render_running(state);
+        }
         show_view('running');
     } else if (state.phase === 'done' && state.result) {
         render_done(state);
@@ -382,9 +451,24 @@ async function scan() {
 }
 
 element('start_button').addEventListener('click', guarded(async () => {
+    const chosen = chosen_empty_kinds();
     element('start_button').disabled = true;
-    render(await messenger.compactor.start());
+    render(await messenger.compactor.start({
+        empty_trash: chosen.includes('trash'),
+        empty_junk: chosen.includes('junk'),
+    }));
 }));
+
+// the choice of what to empty is kept with the other settings, so it is the same the next time the popup opens
+for (const kind of shared.empty_kinds) {
+    element('empty_' + kind + '_option').addEventListener('change', guarded(async event => {
+        settings = { ...settings, ['empty_' + kind]: event.target.checked };
+        if (last_state) {
+            render(last_state);
+        }
+        await messenger.storage.local.set({ settings });
+    }));
+}
 
 element('stop_button').addEventListener('click', guarded(async () => {
     render(await messenger.compactor.stop());

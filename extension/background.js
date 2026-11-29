@@ -2,7 +2,7 @@
 
 /* global shared */
 
-const busy_phases = new Set(['running', 'stopping', 'scanning']);
+const busy_phases = new Set(['running', 'stopping', 'scanning', 'emptying']);
 
 let last_saved_finish = null;
 let last_badge_text = null;
@@ -13,14 +13,20 @@ function log_error(error) {
     console.error('compact everything:', error);
 }
 
-// toolbar badge shows the percentage while a run is going, so progress stays visible with the popup closed; the
-// button is only touched when the text actually changes
+// toolbar badge shows the percentage while a run is going, first of the emptying and then of the compacting, so
+// progress stays visible with the popup closed; the button is only touched when the text actually changes
 function update_badge(state) {
-    const running = (state.phase === 'running' || state.phase === 'stopping') && state.progress;
-    const badge_text = running ? shared.percent_done(state.progress) + '%' : '';
-    const title = running
-        ? 'compacting folders: ' + state.progress.done + ' of ' + state.progress.total
-        : shared.label;
+    const emptying = busy_phases.has(state.phase) && state.emptying && state.emptying.active ? state.emptying : null;
+    const running = !emptying && (state.phase === 'running' || state.phase === 'stopping') && state.progress;
+    let badge_text = '';
+    let title = shared.label;
+    if (emptying) {
+        badge_text = shared.percent_done(emptying) + '%';
+        title = 'emptying ' + shared.empty_kinds_text(emptying.kinds) + ': ' + emptying.done + ' of ' + emptying.total;
+    } else if (running) {
+        badge_text = shared.percent_done(state.progress) + '%';
+        title = 'compacting folders: ' + state.progress.done + ' of ' + state.progress.total;
+    }
     if (badge_text !== last_badge_text) {
         last_badge_text = badge_text;
         messenger.browserAction.setBadgeText({ text: badge_text }).catch(log_error);
@@ -40,6 +46,7 @@ async function remember_result(state) {
     await messenger.storage.local.set({
         last_result: {
             recovered_bytes: state.result.recovered_bytes,
+            emptied_messages: state.result.emptied_messages,
             folder_count: state.result.folder_count,
             finished_at: state.result.finished_at,
             stopped: state.result.stopped,

@@ -14,6 +14,7 @@ When you delete or move messages, Thunderbird does not remove them from disk rig
 
 - compacts every folder of every account with one click: local folders, POP accounts, RSS feeds and the offline copies of IMAP folders
 - shows an estimate of the recoverable space before you start
+- can empty the trash and the spam folders of every account before compacting
 - shows live progress: folders done, space recovered so far, and the folders being worked on right now
 - reports the real result, measured on disk: total space recovered, a breakdown by account, the folders that shrank the most, and any folder that could not be compacted, with the reason
 - keeps working when the popup is closed, with the progress shown as a percentage on the toolbar button
@@ -35,6 +36,8 @@ The add-on runs the same compact routine Thunderbird uses for its own "compact" 
 The estimate shown before starting comes from Thunderbird's own count of bytes taken by deleted messages, capped at the size of each folder's mailbox file. IMAP folders that are not set for offline use keep no messages on disk, so they do not count towards the estimate.
 
 Compacting an IMAP folder also expunges it on the server, which permanently removes messages marked as deleted. This is the same as Thunderbird's own compact command.
+
+When *empty trash* or *empty spam* is ticked, those folders are emptied first, with the same routines Thunderbird uses for its own "Empty Trash" and "Empty Spam" commands: the messages are deleted permanently, on the server too for IMAP and Exchange accounts, and so are any subfolders. Thunderbird asks for confirmation before emptying; the add-on does not, as ticking the option and the button label saying what will happen take that place. The folders are found by the role Thunderbird gives them, not by their name, so a folder that is only called "Trash" or "Junk" is left alone. Once emptied, the folders are compacted with all the others, and the space emptying freed is counted in the result.
 
 >   At the time of writing, compacting folders from an add-on is only possible through an [experiment API](https://developer.thunderbird.net/add-ons/mailextensions/experiments), and because of that the add-on is not available on addons.thunderbird.net - see below.
 

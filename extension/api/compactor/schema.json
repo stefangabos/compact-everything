@@ -13,21 +13,39 @@
       {
         "name": "scan",
         "type": "function",
-        "description": "collects all compactable folders with their size on disk and the bytes Thunderbird expects to recover",
+        "description": "collects all compactable folders with their size on disk and the bytes Thunderbird expects to recover, and the trash and spam folders that can be emptied",
         "async": true,
         "parameters": []
       },
       {
         "name": "start",
         "type": "function",
-        "description": "rescans and starts compacting every folder, resolves as soon as the run has started",
+        "description": "rescans and starts a run: empties the chosen trash and spam folders, then compacts every folder; resolves as soon as the run has started",
         "async": true,
-        "parameters": []
+        "parameters": [
+          {
+            "name": "options",
+            "type": "object",
+            "optional": true,
+            "properties": {
+              "empty_trash": {
+                "type": "boolean",
+                "optional": true,
+                "description": "empties the trash folder of every account before compacting"
+              },
+              "empty_junk": {
+                "type": "boolean",
+                "optional": true,
+                "description": "empties the spam folders of every account before compacting"
+              }
+            }
+          }
+        ]
       },
       {
         "name": "stop",
         "type": "function",
-        "description": "lets the folders being compacted finish and starts no new ones",
+        "description": "lets the folders being emptied or compacted finish and starts no new ones",
         "async": true,
         "parameters": []
       }
