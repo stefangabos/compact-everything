@@ -621,8 +621,8 @@ async function empty_target(kind, target) {
         if (index_status !== Cr.NS_OK) {
             return { status: index_status, message_count: 0 };
         }
-    } else if (kind === 'junk' || !is_imap_folder(folder)) {
-        // an IMAP trash is emptied on the server as a whole, every other server folder from its local message list
+    } else {
+        // an IMAP trash is emptied on the server as a whole, yet its count of emptied messages comes from the list too
         await sync_server_folder(folder);
     }
     const count = message_count(folder);
