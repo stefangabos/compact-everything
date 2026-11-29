@@ -19,6 +19,10 @@ const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 // how long a server folder is given to fetch its message list before it is emptied with the messages already known
 const SYNC_TIMEOUT_MS = 2 * 60 * 1000;
 
+// a check for updates that has not answered after this long is given up, so it neither holds an update back in the
+// background page nor keeps later clicks waiting on it
+const UPDATE_CHECK_TIMEOUT_MS = 5 * 60 * 1000;
+
 // minimum delay between two update events sent to the popup and the background page
 const UPDATE_THROTTLE_MS = 150;
 
@@ -1140,11 +1144,19 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                 // a click while a check is going joins that check
                 async check_for_updates() {
                     if (!update_check) {
-                        update_check = find_and_install_update(context.extension.id)
-                            .catch(error => ({ status: 'error', reason: error_text(error) }))
-                            .finally(() => {
-                                update_check = null;
-                            });
+                        let timer = null;
+                        const time_limit = new Promise(resolve => {
+                            timer = setTimeout(
+                                () => resolve({ status: 'error', reason: 'the update check did not finish' }),
+                                UPDATE_CHECK_TIMEOUT_MS
+                            );
+                        });
+                        const check = find_and_install_update(context.extension.id)
+                            .catch(error => ({ status: 'error', reason: error_text(error) }));
+                        update_check = Promise.race([check, time_limit]).finally(() => {
+                            clearTimeout(timer);
+                            update_check = null;
+                        });
                     }
                     return update_check;
                 },
