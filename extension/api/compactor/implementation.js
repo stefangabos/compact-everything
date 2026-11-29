@@ -261,6 +261,9 @@ function status_to_text(status, timeout_ms) {
     if (status === 'offline') {
         return 'Thunderbird is offline';
     }
+    if (status === 'delete_failed') {
+        return 'the messages could not be deleted';
+    }
     if (status === Cr.NS_ERROR_FILE_NO_DEVICE_SPACE) {
         return 'not enough free disk space';
     }
@@ -420,12 +423,33 @@ function compact_folder(folder) {
 }
 
 // runs an emptying operation and resolves with the status Thunderbird reports. local folders are done when the call
-// returns, IMAP reports through the url listener, other account types through whichever listener they use. an
+// returns, IMAP reports through the url listener, other account types through whichever listener they use, and a
+// delete on them also ends with a folder event, the only report Exchange sends when the server refuses it. an
 // operation that returns false had nothing to do
 function run_emptying_operation(folder, operation) {
     return new Promise(resolve => {
         let settled = false;
         let timer = null;
+        let reports_through_url = false;
+        try {
+            reports_through_url = is_imap_folder(folder);
+        } catch (error) {
+            reports_through_url = false;
+        }
+        // IMAP sends the "completed" event before its server has done the delete, so only the listeners count there
+        const folder_listener = {
+            QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
+            onFolderEvent(event_folder, event) {
+                if (reports_through_url || event_folder.URI !== folder.URI) {
+                    return;
+                }
+                if (event === 'DeleteOrMoveMsgFailed') {
+                    finish('delete_failed');
+                } else if (event === 'DeleteOrMoveMsgCompleted') {
+                    finish(Cr.NS_OK);
+                }
+            },
+        };
         const finish = status => {
             if (settled) {
                 return;
@@ -434,14 +458,10 @@ function run_emptying_operation(folder, operation) {
             if (timer) {
                 clearTimeout(timer);
             }
+            MailServices.mailSession.RemoveFolderListener(folder_listener);
             resolve(status);
         };
-        let reports_through_url = false;
-        try {
-            reports_through_url = is_imap_folder(folder);
-        } catch (error) {
-            reports_through_url = false;
-        }
+        MailServices.mailSession.AddFolderListener(folder_listener, Ci.nsIFolderListener.event);
         const listener = {
             QueryInterface: ChromeUtils.generateQI(['nsIUrlListener', 'nsIMsgCopyServiceListener']),
             OnStartRunningUrl() {},

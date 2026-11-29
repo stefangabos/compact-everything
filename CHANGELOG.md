@@ -1,6 +1,7 @@
 ## version 1.5 (TBA)
 
 - added a "check for updates" link to the seetings page
+- fixed a 10 minute wait when emptying the spam folder of an Exchange account fails
 
 ## version 1.4 (November 29, 2026)
 
