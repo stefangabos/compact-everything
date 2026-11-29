@@ -58,6 +58,14 @@ let shut_down = false;
 let update_timer = null;
 let update_check = null;
 
+// states of an add-on update that is on its way: downloading, downloaded, waiting to be installed, or installing
+const WAITING_INSTALL_STATES = new Set([
+    AddonManager.STATE_DOWNLOADING,
+    AddonManager.STATE_DOWNLOADED,
+    AddonManager.STATE_POSTPONED,
+    AddonManager.STATE_INSTALLING,
+]);
+
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
 let store_rewrite_queue = Promise.resolve();
 
@@ -963,7 +971,12 @@ async function find_and_install_update(addon_id) {
         return { status: 'error', reason: update_check_error_text(check.status) };
     }
     if (!check.found_install) {
-        return { status: 'latest' };
+        // Thunderbird reports no update when the newest version is already being downloaded or waits to be installed,
+        // as when a run holds it back
+        const waiting_install = (await AddonManager.getAllInstalls()).find(install =>
+            install.existingAddon && install.existingAddon.id === addon_id && WAITING_INSTALL_STATES.has(install.state)
+        );
+        return waiting_install ? { status: 'updating', version: waiting_install.version } : { status: 'latest' };
     }
     return install_update(check.found_install);
 }
