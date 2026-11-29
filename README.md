@@ -29,6 +29,12 @@ When you delete or move messages, Thunderbird does not remove them from disk rig
     <img src="docs/screenshots/done.png" alt="After compacting" width="32%">
 </p>
 
+<p align="center">
+    <img src="docs/screenshots/history.png" alt="History of the last 12 months" width="32%">
+    <img src="docs/screenshots/history_30d.png" alt="History of the last 30 days" width="32%">
+    <img src="docs/screenshots/settings.png" alt="Settings, with automatic runs" width="32%">
+</p>
+
 ## How it works
 
 The add-on runs the same compact routine Thunderbird uses for its own "compact" command, one folder at a time per account and up to three accounts in parallel. The space recovered is measured on disk, from the size of each folder's mailbox file and `.msf` index before and after compacting.
