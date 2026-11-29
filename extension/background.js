@@ -18,8 +18,14 @@ const SCHEDULE_START_DELAY_MS = 3 * 60 * 1000;
 // a gap this much longer than the check interval between two checks means the computer was asleep in between
 const SCHEDULE_WAKE_GAP_MS = 3 * SCHEDULE_CHECK_MS;
 
+// a due slot whose run did not start is tried again after this long, then after twice as long each time, up to the
+// longest wait
+const SCHEDULE_RETRY_FIRST_MS = 15 * 60 * 1000;
+const SCHEDULE_RETRY_LONGEST_MS = 4 * 60 * 60 * 1000;
+
 let schedule_quiet_until = Date.now() + SCHEDULE_START_DELAY_MS;
 let last_schedule_tick_at = Date.now();
+let schedule_retry = { slot: null, at: 0, wait: 0 };
 
 let last_saved_finish = null;
 let last_badge_text = null;
@@ -224,7 +230,7 @@ async function check_schedule() {
             await messenger.storage.local.set({ schedule_state: state });
         }
         const slot = shared.latest_due_slot(schedule, state, Date.now());
-        if (slot === null) {
+        if (slot === null || (slot === schedule_retry.slot && Date.now() < schedule_retry.at)) {
             return;
         }
         const run_state = await messenger.compactor.get_state();
@@ -236,6 +242,16 @@ async function check_schedule() {
             empty_junk: schedule.empty_junk,
             trigger: 'automatic',
         });
+        // a run that did not start, while nothing else is running either, waits longer before each new try; a
+        // manual run that began meanwhile only delays the slot until it ends
+        if (!busy_phases.has(started.phase)) {
+            const wait = slot === schedule_retry.slot
+                ? Math.min(schedule_retry.wait * 2, SCHEDULE_RETRY_LONGEST_MS)
+                : SCHEDULE_RETRY_FIRST_MS;
+            schedule_retry = { slot, at: Date.now() + wait, wait };
+        } else {
+            schedule_retry = { slot: null, at: 0, wait: 0 };
+        }
         if (started.progress && started.progress.trigger === 'automatic' && busy_phases.has(started.phase)) {
             // a schedule changed in the popup while the run was starting keeps its new start, without this anchor
             const current = (await messenger.storage.local.get('schedule_state')).schedule_state;
