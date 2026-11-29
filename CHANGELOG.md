@@ -1,6 +1,6 @@
-## version 1.5 (November 29, 2026)
+## version 1.5 (TBA)
 
-- the settings page has a "check for updates" link: a new version is installed right away, or after the current run if one is going, and the popup then opens on its release notes
+- added a "check for updates" link to the seetings page
 
 ## version 1.4 (November 29, 2026)
 

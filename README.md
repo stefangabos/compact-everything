@@ -19,7 +19,6 @@ When you delete or move messages, Thunderbird does not remove them from disk rig
 - reports the real result, measured on disk: total space recovered, a breakdown by account, the folders that shrank the most, and any folder that could not be compacted, with the reason
 - keeps working when the popup is closed, with the progress shown as a percentage on the toolbar button
 - remembers the result of the last run
-- has a settings page behind the gear icon, to show only the icon on the toolbar button, see the version number and the release notes, check for updates, and open this page
 
 ## Screenshots
 
@@ -59,7 +58,7 @@ Thunderbird 128 or newer. Tested on Thunderbird 140 ESR and Thunderbird 160.
 
 Download the `.xpi` file from the [releases page](https://github.com/stefangabos/compact-everything/releases) and, in Thunderbird, go to *Add-ons and Themes*, click the gear icon and choose *Install Add-on From File*.
 
-Once installed, the add-on updates itself from this repository, the same way add-ons installed from addons.thunderbird.net do. To get a new version right away, click *check for updates* on the settings page: a new version found there is installed straight away, or after the current run if one is going, and the popup then opens on its release notes.
+Once installed, the add-on updates itself from this repository, the same way add-ons installed from addons.thunderbird.net do. To get a new version right away, click *check for updates* on the settings page.
 
 ## Building
 
@@ -71,7 +70,7 @@ Packages the `extension` folder into `compact-everything.xpi`.
 
 ## Privacy
 
-The add-on does not collect, send or share any data. It reads folder information and file sizes on your computer, and keeps the result of the last run in the add-on's local storage. Thunderbird itself checks this repository for new versions of the add-on about once a day, and also when *check for updates* is clicked on the settings page, so GitHub sees the IP address of each installation when it does.
+The add-on does not collect, send or share any data. It reads folder information and file sizes on your computer, and keeps the result of the last run in the add-on's local storage. Thunderbird itself checks this repository for new versions of the add-on about once a day, and also when *check for updates* is clicked on the settings page.
 
 ## License
 
