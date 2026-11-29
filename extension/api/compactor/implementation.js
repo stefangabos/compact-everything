@@ -862,12 +862,25 @@ async function run() {
         if (shut_down) {
             return;
         }
+        // a rescan that fails ends the run with what the emptying did, and the failure listed, as the folders to
+        // compact are not known
         const before = scan_result;
-        scan_result = await scan_accounts();
-        record_emptying_gains(before, scan_result, emptied_targets);
-        progress.total = scan_result.folder_count;
+        let rescan_failed = false;
+        try {
+            scan_result = await scan_accounts();
+            record_emptying_gains(before, scan_result, emptied_targets);
+            progress.total = scan_result.folder_count;
+        } catch (error) {
+            rescan_failed = true;
+            console.error('compact everything: scan after emptying failed', error);
+            record_failure(
+                'all accounts',
+                'all folders',
+                'not compacted: the folders could not be read after emptying, ' + error_text(error)
+            );
+        }
         emptying.active = false;
-        if (stop_requested) {
+        if (stop_requested || rescan_failed) {
             finish_run();
             return;
         }
