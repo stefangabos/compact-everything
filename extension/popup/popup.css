@@ -383,10 +383,6 @@ details.failed summary {
     height: 110px;
 }
 
-.chart[hidden] {
-    display: none;
-}
-
 .chart_column {
     display: flex;
     flex-direction: column;

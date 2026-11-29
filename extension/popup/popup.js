@@ -758,22 +758,20 @@ async function render_history() {
     const history = all_runs
         .filter(entry => entry.finished_at >= period_start)
         .sort((first, second) => second.finished_at - first.finished_at);
+    // a period without runs keeps its empty chart, with a line on why it is empty in place of the totals
+    render_history_chart(history_buckets(history, range, now), range);
     const has_runs = history.length > 0;
-    element('history_empty').hidden = has_runs;
-    element('history_empty').textContent = all_runs.length
-        ? 'no runs in the last ' + element('history_range').selectedOptions[0].textContent
-        : 'no runs recorded yet';
-    for (const id of ['history_totals', 'history_chart', 'history_runs_block']) {
-        element(id).hidden = !has_runs;
-    }
+    const totals = element('history_totals');
+    totals.classList.toggle('muted', !has_runs);
+    element('history_runs_block').hidden = !has_runs;
     if (!has_runs) {
+        totals.textContent = all_runs.length
+            ? 'no runs in the last ' + element('history_range').selectedOptions[0].textContent
+            : 'no runs recorded yet';
         return;
     }
-
     const recovered = history.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
-    element('history_totals').textContent =
-        format_bytes(recovered) + ' recovered in ' + format_count(history.length, 'run', 'runs');
-    render_history_chart(history_buckets(history, range, now), range);
+    totals.textContent = format_bytes(recovered) + ' recovered in ' + format_count(history.length, 'run', 'runs');
 
     fill_list(
         element('history_runs'),
