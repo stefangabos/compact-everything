@@ -37,6 +37,11 @@ const SKIPPED_SERVER_TYPES = new Set(['nntp']);
 // folder roles that can be emptied before compacting, named after the folder flags Thunderbird gives them
 const EMPTY_KINDS = ['trash', 'junk'];
 
+// mail error codes for a folder index that is out of date, as when it is being rebuilt, and for one that is missing;
+// they are not among the Cr constants
+const SUMMARY_OUT_OF_DATE_ERROR = 0x80550005;
+const SUMMARY_MISSING_ERROR = 0x80550006;
+
 // phases during which no new scan or run is started
 const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
@@ -263,6 +268,9 @@ function status_to_text(status, timeout_ms) {
     }
     if (status === 'delete_failed') {
         return 'the messages could not be deleted';
+    }
+    if (status === SUMMARY_OUT_OF_DATE_ERROR || status === SUMMARY_MISSING_ERROR) {
+        return 'the folder index could not be rebuilt';
     }
     if (status === Cr.NS_ERROR_FILE_NO_DEVICE_SPACE) {
         return 'not enough free disk space';
@@ -492,6 +500,64 @@ function run_emptying_operation(folder, operation) {
     });
 }
 
+// one attempt at opening the index of a local folder: resolves with NS_OK when it is valid, with the status of the
+// rebuild Thunderbird starts when it is missing or out of date, or with 'busy' when a rebuild is already going
+function open_local_index(local_folder) {
+    return new Promise(resolve => {
+        let settled = false;
+        const finish = status => {
+            if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(status);
+            }
+        };
+        const listener = {
+            QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
+            OnStartRunningUrl() {},
+            OnStopRunningUrl(url, status) {
+                finish(status);
+            },
+        };
+        const timer = setTimeout(() => finish('timeout'), EMPTY_TIMEOUT_MS);
+        try {
+            // the second parameter is a message window in older versions, newer ones take only the listener
+            local_folder.getDatabaseWithReparse(listener, null);
+            finish(Cr.NS_OK);
+        } catch (error) {
+            if (error.result === Cr.NS_ERROR_NOT_INITIALIZED) {
+                return;
+            }
+            // a folder without a mailbox file has no messages, so there is nothing to index or empty
+            if (error.result === Cr.NS_ERROR_NULL_POINTER) {
+                finish(Cr.NS_OK);
+                return;
+            }
+            if (error.result === SUMMARY_OUT_OF_DATE_ERROR) {
+                finish('busy');
+                return;
+            }
+            finish(typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE);
+        }
+    });
+}
+
+// a local folder whose index is missing or out of date has its messages read again, as when it is opened in
+// Thunderbird; until then they cannot be listed, and a trash without them counts as empty. a rebuild already going
+// is waited for
+async function reindex_local_folder(folder) {
+    const local_folder = folder.QueryInterface(Ci.nsIMsgLocalMailFolder);
+    const started_at = Date.now();
+    while (Date.now() - started_at < EMPTY_TIMEOUT_MS) {
+        const status = await open_local_index(local_folder);
+        if (status !== 'busy') {
+            return status;
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    return 'timeout';
+}
+
 // empties one folder the way Thunderbird's own commands do: a trash through the account's own routine, a spam folder
 // by deleting its subfolders and then all its messages, without moving them to the trash
 async function empty_target(kind, target) {
@@ -501,6 +567,12 @@ async function empty_target(kind, target) {
     }
     if (Services.io.offline && !is_local_mail_folder(folder)) {
         return { status: 'offline', message_count: 0 };
+    }
+    if (is_local_mail_folder(folder)) {
+        const index_status = await reindex_local_folder(folder);
+        if (index_status !== Cr.NS_OK) {
+            return { status: index_status, message_count: 0 };
+        }
     }
     const count = message_count(folder);
     let deleted_messages = false;

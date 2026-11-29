@@ -1,8 +1,9 @@
 ## version 1.5 (TBA)
 
-- added a "check for updates" link to the seetings page
+- added a "check for updates" link to the setings page
 - fixed a 10 minute wait when emptying the spam folder of an Exchange account fails
 - fixed spam messages on IMAP accounts staying on the server, marked as deleted, when a run stopped right after emptying
+- fixed local trash and spam folders whose index was missing or out of date being skipped or failing to empty
 
 ## version 1.4 (November 29, 2026)
 
