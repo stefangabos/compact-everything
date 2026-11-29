@@ -18,6 +18,7 @@ When you delete or move messages, Thunderbird does not remove them from disk rig
 - shows live progress: folders done, space recovered so far, and the folders being worked on right now
 - reports the real result, measured on disk: total space recovered, a breakdown by account, the folders that shrank the most, and any folder that could not be compacted, with the reason
 - keeps working when the popup is closed, with the progress shown as a percentage on the toolbar button
+- can run on its own every day, on chosen days of the week, or on a day of the month, at a set time, with its own choice of emptying the trash and the spam folders - set on the settings page; Thunderbird has to be open, and a missed run happens a few minutes after it starts
 - remembers the result of the last run, and keeps a history of the runs of the last 12 months behind the chart icon: the latest runs and a bar chart of the space recovered per month
 
 ## Screenshots

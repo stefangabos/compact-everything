@@ -28,6 +28,42 @@
                 <span>show the name next to the toolbar icon</span>
             </label>
         </div>
+        <div class="schedule_group">
+            <h2>automatic runs</h2>
+            <div class="schedule_row">
+                <select id="schedule_frequency" aria-label="run automatically">
+                    <option value="off">never</option>
+                    <option value="daily">daily</option>
+                    <option value="weekly">weekly</option>
+                    <option value="monthly">monthly</option>
+                </select>
+                <span id="schedule_weekdays_part" class="schedule_part" hidden>
+                    <span>on</span>
+                    <details id="schedule_weekdays" class="day_picker">
+                        <summary id="schedule_weekdays_summary" aria-label="days of the week"></summary>
+                        <div id="schedule_weekdays_panel" class="day_picker_panel"></div>
+                    </details>
+                </span>
+                <span id="schedule_month_day_part" class="schedule_part" hidden>
+                    <label for="schedule_month_day">on</label>
+                    <select id="schedule_month_day"></select>
+                </span>
+                <span id="schedule_time_part" class="schedule_part">
+                    <label for="schedule_time">at</label>
+                    <input type="time" id="schedule_time" value="03:00" required>
+                </span>
+            </div>
+            <label id="schedule_empty_trash_row" class="setting_row">
+                <input type="checkbox" id="schedule_empty_trash">
+                <span>empty trash</span>
+            </label>
+            <label id="schedule_empty_junk_row" class="setting_row">
+                <input type="checkbox" id="schedule_empty_junk">
+                <span>empty spam</span>
+            </label>
+            <p id="schedule_status" class="small"></p>
+            <p id="schedule_hint" class="muted small">Thunderbird has to be open at that time; a missed run happens a few minutes after it starts</p>
+        </div>
         <div>
             <h2>about</h2>
             <ul class="info_rows">

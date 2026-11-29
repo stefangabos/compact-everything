@@ -8,6 +8,15 @@ const busy_phases = shared.busy_phases;
 // that waits behind a long run does not open the popup at some random later moment
 const NOTES_AFTER_UPDATE_MS = 60 * 1000;
 
+// the schedule is checked this often; a check only compares dates and starts a run when one is due
+const SCHEDULE_CHECK_MS = 60 * 1000;
+
+// no automatic run starts this soon after the background page starts, so the accounts can connect first after
+// Thunderbird starts; a run missed while Thunderbird was closed happens right after
+const SCHEDULE_START_DELAY_MS = 3 * 60 * 1000;
+
+const background_started_at = Date.now();
+
 let last_saved_finish = null;
 let last_badge_text = null;
 let last_title = null;
@@ -15,6 +24,7 @@ let update_waiting = false;
 let update_check_running = false;
 let update_asked_at = null;
 let reloading = false;
+let schedule_check_running = false;
 
 function log_error(error) {
     console.error('compact everything:', error);
@@ -184,3 +194,47 @@ messenger.compactor.on_update.addListener(state => {
     remember_result(state).catch(log_error);
     install_update_when_idle(state);
 });
+
+// starts the automatic run of a due slot, with the schedule's own choices of what to empty; the slot is stored as the
+// anchor before the run starts, so it is never run twice. while a run is going or an update waits to be installed,
+// the next check tries again
+async function check_schedule() {
+    if (schedule_check_running || reloading || update_waiting) {
+        return;
+    }
+    if (Date.now() - background_started_at < SCHEDULE_START_DELAY_MS) {
+        return;
+    }
+    schedule_check_running = true;
+    try {
+        const stored = await messenger.storage.local.get(['settings', 'schedule_state']);
+        const settings = { ...shared.default_settings, ...stored.settings };
+        const schedule = { ...shared.default_settings.schedule, ...settings.schedule };
+        if (schedule.frequency === 'off') {
+            return;
+        }
+        let state = stored.schedule_state;
+        if (!state || !state.since) {
+            state = { since: Date.now(), anchor: null };
+            await messenger.storage.local.set({ schedule_state: state });
+        }
+        const slot = shared.latest_due_slot(schedule, state, Date.now());
+        if (slot === null) {
+            return;
+        }
+        const run_state = await messenger.compactor.get_state();
+        if (busy_phases.has(run_state.phase)) {
+            return;
+        }
+        await messenger.storage.local.set({ schedule_state: { ...state, anchor: slot } });
+        await messenger.compactor.start({
+            empty_trash: schedule.empty_trash,
+            empty_junk: schedule.empty_junk,
+            trigger: 'automatic',
+        });
+    } finally {
+        schedule_check_running = false;
+    }
+}
+
+setInterval(() => check_schedule().catch(log_error), SCHEDULE_CHECK_MS);
