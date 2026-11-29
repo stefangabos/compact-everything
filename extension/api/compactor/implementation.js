@@ -16,8 +16,10 @@ const FOLDER_TIMEOUT_MS = 30 * 60 * 1000;
 // a trash or spam folder whose emptying has not reported back after this long is recorded as timed out
 const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 
-// how long a server folder is given to fetch its message list before it is emptied with the messages already known
-const SYNC_TIMEOUT_MS = 2 * 60 * 1000;
+// a server folder fetching its message list is waited for while new messages keep arriving, up to the overall limit;
+// one where none arrive for the idle limit is emptied with the messages already known
+const SYNC_IDLE_TIMEOUT_MS = 30 * 1000;
+const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
 
 // a check for updates that has not answered after this long is given up, so it neither holds an update back in the
 // background page nor keeps later clicks waiting on it
@@ -573,17 +575,24 @@ async function reindex_local_folder(folder) {
 }
 
 // a folder on a server can hold messages Thunderbird has not fetched yet, which an emptying that works from the local
-// message list leaves behind; the list is brought up to date first. a sync that fails or takes too long leaves the
-// emptying with the messages already known, as Exchange reports only syncs that succeed
+// message list leaves behind; the list is brought up to date first. Exchange reports only syncs that succeed, so a
+// sync where no message arrives for a while is taken as failed, and the emptying goes on with the messages known
 function sync_server_folder(folder) {
     return new Promise(resolve => {
         let settled = false;
+        let idle_timer = null;
         const finish = () => {
             if (!settled) {
                 settled = true;
-                clearTimeout(timer);
+                clearTimeout(overall_timer);
+                clearTimeout(idle_timer);
+                MailServices.mailSession.RemoveFolderListener(folder_listener);
                 resolve();
             }
+        };
+        const restart_idle_timer = () => {
+            clearTimeout(idle_timer);
+            idle_timer = setTimeout(finish, SYNC_IDLE_TIMEOUT_MS);
         };
         const listener = {
             QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
@@ -592,7 +601,19 @@ function sync_server_folder(folder) {
                 finish();
             },
         };
-        const timer = setTimeout(finish, SYNC_TIMEOUT_MS);
+        const folder_listener = {
+            QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
+            // the "added" notifications cover new folders too
+            onFolderAdded() {},
+            onMessageAdded(parent) {
+                if (parent && parent.URI === folder.URI) {
+                    restart_idle_timer();
+                }
+            },
+        };
+        const overall_timer = setTimeout(finish, SYNC_TIMEOUT_MS);
+        restart_idle_timer();
+        MailServices.mailSession.AddFolderListener(folder_listener, Ci.nsIFolderListener.added);
         try {
             // the first parameter is a message window in older versions and a boolean in newer ones, null fits both
             if (is_imap_folder(folder)) {
