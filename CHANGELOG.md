@@ -1,6 +1,6 @@
-## version 1.5 (TBA)
+## version 1.5 (November 29, 2026)
 
-- added a "check for updates" link to the setings page
+- added a "check for updates" link to the settings page
 - added a history of runs and the space recovered
 - added option for setting up automatic runs
 - fixed a 10 minute wait when emptying the spam folder of an Exchange account fails
