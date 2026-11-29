@@ -19,7 +19,7 @@ const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 // minimum delay between two update events sent to the popup and the background page
 const UPDATE_THROTTLE_MS = 150;
 
-// a scan younger than this is reused when a run starts, instead of walking all accounts again
+// a run reuses a scan younger than this, and walks all accounts again for an older one
 const SCAN_REUSE_MS = 60 * 1000;
 
 // after this many failures in a row the rest of the account is skipped, as its server usually cannot be reached
@@ -1000,7 +1000,7 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                     return snapshot();
                 },
 
-                // a click while a check is going joins that check instead of starting another one
+                // a click while a check is going joins that check
                 async check_for_updates() {
                     if (!update_check) {
                         update_check = find_and_install_update(context.extension.id)

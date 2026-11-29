@@ -52,7 +52,7 @@ main {
     padding: 16px;
 }
 
-/* minmax(0, 1fr) keeps the column at the popup width instead of growing with long names */
+/* minmax(0, 1fr) keeps the column at the popup width, however long the names in it */
 section {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -22,14 +22,14 @@ let settings = { ...shared.default_settings };
 // settings and release notes open on top of the normal content; "back" closes the topmost one
 const overlay_stack = [];
 // each request for release notes gets a number, so a slow one that finishes after a newer one or after "back" is
-// dropped instead of showing stale or duplicated notes
+// dropped and the notes on screen are never stale or duplicated
 let changelog_request = 0;
 
 function log_error(error) {
     console.error('compact everything:', error);
 }
 
-// wraps an async event handler so a failure is logged instead of becoming an unhandled rejection
+// wraps an async event handler so a failure is logged and never becomes an unhandled rejection
 function guarded(handler) {
     return async (...parameters) => {
         try {
