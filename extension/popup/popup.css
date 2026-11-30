@@ -980,7 +980,8 @@ button.text_link:active:not(:disabled) {
     display: none;
 }
 
-/* two rows of two, the version and the check for updates first; the second column has room for the status of a check */
+/* two rows of two, the version and the check for updates first, and the copyright under them; the second column has room
+   for the status of a check */
 .info_rows {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -989,6 +990,10 @@ button.text_link:active:not(:disabled) {
 
 .info_rows li {
     font-size: 12px;
+}
+
+.info_rows .whole_row {
+    grid-column: 1 / -1;
 }
 
 /* the update link shows the status of a check in its own place, size and line, so nothing around it moves */
