@@ -812,7 +812,7 @@ button.text_link:active:not(:disabled) {
     color: var(--muted);
 }
 
-/* settings and about are two groups: headings sit close to their content, the groups further apart */
+/* on pages with several groups, headings sit close to their content and the groups further apart */
 .settings_view {
     gap: 20px;
 }
