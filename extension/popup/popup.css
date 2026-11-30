@@ -386,10 +386,11 @@ details.failed summary {
     text-decoration: underline;
 }
 
+/* the margins keep the header as high as its title and the icons as close as their size, whatever the buttons take */
 .icon_button {
     width: auto;
-    margin-left: auto;
-    padding: 4px;
+    margin: -2px 0 -2px auto;
+    padding: 6px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -409,9 +410,11 @@ details.failed summary {
     color: var(--accent);
 }
 
-/* the first icon button takes the free space of the title row, the ones after it sit right next to it */
+/* the first icon button takes the free space of the title row, the one after it sits right next to it, with its icon
+   at the edge of the content */
 .icon_button + .icon_button {
-    margin-left: 0;
+    margin-right: -7px;
+    margin-left: -4px;
 }
 
 /* the period of the history is picked in its heading, in the heading's own type */
