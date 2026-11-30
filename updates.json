@@ -51,6 +51,16 @@
               "strict_min_version": "128.0"
             }
           }
+        },
+        {
+          "version": "1.6",
+          "update_link": "https://github.com/stefangabos/compact-everything/releases/download/1.6/compact-everything.xpi",
+          "update_hash": "sha256:dec30573454414d480b37ef4863cc4d6f45ad42e1c03cb1c3c6550a1b5e0b001",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "128.0"
+            }
+          }
         }
       ]
     }
