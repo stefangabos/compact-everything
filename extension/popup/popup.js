@@ -689,9 +689,7 @@ function build_schedule_choices() {
         checkbox.type = 'checkbox';
         checkbox.value = String(day);
         checkbox.addEventListener('change', guarded(save_schedule));
-        const name = document.createElement('span');
-        name.textContent = week_day_name(day, 'long');
-        label.append(checkbox, name);
+        label.append(checkbox, document.createElement('span'));
         panel.append(label);
     }
     const month_day = element('schedule_month_day');
@@ -708,6 +706,13 @@ function build_schedule_choices() {
             element('schedule_time').value = element('schedule_hour').value + ':' + element('schedule_minute').value;
             await save_schedule();
         }));
+    }
+}
+
+// the days of the week get their names once it is known how Thunderbird shows dates
+function name_schedule_weekdays() {
+    for (const box of schedule_weekday_boxes()) {
+        box.nextElementSibling.textContent = week_day_name(Number(box.value), 'long');
     }
 }
 
@@ -838,14 +843,22 @@ element('retry_button').addEventListener('click', guarded(scan));
 
 element('updated_link').addEventListener('click', guarded(show_update_notes));
 
-element('settings_button').addEventListener('click', () => {
-    if (overlay_stack[overlay_stack.length - 1] === 'settings') {
-        overlay_stack.length = 0;
+// shows the normal content again, which is there as soon as the state is known
+function close_pages() {
+    overlay_stack.length = 0;
+    if (last_state) {
         render(last_state);
+    }
+}
+
+element('settings_button').addEventListener('click', guarded(async () => {
+    await settings_loaded;
+    if (overlay_stack[overlay_stack.length - 1] === 'settings') {
+        close_pages();
     } else {
         open_settings();
     }
-});
+}));
 
 // the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer
 const history_ranges = {
@@ -1080,9 +1093,9 @@ async function open_history() {
 }
 
 element('history_button').addEventListener('click', guarded(async () => {
+    await settings_loaded;
     if (overlay_stack[overlay_stack.length - 1] === 'history') {
-        overlay_stack.length = 0;
-        render(last_state);
+        close_pages();
     } else {
         await open_history();
     }
@@ -1219,21 +1232,25 @@ element('rescan_button').addEventListener('click', guarded(async () => {
     await scan();
 }));
 
-messenger.compactor.on_update.addListener(render);
+build_schedule_choices();
 
-guarded(async () => {
-    await load_date_format();
-    build_schedule_choices();
-    const stored = await messenger.storage.local.get([
-        'last_result',
-        'update_notice',
-        'settings',
-        'open_notes_after_update',
+// the pages open and the state is shown only with the stored settings at hand
+const settings_loaded = (async () => {
+    const [stored] = await Promise.all([
+        messenger.storage.local.get(['last_result', 'update_notice', 'settings', 'open_notes_after_update']),
+        load_date_format(),
     ]);
     last_result = stored.last_result || null;
     update_notice = stored.update_notice || null;
     settings = { ...shared.default_settings, ...stored.settings };
+    name_schedule_weekdays();
+    return stored;
+})();
+
+guarded(async () => {
+    const stored = await settings_loaded;
     render_update_link();
+    messenger.compactor.on_update.addListener(render);
     const state = await messenger.compactor.get_state();
     render(state);
     // after an update asked for on the settings page, the popup opens on the release notes
