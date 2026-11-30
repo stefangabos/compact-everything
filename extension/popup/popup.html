@@ -88,12 +88,15 @@
                     <option value="12m">12 months</option>
                 </select>
             </h2>
-            <p class="history_totals">
+            <p id="history_totals" class="history_totals">
                 <strong id="history_recovered" class="total"></strong>
                 <span id="history_label" class="label"></span>
             </p>
         </div>
-        <div id="history_chart" class="chart"></div>
+        <div class="chart_frame">
+            <div id="history_chart" class="chart"></div>
+            <p id="history_empty" class="history_empty" hidden></p>
+        </div>
         <div id="history_runs_block">
             <h2>latest runs</h2>
             <div id="history_runs_scroll" class="history_runs_scroll">

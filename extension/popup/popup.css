@@ -7,6 +7,7 @@
     --field_border: #8f8f9d;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b6b76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --track: #ececf1;
+    --stub: #c9c9d3;
     --accent: #2a6ad9;
     --accent_text: #ffffff;
     --good: #16794a;
@@ -27,6 +28,7 @@
         --field_border: #74737f;
         --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a3ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         --track: #35343c;
+        --stub: #4a4952;
         --accent: #5b93f0;
         --accent_text: #0d1b33;
         --good: #5dd39e;
@@ -418,6 +420,29 @@ details.failed summary {
     gap: 0 6px;
 }
 
+.history_totals[hidden] {
+    display: none;
+}
+
+/* why the chart is empty, in the room of the bars, above where their value bubbles show */
+.chart_frame {
+    position: relative;
+}
+
+.history_empty {
+    position: absolute;
+    inset: 0 0 50px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.history_empty[hidden] {
+    display: none;
+}
+
 /* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
    stub. the number of columns and the space between them come from the chosen period */
 .chart {
@@ -449,7 +474,7 @@ details.failed summary {
 }
 
 .chart_bar.empty {
-    background: var(--track);
+    background: var(--stub);
 }
 
 .chart_column:focus {

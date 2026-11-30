@@ -815,14 +815,15 @@ async function render_history() {
     const history = all_runs
         .filter(entry => entry.finished_at >= period_start)
         .sort((first, second) => second.finished_at - first.finished_at);
-    // a period without runs keeps its empty chart, with a line on why it is empty in place of the totals
+    // a period without runs keeps its empty chart, with a line in it on why it is empty
     render_history_chart(history_buckets(history, range, now), range);
     fit_month_labels();
     const has_runs = history.length > 0;
-    element('history_recovered').hidden = !has_runs;
+    element('history_totals').hidden = !has_runs;
+    element('history_empty').hidden = has_runs;
     element('history_runs_block').hidden = !has_runs;
     if (!has_runs) {
-        element('history_label').textContent = all_runs.length
+        element('history_empty').textContent = all_runs.length
             ? 'no runs in the last ' + element('history_range').selectedOptions[0].textContent
             : 'no runs recorded yet';
         return;
