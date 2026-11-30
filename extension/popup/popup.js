@@ -544,14 +544,20 @@ function open_overlay(name) {
     show_view(name);
 }
 
+// the control that opens each page, which gets the focus back when the page closes
+const page_openers = { settings: 'settings_button', history: 'history_button', changelog: 'release_notes_link' };
+
 function close_overlay() {
     changelog_request++;
-    overlay_stack.pop();
+    const closed = overlay_stack.pop();
     if (overlay_stack.length) {
         show_view(overlay_stack[overlay_stack.length - 1]);
     } else if (last_state) {
         render(last_state);
     }
+    // release notes opened from the update pill have no opener to go back to, the pill is gone by then
+    const opener = element(page_openers[closed]);
+    (opener.offsetParent ? opener : element('settings_button')).focus();
 }
 
 // replaces the content with release notes: the versions in the given range, or only the installed version when
@@ -600,6 +606,7 @@ async function show_changelog(range) {
     content.append(releases_link('all release notes'));
     element('changelog_content').replaceChildren(content);
     open_overlay('changelog');
+    element('back_button').focus({ preventScroll: true });
 }
 
 // after an update: the notes of every version since the one installed before, shown once
@@ -1062,10 +1069,17 @@ for (const id of [
 
 build_schedule_choices();
 
-// the list of days closes on a click anywhere outside it
+// the list of days closes on a click anywhere outside it and when the focus leaves it; Escape closes the whole popup
 document.addEventListener('click', event => {
     const picker = element('schedule_weekdays');
     if (picker.open && !picker.contains(event.target)) {
+        picker.open = false;
+    }
+});
+
+element('schedule_weekdays').addEventListener('focusout', event => {
+    const picker = element('schedule_weekdays');
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) {
         picker.open = false;
     }
 });
