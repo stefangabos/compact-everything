@@ -14,6 +14,7 @@
     --accent: #2a6ad9;
     --accent_bright: #307afa;
     --accent_text: #ffffff;
+    --pill_text: #1f56b8;
     --good: #16794a;
     --bad: #c4314b;
     --badge_background: #eef0f4;
@@ -41,6 +42,7 @@
         --accent: #5b93f0;
         --accent_bright: #69a9ff;
         --accent_text: #0d1b33;
+        --pill_text: #a9c7ff;
         --good: #5dd39e;
         --bad: #ff8a9b;
         --badge_background: #2c2b33;
@@ -444,11 +446,11 @@ details.failed summary {
     width: auto;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding: 1px 7px;
+    padding: 2px 7px;
     border: 0;
     border-radius: 999px;
     background: var(--badge_fill);
-    color: var(--accent);
+    color: var(--pill_text);
     font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
@@ -787,7 +789,7 @@ details.failed summary {
    margin makes the space around them look the same as the space between the summary and the estimate */
 .empty_options {
     display: grid;
-    gap: 6px;
+    gap: 8px;
     margin: 6px 0;
 }
 
@@ -896,7 +898,7 @@ details.failed summary {
     top: calc(100% + 4px);
     left: 0;
     display: grid;
-    gap: 6px;
+    gap: 8px;
     min-width: 150px;
     padding: 8px 10px;
     border: 1px solid var(--raised_border);
