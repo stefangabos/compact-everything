@@ -65,6 +65,12 @@
     scrollbar-width: thin;
 }
 
+/* the ring around what has the focus, when it got there with the keyboard */
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 body {
     margin: 0;
     overflow-x: hidden;
@@ -509,6 +515,10 @@ details.failed summary {
     color: var(--text);
 }
 
+.icon_button:focus-visible {
+    outline-offset: 0;
+}
+
 /* the page that is open, with the same look when pointed at, as the pointer is still there after the click */
 .icon_button[aria-pressed="true"],
 .icon_button[aria-pressed="true"]:hover {
@@ -609,6 +619,15 @@ details.failed summary {
 .chart_column:hover .chart_bar,
 .chart_column:focus-visible .chart_bar {
     background: var(--accent_bright);
+}
+
+.chart_column:focus-visible .chart_bar {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.chart_column:focus-visible .chart_label {
+    color: var(--text);
 }
 
 .chart_column:hover .chart_bar.empty,
@@ -729,6 +748,21 @@ details.failed summary {
         #000 calc(100% - var(--fade_bottom)),
         transparent
     );
+}
+
+/* the box clips and fades what is around it, so its ring is around its frame */
+.scroll_box:focus-visible {
+    outline: none;
+}
+
+.scroll_frame:has(.scroll_box:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.list:focus-visible {
+    outline-offset: -2px;
 }
 
 .scroll_box.more_above {
