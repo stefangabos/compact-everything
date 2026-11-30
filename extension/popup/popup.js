@@ -320,6 +320,23 @@ function chosen_empty_kinds() {
     return shared.empty_kinds.filter(kind => settings['empty_' + kind]);
 }
 
+let start_lost_focus = false;
+
+// a disabled button loses the focus, and gets it back once it is enabled, unless the focus has gone elsewhere
+function set_start_disabled(disabled) {
+    const start_button = element('start_button');
+    if (disabled) {
+        start_lost_focus = start_lost_focus || document.activeElement === start_button;
+        start_button.disabled = true;
+        return;
+    }
+    start_button.disabled = false;
+    if (start_lost_focus && document.activeElement === document.body) {
+        start_button.focus();
+    }
+    start_lost_focus = false;
+}
+
 // the options stay available at 0 messages, as the count of a folder Thunderbird has not indexed yet can be behind
 function render_ready(state) {
     const scan = state.scan;
@@ -342,7 +359,7 @@ function render_ready(state) {
         : 'compact all folders';
     const refreshing = state.phase === 'scanning';
     views.ready.classList.toggle('refreshing', refreshing);
-    start_button.disabled = refreshing || !scan || (scan.folder_count === 0 && chosen.length === 0);
+    set_start_disabled(refreshing || !scan || (scan.folder_count === 0 && chosen.length === 0));
 
     // a scan that failed leaves the numbers of the one before it
     const failed = !refreshing && Boolean(state.error);
@@ -878,7 +895,7 @@ async function scan() {
 
 element('start_button').addEventListener('click', guarded(async () => {
     const chosen = chosen_empty_kinds();
-    element('start_button').disabled = true;
+    set_start_disabled(true);
     render(await messenger.compactor.start({
         empty_trash: chosen.includes('trash'),
         empty_junk: chosen.includes('junk'),
