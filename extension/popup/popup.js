@@ -130,6 +130,26 @@ function show_view(name) {
     }
 }
 
+// a button that is disabled or hidden loses the focus, so where it was is kept
+let last_focused = null;
+
+document.addEventListener('focusin', event => {
+    last_focused = event.target;
+});
+
+// the focus goes along to the view that takes the place of the one it was in, and not to a button in it, which the next
+// press of a key would set off
+function show_state_view() {
+    const shown = Object.values(views).find(view => !view.hidden);
+    const focused = document.activeElement && document.activeElement !== document.body
+        ? document.activeElement
+        : last_focused;
+    show_view(state_view);
+    if (shown && shown !== views[state_view] && shown.contains(focused)) {
+        views[state_view].focus({ preventScroll: true });
+    }
+}
+
 // the account and the folder of a row, the account set apart from a folder path that has slashes of its own
 function folder_name_parts(entry) {
     return [['account', entry.account_name], ['separator', ' / '], ['folder', entry.folder_label]].map(
@@ -540,7 +560,7 @@ function render(state) {
     } else {
         render_scanning(state);
     }
-    show_view(state_view);
+    show_state_view();
     if (state_view === 'done') {
         show_failed_list(state.result);
     }

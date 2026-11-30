@@ -71,6 +71,11 @@
     outline-offset: 2px;
 }
 
+/* a view has the focus only until the next press of Tab, and no use for a ring */
+section:focus-visible {
+    outline: none;
+}
+
 body {
     margin: 0;
     overflow-x: hidden;

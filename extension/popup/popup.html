@@ -121,7 +121,7 @@
         <button id="back_button" type="button">back</button>
     </section>
 
-    <section id="view_scanning" hidden>
+    <section id="view_scanning" tabindex="-1" aria-labelledby="scanning_label" hidden>
         <div class="figure">
             <span id="scanning_label" class="label">looking at your accounts</span>
         </div>
@@ -130,9 +130,9 @@
         <button id="retry_button" type="button" hidden>try again</button>
     </section>
 
-    <section id="view_ready" hidden>
+    <section id="view_ready" tabindex="-1" aria-labelledby="ready_label ready_estimate" hidden>
         <div class="figure">
-            <span class="label">likely recoverable</span>
+            <span id="ready_label" class="label">likely recoverable</span>
             <span id="ready_estimate" class="big"></span>
         </div>
         <div class="empty_options">
@@ -152,7 +152,7 @@
         <p id="last_run" class="muted small" hidden></p>
     </section>
 
-    <section id="view_running" hidden>
+    <section id="view_running" tabindex="-1" aria-labelledby="running_label running_recovered" hidden>
         <div class="figure">
             <span id="running_label" class="label">recovered so far</span>
             <span id="running_recovered" class="big"></span>
@@ -167,7 +167,7 @@
         <p id="running_hint" class="muted small"></p>
     </section>
 
-    <section id="view_done" hidden>
+    <section id="view_done" tabindex="-1" aria-labelledby="done_label done_recovered" hidden>
         <div class="figure">
             <span id="done_label" class="label">recovered</span>
             <span id="done_recovered" class="big accent"></span>
