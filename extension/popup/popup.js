@@ -112,8 +112,11 @@ function fill_list(list, rows, with_share) {
         const badge = document.createElement('span');
         badge.className = 'badge';
         badge.textContent = row.value;
-        if (with_share && largest > 0) {
-            badge.style.setProperty('--share', Math.max(6, Math.round((row.amount / largest) * 100)) + '%');
+        if (with_share) {
+            badge.classList.add('share');
+            if (row.amount > 0) {
+                badge.style.setProperty('--share', 'max(8px, ' + Math.round((row.amount / largest) * 100) + '%)');
+            }
         }
         value.append(badge);
         item.append(name, value);

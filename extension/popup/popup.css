@@ -13,6 +13,7 @@
     --bad: #c4314b;
     --badge_background: #eef0f4;
     --badge_fill: #d4e2fb;
+    --share_fill: #c3d6f8;
     --badge_bad: #fde8ec;
     --error: #c40000;
 }
@@ -32,6 +33,7 @@
         --bad: #ff8a9b;
         --badge_background: #2c2b33;
         --badge_fill: #2b3f66;
+        --share_fill: #34518a;
         --badge_bad: #4a2730;
         --error: #ff6b6b;
     }
@@ -263,11 +265,31 @@ ul {
 .badge {
     padding: 1px 8px;
     border-radius: 999px;
-    background: linear-gradient(to right, var(--badge_fill) var(--share, 0%), var(--badge_background) var(--share, 0%));
+    background: var(--badge_background);
     font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+/* the pills of a list with shares have the same width, so the fills of its rows compare; a small share keeps a fill
+   that can be seen, and no share has none */
+.badge.share {
+    position: relative;
+    isolation: isolate;
+    min-width: 72px;
+    overflow: hidden;
+    text-align: center;
+}
+
+.badge.share::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 auto 0 0;
+    width: var(--share, 0);
+    border-radius: inherit;
+    background: var(--share_fill);
 }
 
 .failed .badge {
