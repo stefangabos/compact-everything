@@ -169,7 +169,7 @@ function render_scanning(state) {
     const failed = state.phase !== 'scanning' && Boolean(state.error);
     element('scanning_label').textContent = failed ? 'could not read your accounts' : 'looking at your accounts';
     element('scanning_label').classList.toggle('error', failed);
-    element('scanning_dots').hidden = failed;
+    element('scanning_bar').hidden = failed;
     element('scan_error').hidden = !failed;
     element('scan_error').textContent = failed ? state.error : '';
     element('retry_button').hidden = !failed;

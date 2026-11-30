@@ -201,6 +201,31 @@ button.primary:hover:not(:disabled) {
     transition: width 0.3s ease;
 }
 
+/* a part of the bar moves along it while there is no share of the work to show */
+.indeterminate .bar_fill {
+    width: 30%;
+    border-radius: inherit;
+    animation: sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes sweep {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(334%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .indeterminate .bar_fill {
+        width: 100%;
+        opacity: 0.4;
+        animation: none;
+    }
+}
+
 .row {
     display: flex;
     justify-content: space-between;
