@@ -1039,6 +1039,7 @@ function bucket_label(bucket, range, index) {
 
 function render_history_chart(buckets, range) {
     const chart = element('history_chart');
+    const focused_index = [...chart.children].indexOf(document.activeElement);
     chart.replaceChildren();
     chart.style.setProperty('--columns', String(range.count));
     chart.classList.toggle('narrow', range.count > 14);
@@ -1088,6 +1089,13 @@ function render_history_chart(buckets, range) {
         column.append(area, label);
         chart.append(column);
     });
+    // a chart drawn again keeps the focus on the same bar
+    const focused_column = chart.children[focused_index];
+    if (focused_column) {
+        chart.lastElementChild.tabIndex = -1;
+        focused_column.tabIndex = 0;
+        focused_column.focus({ preventScroll: true });
+    }
 }
 
 // in languages whose short month names do not fit under the bars, every month has only its letter; nothing has a size
