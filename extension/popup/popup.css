@@ -16,7 +16,6 @@
     --badge_background: #eef0f4;
     --badge_fill: #d4e2fb;
     --share_fill: #c3d6f8;
-    --badge_bad: #fde8ec;
     --error: #c40000;
     --raised: #ffffff;
     --raised_border: #e4e4ea;
@@ -41,7 +40,6 @@
         --badge_background: #2c2b33;
         --badge_fill: #2b3f66;
         --share_fill: #34518a;
-        --badge_bad: #4a2730;
         --error: #ff6b6b;
         --raised: #2a2930;
         --raised_border: #46454e;
@@ -365,8 +363,20 @@ ul {
     background: var(--share_fill);
 }
 
-.failed .badge {
-    background: var(--badge_bad);
+/* the folders that failed wrap, with the reason under each, so both can be read in full */
+.failed .list ul {
+    width: auto;
+}
+
+.failed .list .name {
+    flex: 1;
+    min-width: 0;
+    padding-right: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.failed .list .detail {
     color: var(--bad);
 }
 
@@ -632,14 +642,14 @@ details.failed summary {
     font-weight: 600;
 }
 
-/* the latest runs scroll inside a box of their own, so the chart above and the back button below stay in place. the box
-   reaches into the padding of the popup, where its scrollbar does not cover the badges, and rows fade out at the end
-   that has more to scroll to */
-#history_runs_block {
+/* long lists scroll inside a box of their own, so what is above and below them stays in place. the box reaches into the
+   padding of the popup, where its scrollbar does not cover the list, and rows fade out at the end that has more to
+   scroll to */
+.scroll_frame {
     container-type: inline-size;
 }
 
-.history_runs_scroll {
+.scroll_box {
     --fade_top: 0px;
     --fade_bottom: 0px;
     max-height: 206px;
@@ -656,15 +666,15 @@ details.failed summary {
     );
 }
 
-.history_runs_scroll.more_above {
+.scroll_box.more_above {
     --fade_top: 26px;
 }
 
-.history_runs_scroll.more_below {
+.scroll_box.more_below {
     --fade_bottom: 26px;
 }
 
-.history_runs_scroll .list {
+.scroll_box .list {
     width: 100cqi;
 }
 

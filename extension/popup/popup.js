@@ -111,9 +111,9 @@ function folder_name_parts(entry) {
     return [account, entry.folder_label];
 }
 
-// fills a list with name / value rows, the value in a badge whose fill shows the row's share of the largest value;
-// a row of a folder shows its account and its folder as the name, a row with a note shows it muted after the name, and
-// a row with a detail shows it on a smaller line under the name
+// fills a list with rows of a name and, for those that have one, a value, in a badge whose fill can show the row's
+// share of the largest value; a row of a folder shows its account and its folder as the name, a row with a note shows
+// it muted after the name, and a row with a detail shows it on a smaller line under the name
 function fill_list(list, rows, with_share) {
     list.replaceChildren();
     const largest = rows.reduce((maximum, row) => Math.max(maximum, row.amount || 0), 0);
@@ -134,6 +134,11 @@ function fill_list(list, rows, with_share) {
             detail.textContent = row.detail;
             name.append(detail);
         }
+        item.append(name);
+        list.append(item);
+        if (!row.value) {
+            continue;
+        }
         const value = document.createElement('span');
         value.className = 'value';
         const badge = document.createElement('span');
@@ -146,10 +151,30 @@ function fill_list(list, rows, with_share) {
             }
         }
         value.append(badge);
-        item.append(name, value);
-        list.append(item);
+        item.append(value);
     }
 }
+
+// marks the ends of a list in a scroll box that have more to scroll to
+function mark_more_rows(scroll_box) {
+    scroll_box.classList.toggle('more_above', scroll_box.scrollTop > 0);
+    scroll_box.classList.toggle(
+        'more_below',
+        scroll_box.scrollTop + scroll_box.clientHeight < scroll_box.scrollHeight - 1
+    );
+}
+
+function show_from_top(scroll_box) {
+    scroll_box.scrollTop = 0;
+    mark_more_rows(scroll_box);
+}
+
+for (const id of ['history_runs_scroll', 'done_failed_scroll']) {
+    element(id).addEventListener('scroll', event => mark_more_rows(event.target));
+}
+
+// the list has no size until it is opened
+element('done_failed_block').addEventListener('toggle', () => mark_more_rows(element('done_failed_scroll')));
 
 function render_summary(state) {
     const scan = state.scan;
@@ -340,10 +365,10 @@ function render_done(state) {
     const failed_count = result.failed_count || 0;
     const failed_rows = result.failed.map(folder => ({
         folder,
-        value: folder.reason,
+        detail: folder.reason,
     }));
     if (failed_count > result.failed.length) {
-        failed_rows.push({ name: 'and ' + (failed_count - result.failed.length).toLocaleString() + ' more', value: '' });
+        failed_rows.push({ name: '...and ' + (failed_count - result.failed.length).toLocaleString() + ' more' });
     }
     // folders that could not be emptied, and a scan after emptying that failed, are listed with the others and counted
     // apart in the summary
@@ -362,6 +387,7 @@ function render_done(state) {
     element('done_failed_block').hidden = failed_count === 0;
     element('done_failed_summary').textContent = failure_parts.join(', ');
     fill_list(element('done_failed'), failed_rows, false);
+    show_from_top(element('done_failed_scroll'));
 }
 
 // the ready view stays during a rescan, with the numbers it has until the new ones are in; any other scan has no
@@ -902,17 +928,8 @@ async function render_history() {
         }),
         true
     );
-    mark_more_runs();
+    show_from_top(element('history_runs_scroll'));
 }
-
-// marks the ends of the list of runs that have more to scroll to
-function mark_more_runs() {
-    const scroll = element('history_runs_scroll');
-    scroll.classList.toggle('more_above', scroll.scrollTop > 0);
-    scroll.classList.toggle('more_below', scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 1);
-}
-
-element('history_runs_scroll').addEventListener('scroll', mark_more_runs);
 
 // the chosen period is kept with the other settings, so the history opens on it the next time
 element('history_range').addEventListener('change', guarded(async event => {
@@ -926,7 +943,7 @@ async function open_history() {
     await render_history();
     open_overlay('history');
     fit_month_labels();
-    mark_more_runs();
+    mark_more_rows(element('history_runs_scroll'));
 }
 
 element('history_button').addEventListener('click', guarded(async () => {

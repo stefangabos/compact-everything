@@ -97,9 +97,9 @@
             <div id="history_chart" class="chart"></div>
             <p id="history_empty" class="history_empty" hidden></p>
         </div>
-        <div id="history_runs_block">
+        <div id="history_runs_block" class="scroll_frame">
             <h2>latest runs</h2>
-            <div id="history_runs_scroll" class="history_runs_scroll">
+            <div id="history_runs_scroll" class="scroll_box">
                 <div class="list"><ul id="history_runs"></ul></div>
             </div>
         </div>
@@ -172,7 +172,11 @@
         </details>
         <details id="done_failed_block" class="failed">
             <summary id="done_failed_summary"></summary>
-            <div class="list"><ul id="done_failed"></ul></div>
+            <div class="scroll_frame">
+                <div id="done_failed_scroll" class="scroll_box">
+                    <div class="list"><ul id="done_failed"></ul></div>
+                </div>
+            </div>
         </details>
         <button id="rescan_button" type="button">scan again</button>
     </section>

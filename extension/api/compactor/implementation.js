@@ -35,7 +35,7 @@ const SCAN_REUSE_MS = 60 * 1000;
 const MAX_CONSECUTIVE_FAILURES = 3;
 
 // failures listed in the result; the total is always counted
-const MAX_LISTED_FAILURES = 50;
+const MAX_LISTED_FAILURES = 100;
 
 // how many file sizes are read at the same time during a scan
 const STAT_BATCH_SIZE = 64;
