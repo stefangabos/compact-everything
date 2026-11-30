@@ -346,10 +346,12 @@ function render_ready(state) {
 
     // a scan that failed leaves the numbers of the one before it
     const failed = !refreshing && Boolean(state.error);
+    const error_text = failed ? 'could not read your accounts, the numbers may be out of date: ' + state.error : '';
     element('ready_error').hidden = !failed;
-    element('ready_error').textContent = failed
-        ? 'could not read your accounts, the numbers may be out of date: ' + state.error
-        : '';
+    // the same text set again would be read out again by screen readers
+    if (element('ready_error').textContent !== error_text) {
+        element('ready_error').textContent = error_text;
+    }
 
     const last_run = element('last_run');
     if (last_result) {
