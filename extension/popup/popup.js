@@ -854,7 +854,17 @@ async function render_history() {
         }),
         true
     );
+    mark_more_runs();
 }
+
+// marks the ends of the list of runs that have more to scroll to
+function mark_more_runs() {
+    const scroll = element('history_runs_scroll');
+    scroll.classList.toggle('more_above', scroll.scrollTop > 0);
+    scroll.classList.toggle('more_below', scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 1);
+}
+
+element('history_runs_scroll').addEventListener('scroll', mark_more_runs);
 
 // the chosen period is kept with the other settings, so the history opens on it the next time
 element('history_range').addEventListener('change', guarded(async event => {
@@ -868,6 +878,7 @@ async function open_history() {
     await render_history();
     open_overlay('history');
     fit_month_labels();
+    mark_more_runs();
 }
 
 element('history_button').addEventListener('click', guarded(async () => {

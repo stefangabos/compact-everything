@@ -540,12 +540,40 @@ details.failed summary {
     font-weight: 600;
 }
 
-/* the latest runs scroll inside a box of their own, so the chart above and the back button below stay in place; the
-   box ends partway through a row, which shows there is more to scroll to */
-.history_runs_list {
-    max-height: 200px;
-    overflow-y: auto;
+/* the latest runs scroll inside a box of their own, so the chart above and the back button below stay in place. the box
+   reaches into the padding of the popup, where its scrollbar does not cover the badges, and rows fade out at the end
+   that has more to scroll to */
+#history_runs_block {
+    container-type: inline-size;
+}
+
+.history_runs_scroll {
+    --fade_top: 0px;
+    --fade_bottom: 0px;
+    max-height: 206px;
+    margin-right: -14px;
+    overflow: hidden auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--fade_top),
+        #000 calc(100% - var(--fade_bottom)),
+        transparent
+    );
+}
+
+.history_runs_scroll.more_above {
+    --fade_top: 26px;
+}
+
+.history_runs_scroll.more_below {
+    --fade_bottom: 26px;
+}
+
+.history_runs_scroll .list {
+    width: 100cqi;
 }
 
 /* a second, smaller line under the name of a list row */
