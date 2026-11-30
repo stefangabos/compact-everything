@@ -801,6 +801,6 @@ details.failed summary {
 /* same weight and size as the headings of the settings page */
 .label.error {
     color: var(--error);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
 }
