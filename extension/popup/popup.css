@@ -246,14 +246,6 @@ button.primary:hover:not(:disabled) {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .indeterminate .bar_fill {
-        width: 100%;
-        opacity: 0.4;
-        animation: none;
-    }
-}
-
 .row {
     display: flex;
     justify-content: space-between;
@@ -1008,4 +1000,26 @@ button.text_link:active:not(:disabled) {
     color: var(--error);
     font-size: 13px;
     font-weight: 600;
+}
+
+/* nothing moves by itself when less motion is asked for */
+@media (prefers-reduced-motion: reduce) {
+    .indeterminate .bar_fill {
+        width: 100%;
+        opacity: 0.4;
+        animation: none;
+    }
+
+    .current li::before {
+        animation: none;
+    }
+
+    .bar_fill,
+    .scroll_thumb {
+        transition: none;
+    }
+
+    button:active:not(:disabled) {
+        transform: none;
+    }
 }
