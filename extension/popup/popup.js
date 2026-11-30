@@ -105,10 +105,14 @@ function show_view(name) {
 
 // the account and the folder of a row, the account set apart from a folder path that has slashes of its own
 function folder_name_parts(entry) {
-    const account = document.createElement('span');
-    account.className = 'account';
-    account.textContent = entry.account_name + ' / ';
-    return [account, entry.folder_label];
+    return [['account', entry.account_name], ['separator', ' / '], ['folder', entry.folder_label]].map(
+        ([class_name, text]) => {
+            const part = document.createElement('span');
+            part.className = class_name;
+            part.textContent = text;
+            return part;
+        }
+    );
 }
 
 // fills a list with rows of a name and, for those that have one, a value, in a badge whose fill can show the row's

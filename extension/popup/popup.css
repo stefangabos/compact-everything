@@ -256,21 +256,37 @@ ul {
     align-items: center;
 }
 
+/* with no room for all of it, the account of a folder is cut short before the folder, and keeps its beginning */
 .current .name {
-    flex: 0 1 auto;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    white-space: pre;
+}
+
+.current .account,
+.current .folder {
     overflow: hidden;
-    white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.current .separator,
+.current .folder {
+    flex: none;
+}
+
+.current .folder {
+    max-width: calc(100% - 6em);
 }
 
 .current .elapsed {
     flex: none;
-    margin-left: auto;
     padding-left: 8px;
     font-variant-numeric: tabular-nums;
 }
 
-.account {
+.account,
+.separator {
     color: var(--muted);
 }
 
