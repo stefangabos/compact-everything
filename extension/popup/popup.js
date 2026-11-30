@@ -82,6 +82,10 @@ function show_view(name) {
     for (const [key, view] of Object.entries(views)) {
         view.hidden = key !== name;
     }
+    // the header button of the open page is marked; release notes opened from the settings count as part of them
+    for (const page of ['history', 'settings']) {
+        element(page + '_button').setAttribute('aria-pressed', String(overlay_stack.includes(page)));
+    }
 }
 
 // fills a list with name / value rows, the value in a badge whose fill shows the row's share of the largest value;

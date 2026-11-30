@@ -353,6 +353,13 @@ details.failed summary {
     color: var(--text);
 }
 
+/* the page that is open, with the same look when pointed at, as the pointer is still there after the click */
+.icon_button[aria-pressed="true"],
+.icon_button[aria-pressed="true"]:hover {
+    background: var(--badge_fill);
+    color: var(--accent);
+}
+
 /* the first icon button takes the free space of the title row, the ones after it sit right next to it */
 .icon_button + .icon_button {
     margin-left: 0;
