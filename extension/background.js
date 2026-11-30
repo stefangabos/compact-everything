@@ -26,6 +26,7 @@ const SCHEDULE_RETRY_LONGEST_MS = 4 * 60 * 60 * 1000;
 let schedule_quiet_until = Date.now() + SCHEDULE_START_DELAY_MS;
 let last_schedule_tick_at = Date.now();
 let schedule_retry = { slot: null, at: 0, wait: 0 };
+let last_started_slot = null;
 
 let last_saved_finish = null;
 let last_badge_text = null;
@@ -205,6 +206,15 @@ messenger.compactor.on_update.addListener(state => {
     install_update_when_idle(state);
 });
 
+// stores a slot that was run as the anchor. a schedule changed in the popup while the run was starting keeps its new
+// start, without this anchor
+async function store_anchor(slot, since) {
+    const current = (await messenger.storage.local.get('schedule_state')).schedule_state;
+    if (current && current.since === since) {
+        await messenger.storage.local.set({ schedule_state: { ...current, anchor: slot } });
+    }
+}
+
 // starts the automatic run of a due slot, with the schedule's own choices of what to empty; once the run has started,
 // the slot is stored as the anchor, so it is never run twice. a run that did not start, as when reading the accounts
 // failed, leaves the slot due, and while a run is going or an update waits to be installed the next check tries again
@@ -233,6 +243,11 @@ async function check_schedule() {
         if (slot === null || (slot === schedule_retry.slot && Date.now() < schedule_retry.at)) {
             return;
         }
+        // a slot that was run and is still due has no stored anchor, as when the disk was full
+        if (slot === last_started_slot) {
+            await store_anchor(slot, state.since);
+            return;
+        }
         const run_state = await messenger.compactor.get_state();
         if (busy_phases.has(run_state.phase)) {
             return;
@@ -253,11 +268,8 @@ async function check_schedule() {
             schedule_retry = { slot: null, at: 0, wait: 0 };
         }
         if (started.progress && started.progress.trigger === 'automatic' && busy_phases.has(started.phase)) {
-            // a schedule changed in the popup while the run was starting keeps its new start, without this anchor
-            const current = (await messenger.storage.local.get('schedule_state')).schedule_state;
-            if (current && current.since === state.since) {
-                await messenger.storage.local.set({ schedule_state: { ...current, anchor: slot } });
-            }
+            last_started_slot = slot;
+            await store_anchor(slot, state.since);
         }
     } finally {
         schedule_check_running = false;
