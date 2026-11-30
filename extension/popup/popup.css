@@ -1052,3 +1052,40 @@ button.text_link:active:not(:disabled) {
         transform: none;
     }
 }
+
+/* with the colors of the system forced on pages, backgrounds show only in system colors. the shares in the pills have
+   none, as the text over them could not be read */
+@media (forced-colors: active) {
+    .bar {
+        height: 8px;
+        border: 1px solid CanvasText;
+    }
+
+    .bar_fill,
+    .chart_bar,
+    .current li::before {
+        background: CanvasText;
+    }
+
+    .chart_bar.empty {
+        background: GrayText;
+    }
+
+    .chart_column:hover .chart_bar,
+    .chart_column:focus-visible .chart_bar {
+        background: Highlight;
+    }
+
+    .scroll_thumb {
+        right: -11px;
+        width: 6px;
+        border: 0;
+        background: CanvasText;
+    }
+
+    .icon_button[aria-pressed="true"],
+    .icon_button[aria-pressed="true"]:hover {
+        background: Highlight;
+        color: HighlightText;
+    }
+}
