@@ -18,6 +18,8 @@ const releases_url = shared.homepage_url + '/releases';
 
 let last_result = null;
 let last_state = null;
+// the view the latest state calls for, which settings, history or release notes may be covering
+let state_view = null;
 let update_notice = null;
 let settings = { ...shared.default_settings };
 // settings and release notes open on top of the normal content; "back" closes the topmost one
@@ -163,7 +165,9 @@ function render_ready(state) {
     start_button.textContent = chosen.length
         ? 'empty ' + shared.empty_kinds_text(chosen) + ', then compact'
         : 'compact all folders';
-    start_button.disabled = !scan || (scan.folder_count === 0 && chosen.length === 0);
+    const refreshing = state.phase === 'scanning';
+    views.ready.classList.toggle('refreshing', refreshing);
+    start_button.disabled = refreshing || !scan || (scan.folder_count === 0 && chosen.length === 0);
 
     const last_run = element('last_run');
     if (last_result) {
@@ -291,30 +295,40 @@ function render_done(state) {
     fill_list(element('done_failed'), failed_rows, false);
 }
 
+// the ready view stays during a rescan, with the numbers it has until the new ones are in; any other scan has no
+// numbers worth showing yet
+function view_for(state) {
+    if (state.phase === 'emptying' || state.phase === 'running' || state.phase === 'stopping') {
+        return 'running';
+    }
+    if (state.phase === 'done' && state.result) {
+        return 'done';
+    }
+    return state.scan && (state.phase !== 'scanning' || state_view === 'ready') ? 'ready' : 'scanning';
+}
+
 function render(state) {
     last_state = state;
+    state_view = view_for(state);
     render_summary(state);
     // settings and release notes stay on screen while runs report progress, until "back" is pressed
     if (overlay_stack.length) {
         return;
     }
-    if (state.phase === 'emptying' || state.phase === 'running' || state.phase === 'stopping') {
+    if (state_view === 'running') {
         if (state.emptying && state.emptying.active) {
             render_emptying(state);
         } else {
             render_running(state);
         }
-        show_view('running');
-    } else if (state.phase === 'done' && state.result) {
+    } else if (state_view === 'done') {
         render_done(state);
-        show_view('done');
-    } else if (state.phase !== 'scanning' && state.scan) {
+    } else if (state_view === 'ready') {
         render_ready(state);
-        show_view('ready');
     } else {
         render_scanning(state);
-        show_view('scanning');
     }
+    show_view(state_view);
 }
 
 // reads CHANGELOG.md, which build.sh packs into the add-on, into a list of { version, date, items }; any other
