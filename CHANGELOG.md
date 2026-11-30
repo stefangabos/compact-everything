@@ -1,3 +1,9 @@
+## version 1.6 (TBA)
+
+- while running, a folder that takes long shows for how long, with a hint when it is waiting for the server
+- various performance improvements
+- various UI fixes
+
 ## version 1.5 (November 29, 2026)
 
 - added a "check for updates" link to the settings page
