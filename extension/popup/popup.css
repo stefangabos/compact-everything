@@ -515,13 +515,24 @@ details.failed summary {
     display: block;
 }
 
+/* a label wider than its bar stays centered under it */
 .chart_label {
+    display: flex;
+    justify-content: center;
     min-height: 10px;
     font-size: 10px;
     line-height: 1;
-    text-align: center;
     white-space: nowrap;
     color: var(--muted);
+}
+
+/* with bars narrower than their labels, the first and the last label line up with the edges of the chart */
+.chart.narrow .chart_column:first-child .chart_label {
+    justify-content: flex-start;
+}
+
+.chart.narrow .chart_column:last-child .chart_label {
+    justify-content: flex-end;
 }
 
 .chart_label.current {

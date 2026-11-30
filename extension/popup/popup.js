@@ -686,16 +686,18 @@ function bucket_name(bucket, range) {
 }
 
 // the labels under the bars: the short name of the day of the week for 7 days, the day of the month for 14 days,
-// every fifth day of the month for 30 days, and the short name of the month for the months
-function bucket_label(bucket, range) {
+// today and every fifth day of the month for 30 days, and the short name of the month for the months. for 30 days, the
+// two days before today have no label, as it would run into the one of today
+function bucket_label(bucket, range, index) {
     if (range.unit === 'month') {
         return bucket.start.toLocaleString([], { month: 'short' });
     }
     if (range.count <= 7) {
         return bucket.start.toLocaleString([], { weekday: 'short' });
     }
-    if (range.count <= 14 || bucket.start.getDate() % 5 === 0) {
-        return String(bucket.start.getDate());
+    const day = bucket.start.getDate();
+    if (range.count <= 14 || bucket.current || (day % 5 === 0 && index < range.count - 3)) {
+        return String(day);
     }
     return '';
 }
@@ -704,6 +706,7 @@ function render_history_chart(buckets, range) {
     const chart = element('history_chart');
     chart.replaceChildren();
     chart.style.setProperty('--columns', String(range.count));
+    chart.classList.toggle('narrow', range.count > 14);
     chart.style.setProperty('--gap', range.gap + 'px');
     chart.style.setProperty('--radius', range.radius + 'px');
     const largest = buckets.reduce((maximum, bucket) => Math.max(maximum, bucket.recovered_bytes), 0);
@@ -743,10 +746,37 @@ function render_history_chart(buckets, range) {
         area.append(bar);
         const label = document.createElement('div');
         label.className = 'chart_label' + (bucket.current ? ' current' : '');
-        label.textContent = bucket_label(bucket, range);
+        label.textContent = bucket_label(bucket, range, index);
+        if (range.unit === 'month') {
+            label.dataset.letter = bucket.start.toLocaleString([], { month: 'narrow' });
+        }
         column.append(area, label);
         chart.append(column);
     });
+}
+
+// in languages whose short month names do not fit under the bars, every month has only its letter; nothing has a size
+// while the view is hidden
+function fit_month_labels() {
+    const chart = element('history_chart').getBoundingClientRect();
+    if (!chart.width) {
+        return;
+    }
+    const labels = [...element('history_chart').querySelectorAll('.chart_label[data-letter]')];
+    const texts = labels.map(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return range.getBoundingClientRect();
+    });
+    const crowded = texts.some((text, index) =>
+        text.left < chart.left - 2 || text.right > chart.right + 2 ||
+        (index > 0 && text.left - texts[index - 1].right < 2)
+    );
+    if (crowded) {
+        for (const label of labels) {
+            label.textContent = label.dataset.letter;
+        }
+    }
 }
 
 // the chart is a single stop for the Tab key, on the latest bar; the arrow keys, Home and End move between the bars
@@ -787,6 +817,7 @@ async function render_history() {
         .sort((first, second) => second.finished_at - first.finished_at);
     // a period without runs keeps its empty chart, with a line on why it is empty in place of the totals
     render_history_chart(history_buckets(history, range, now), range);
+    fit_month_labels();
     const has_runs = history.length > 0;
     element('history_recovered').hidden = !has_runs;
     element('history_runs_block').hidden = !has_runs;
@@ -836,6 +867,7 @@ async function open_history() {
     overlay_stack.length = 0;
     await render_history();
     open_overlay('history');
+    fit_month_labels();
 }
 
 element('history_button').addEventListener('click', guarded(async () => {
