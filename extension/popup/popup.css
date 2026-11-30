@@ -5,6 +5,7 @@
     --muted: #6b6b76;
     --line: #e4e4ea;
     --line_strong: #d0d0d8;
+    --separator: #f0f0f0;
     --field_border: #8f8f9d;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b6b76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --track: #ececf1;
@@ -31,6 +32,7 @@
         --muted: #a3a3ad;
         --line: #35343c;
         --line_strong: #46454e;
+        --separator: #2c2b33;
         --field_border: #74737f;
         --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a3ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         --track: #35343c;
@@ -749,6 +751,16 @@ details.failed summary {
 /* settings and about are two groups: headings sit close to their content, the groups further apart */
 .settings_view {
     gap: 20px;
+}
+
+/* a line between the groups of the settings page */
+#view_settings {
+    gap: 16px;
+}
+
+#view_settings > div + div {
+    padding-top: 16px;
+    border-top: 1px solid var(--separator);
 }
 
 /* the heading of a group on a page, between the title of the popup and the headings of lists */
