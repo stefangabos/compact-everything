@@ -77,8 +77,17 @@ function format_duration(milliseconds) {
     return rest + 's';
 }
 
-function format_date(timestamp) {
-    return new Date(timestamp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+// the year shows only outside the current one
+function format_date(timestamp, parts = {}) {
+    const date = new Date(timestamp);
+    return date.toLocaleString([], {
+        ...parts,
+        year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
 }
 
 function show_view(name) {
@@ -100,8 +109,8 @@ function folder_name_parts(entry) {
 }
 
 // fills a list with name / value rows, the value in a badge whose fill shows the row's share of the largest value;
-// a row of a folder shows its account and its folder as the name, and a row with a detail shows it on a smaller line
-// under the name
+// a row of a folder shows its account and its folder as the name, a row with a note shows it muted after the name, and
+// a row with a detail shows it on a smaller line under the name
 function fill_list(list, rows, with_share) {
     list.replaceChildren();
     const largest = rows.reduce((maximum, row) => Math.max(maximum, row.amount || 0), 0);
@@ -110,6 +119,12 @@ function fill_list(list, rows, with_share) {
         const name = document.createElement('span');
         name.className = 'name';
         name.append(...(row.folder ? folder_name_parts(row.folder) : [row.name]));
+        if (row.note) {
+            const note = document.createElement('span');
+            note.className = 'muted';
+            note.textContent = row.note;
+            name.append(note);
+        }
         if (row.detail) {
             const detail = document.createElement('span');
             detail.className = 'detail';
@@ -564,16 +579,6 @@ function render_schedule_controls() {
     element('schedule_empty_junk').checked = schedule.empty_junk;
 }
 
-function format_schedule_time(timestamp) {
-    return new Date(timestamp).toLocaleString([], {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
-}
-
 // the next automatic run comes from the same schedule maths the background page uses, the last one from the history;
 // the line stays hidden while runs are off
 async function render_schedule_status() {
@@ -591,7 +596,7 @@ async function render_schedule_status() {
     // automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
     const next_run = shared.next_scheduled_run(schedule, state, now);
     if (next_run > now) {
-        parts.push('next run: ' + format_schedule_time(next_run));
+        parts.push('next run: ' + format_date(next_run, { weekday: 'short' }));
     } else {
         parts.push(navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again');
     }
@@ -599,7 +604,7 @@ async function render_schedule_status() {
         .filter(entry => entry.trigger === 'automatic')
         .sort((first, second) => second.finished_at - first.finished_at);
     if (automatic_runs.length) {
-        parts.push('last automatic run: ' + format_schedule_time(automatic_runs[0].finished_at));
+        parts.push('last automatic run: ' + format_date(automatic_runs[0].finished_at));
     }
     element('schedule_status').hidden = false;
     element('schedule_status').textContent = parts.join('\n');
@@ -856,7 +861,8 @@ async function render_history() {
                 details.push('stopped early');
             }
             return {
-                name: format_date(entry.finished_at) + (entry.trigger === 'automatic' ? ', automatic' : ''),
+                name: format_date(entry.finished_at),
+                note: entry.trigger === 'automatic' ? ', automatic' : '',
                 detail: details.join(', '),
                 value: format_bytes(entry.recovered_bytes || 0),
                 amount: entry.recovered_bytes || 0,
