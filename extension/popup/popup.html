@@ -22,14 +22,14 @@
 
     <section id="view_settings" class="settings_view" hidden>
         <div>
-            <h2>settings</h2>
+            <h2 class="group_heading">settings</h2>
             <label class="setting_row">
                 <input type="checkbox" id="show_label_setting">
                 <span>show the name next to the toolbar icon</span>
             </label>
         </div>
         <div class="schedule_group">
-            <h2>automatic runs</h2>
+            <h2 class="group_heading">automatic runs</h2>
             <div class="schedule_row">
                 <select id="schedule_frequency" aria-label="run automatically">
                     <option value="off">never</option>
@@ -65,7 +65,7 @@
             <p id="schedule_hint" class="muted small">Thunderbird has to be open and online at that time; a missed run happens a few minutes after it starts</p>
         </div>
         <div>
-            <h2>about</h2>
+            <h2 class="group_heading">about</h2>
             <ul class="info_rows">
                 <li id="version_value"></li>
                 <li><a href="#" id="check_updates_link" class="text_link" aria-live="polite">check for updates</a></li>
@@ -78,7 +78,7 @@
 
     <section id="view_history" class="settings_view" hidden>
         <div>
-            <h2 class="history_heading">
+            <h2 class="group_heading history_heading">
                 <label for="history_range">last</label>
                 <select id="history_range">
                     <option value="7d">7 days</option>

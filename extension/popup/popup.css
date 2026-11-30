@@ -512,9 +512,10 @@ details.failed summary {
     gap: 20px;
 }
 
-.settings_view h2 {
+/* the heading of a group on a page, between the title of the popup and the headings of lists */
+.group_heading {
     margin-bottom: 6px;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--text);
 }
 
