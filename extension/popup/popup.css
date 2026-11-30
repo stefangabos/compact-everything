@@ -111,12 +111,20 @@ p {
     color: var(--muted);
 }
 
-.big {
-    font-size: 32px;
+.big,
+.total {
     font-weight: 650;
     line-height: 1.1;
     letter-spacing: -0.02em;
+}
+
+.big {
+    font-size: 32px;
     font-variant-numeric: tabular-nums;
+}
+
+.total {
+    font-size: 24px;
 }
 
 .accent {
@@ -400,6 +408,14 @@ details.failed summary {
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+/* the total of the period leads the page, smaller than the figure of the other views and on one line with its label */
+.history_totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
 }
 
 /* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
