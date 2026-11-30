@@ -28,6 +28,8 @@ let last_state = null;
 let state_view = null;
 let update_notice = null;
 let settings = { ...shared.default_settings };
+// settings are stored only over ones that could be read
+let settings_known = false;
 // settings and release notes open on top of the normal content; "back" closes the topmost one
 const overlay_stack = [];
 // each request for a page gets a number, so a slow one that finishes after a newer one or after "back" is dropped and
@@ -47,6 +49,24 @@ function guarded(handler) {
             log_error(error);
         }
     };
+}
+
+// what is stored under the keys, or null when it cannot be read
+async function read_storage(keys) {
+    try {
+        return await messenger.storage.local.get(keys);
+    } catch (error) {
+        log_error(error);
+        return null;
+    }
+}
+
+// stores the settings, together with anything else that has to change with them
+async function store_settings(others = {}) {
+    if (!settings_known) {
+        throw new Error('the stored settings could not be read, so they are left as they are');
+    }
+    await messenger.storage.local.set({ settings, ...others });
 }
 
 function format_bytes(bytes) {
@@ -896,6 +916,7 @@ async function render_schedule_status() {
 function open_settings() {
     page_request++;
     overlay_stack.length = 0;
+    element('settings_error').hidden = settings_known;
     element('show_label_setting').checked = settings.show_label;
     render_schedule_controls();
     render_schedule_status().catch(log_error);
@@ -930,7 +951,7 @@ for (const kind of shared.empty_kinds) {
         if (last_state) {
             render(last_state);
         }
-        await messenger.storage.local.set({ settings });
+        await store_settings();
     }));
 }
 
@@ -1118,14 +1139,14 @@ element('history_chart').addEventListener('keydown', event => {
 // the history is read from storage every time the view is drawn, so it always shows the runs that ended last; the
 // totals, the chart and the run list all cover the chosen period
 async function render_history() {
-    const stored = await messenger.storage.local.get('history');
+    const stored = await read_storage('history');
     const now = Date.now();
     const range_key = history_ranges[settings.history_range] ? settings.history_range : '12m';
     const range = history_ranges[range_key];
     element('history_range').value = range_key;
     const buckets_now = history_buckets([], range, now);
     const period_start = buckets_now[0].start.getTime();
-    const all_runs = Array.isArray(stored.history) ? stored.history : [];
+    const all_runs = stored && Array.isArray(stored.history) ? stored.history : [];
     const history = all_runs
         .filter(entry => entry.finished_at >= period_start)
         .sort((first, second) => second.finished_at - first.finished_at);
@@ -1141,9 +1162,10 @@ async function render_history() {
     element('history_empty').hidden = has_runs;
     element('history_runs_block').hidden = !has_runs;
     if (!has_runs) {
-        element('history_empty').textContent = all_runs.length
+        const no_runs = all_runs.length
             ? 'no runs in the last ' + element('history_range').selectedOptions[0].textContent
             : 'no runs recorded yet';
+        element('history_empty').textContent = stored ? no_runs : 'the history could not be read';
         return;
     }
     const recovered = history.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
@@ -1182,7 +1204,7 @@ element('history_range').addEventListener('change', guarded(async event => {
     settings = { ...settings, history_range: event.target.value };
     await render_history();
     show_from_top(element('history_runs_scroll'));
-    await messenger.storage.local.set({ settings });
+    await store_settings();
 }));
 
 async function open_history() {
@@ -1216,7 +1238,7 @@ messenger.storage.onChanged.addListener((changes, area) => {
 // the background page watches this setting and updates the toolbar button
 element('show_label_setting').addEventListener('change', guarded(async event => {
     settings = { ...settings, show_label: event.target.checked };
-    await messenger.storage.local.set({ settings });
+    await store_settings();
 }));
 
 // a change to when runs happen starts the schedule over from the moment of the change, so the first run is the next
@@ -1236,12 +1258,12 @@ async function save_schedule() {
         empty_junk: element('schedule_empty_junk').checked,
     };
     settings = { ...settings, schedule };
-    const changes = { settings };
+    const others = {};
     const timing = value => [value.frequency, value.time, value.weekdays.join(','), value.month_day].join('|');
     if (timing(schedule) !== timing(previous)) {
-        changes.schedule_state = { since: Date.now(), anchor: null };
+        others.schedule_state = { since: Date.now(), anchor: null };
     }
-    await messenger.storage.local.set(changes);
+    await store_settings(others);
     render_schedule_controls();
     await render_schedule_status();
 }
@@ -1332,19 +1354,23 @@ element('settings_back_button').addEventListener('click', close_overlay);
 element('history_back_button').addEventListener('click', close_overlay);
 
 element('rescan_button').addEventListener('click', guarded(async () => {
-    const stored = await messenger.storage.local.get('last_result');
-    last_result = stored.last_result || null;
+    const stored = await read_storage('last_result');
+    if (stored) {
+        last_result = stored.last_result || null;
+    }
     await scan();
 }));
 
 build_schedule_choices();
 
-// the pages open and the state is shown only with the stored settings at hand
+// the pages open and the state is shown only with the stored settings at hand, or the defaults when there are none
 const settings_loaded = (async () => {
-    const [stored] = await Promise.all([
-        messenger.storage.local.get(['last_result', 'update_notice', 'settings', 'open_notes_after_update']),
+    const [found] = await Promise.all([
+        read_storage(['last_result', 'update_notice', 'settings', 'open_notes_after_update']),
         load_date_format(),
     ]);
+    const stored = found || {};
+    settings_known = Boolean(found);
     last_result = stored.last_result || null;
     update_notice = stored.update_notice || null;
     settings = { ...shared.default_settings, ...stored.settings };
