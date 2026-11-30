@@ -17,6 +17,9 @@ const views = {
 // the background page compacts the folders of up to this many accounts at once
 const max_parallel_accounts = 3;
 
+// a folder that is worked on for longer than this shows for how long
+const slow_folder_ms = 20 * 1000;
+
 const releases_url = shared.homepage_url + '/releases';
 
 let last_result = null;
@@ -226,11 +229,40 @@ function render_current(entries, state) {
     current.replaceChildren();
     for (const entry of entries) {
         const item = document.createElement('li');
-        item.append(...folder_name_parts(entry));
-        item.title = item.textContent;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.append(...folder_name_parts(entry));
+        const elapsed = document.createElement('span');
+        elapsed.className = 'elapsed muted';
+        item.append(name, elapsed);
+        item.title = name.textContent;
+        item.dataset.started_at = entry.started_at || '';
+        item.classList.toggle('on_server', Boolean(entry.on_server));
         current.append(item);
     }
+    render_elapsed();
 }
+
+// the time on the rows of slow folders, and a hint while one of them waits for its server, which answers only once it
+// has emptied the folder
+function render_elapsed() {
+    let waiting = false;
+    for (const item of element('running_current').children) {
+        const elapsed = Date.now() - Number(item.dataset.started_at);
+        const slow = Boolean(item.dataset.started_at) && elapsed >= slow_folder_ms;
+        item.querySelector('.elapsed').textContent = slow ? format_duration(elapsed) : '';
+        waiting = waiting || (slow && item.classList.contains('on_server'));
+    }
+    element('running_hint').textContent = waiting
+        ? 'waiting for the server, which can take a few minutes; safe to close this popup'
+        : 'safe to close this popup, the work goes on and the toolbar button shows the progress';
+}
+
+setInterval(() => {
+    if (!views.running.hidden) {
+        render_elapsed();
+    }
+}, 1000);
 
 function render_stop_button(state) {
     const stop_button = element('stop_button');

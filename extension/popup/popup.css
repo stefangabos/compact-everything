@@ -244,9 +244,22 @@ ul {
 }
 
 .current li {
+    display: flex;
+    align-items: center;
+}
+
+.current .name {
+    flex: 0 1 auto;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.current .elapsed {
+    flex: none;
+    margin-left: auto;
+    padding-left: 8px;
+    font-variant-numeric: tabular-nums;
 }
 
 .account {
@@ -255,13 +268,12 @@ ul {
 
 .current li::before {
     content: "";
-    display: inline-block;
+    flex: none;
     width: 6px;
     height: 6px;
     margin-right: 8px;
     border-radius: 50%;
     background: var(--accent);
-    vertical-align: middle;
     animation: pulse 1.2s ease-in-out infinite;
 }
 

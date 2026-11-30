@@ -367,6 +367,7 @@ async function scan_accounts() {
                     account_name: server.prettyName,
                     message_count: message_count(folder),
                     tree_uris: folder_tree_uris(folder),
+                    on_server: !is_local_mail_folder(folder),
                 });
             }
         }
@@ -754,7 +755,12 @@ async function run_emptying() {
         if (stop_requested || shut_down) {
             break;
         }
-        const current = { account_name: target.account_name, folder_label: target.label };
+        const current = {
+            account_name: target.account_name,
+            folder_label: target.label,
+            started_at: Date.now(),
+            on_server: target.on_server,
+        };
         emptying.current.push(current);
         schedule_update();
         let outcome;
@@ -823,7 +829,11 @@ async function compact_entry(account_entry, folder_entry) {
         if (stop_requested || shut_down) {
             return { skipped: true };
         }
-        const current = { account_name: account_entry.name, folder_label: folder_entry.label };
+        const current = {
+            account_name: account_entry.name,
+            folder_label: folder_entry.label,
+            started_at: Date.now(),
+        };
         progress.current.push(current);
         schedule_update();
         try {
