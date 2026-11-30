@@ -17,6 +17,9 @@
     --share_fill: #c3d6f8;
     --badge_bad: #fde8ec;
     --error: #c40000;
+    --raised: #ffffff;
+    --raised_border: #e4e4ea;
+    --raised_shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +41,9 @@
         --share_fill: #34518a;
         --badge_bad: #4a2730;
         --error: #ff6b6b;
+        --raised: #2a2930;
+        --raised_border: #46454e;
+        --raised_shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     }
 }
 
@@ -502,10 +508,10 @@ details.failed summary {
     left: 50%;
     transform: translateX(-50%);
     padding: 3px 7px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--raised_border);
     border-radius: 6px;
-    background: var(--background);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    background: var(--raised);
+    box-shadow: var(--raised_shadow);
     color: var(--text);
     font-size: 11px;
     line-height: 1.3;
@@ -748,10 +754,10 @@ details.failed summary {
     gap: 6px;
     min-width: 150px;
     padding: 8px 10px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--raised_border);
     border-radius: 6px;
-    background: var(--background);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    background: var(--raised);
+    box-shadow: var(--raised_shadow);
 }
 
 .setting_row[hidden] {
