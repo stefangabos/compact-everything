@@ -842,6 +842,10 @@ button.text_link:active:not(:disabled) {
     cursor: pointer;
 }
 
+.setting_row:has(input:disabled) {
+    cursor: default;
+}
+
 .setting_row input {
     margin: 0;
     accent-color: var(--accent);
