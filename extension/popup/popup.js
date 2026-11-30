@@ -533,6 +533,7 @@ function render_update_link() {
     link.hidden = !update_notice;
     if (update_notice) {
         link.textContent = 'updated to ' + update_notice.to;
+        link.title = link.textContent;
     }
 }
 

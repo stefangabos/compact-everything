@@ -421,17 +421,28 @@ details.failed summary {
     color: var(--bad);
 }
 
+/* the title and the icons keep their size, the update pill gives way */
 .title_row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+}
+
+.title_row h1,
+.title_row .icon_button {
+    flex: none;
+    white-space: nowrap;
 }
 
 /* small pill next to the heading, shown after an update until the release notes have been opened */
 .update_link {
     --hover_background: var(--badge_fill);
+    flex: 0 1 auto;
+    min-width: 0;
     width: auto;
-    padding: 1px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 1px 7px;
     border: 0;
     border-radius: 999px;
     background: var(--badge_fill);
@@ -505,7 +516,7 @@ details.failed summary {
    at the edge of the content */
 .icon_button + .icon_button {
     margin-right: -7px;
-    margin-left: -4px;
+    margin-left: -2px;
 }
 
 /* the period of the history is picked in its heading, in the heading's own type */
