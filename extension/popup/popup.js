@@ -30,9 +30,9 @@ let update_notice = null;
 let settings = { ...shared.default_settings };
 // settings and release notes open on top of the normal content; "back" closes the topmost one
 const overlay_stack = [];
-// each request for release notes gets a number, so a slow one that finishes after a newer one or after "back" is
-// dropped and the notes on screen are never stale or duplicated
-let changelog_request = 0;
+// each request for a page gets a number, so a slow one that finishes after a newer one or after "back" is dropped and
+// the page on screen is always the one asked for last
+let page_request = 0;
 
 function log_error(error) {
     console.error('compact everything:', error);
@@ -636,7 +636,7 @@ function open_overlay(name) {
 const page_openers = { settings: 'settings_button', history: 'history_button', changelog: 'release_notes_link' };
 
 function close_overlay() {
-    changelog_request++;
+    page_request++;
     const closed = overlay_stack.pop();
     if (overlay_stack.length) {
         show_view(overlay_stack[overlay_stack.length - 1]);
@@ -651,7 +651,7 @@ function close_overlay() {
 // replaces the content with release notes: the versions in the given range, or only the installed version when
 // there is no range; returns whether they were shown
 async function show_changelog(range) {
-    const request = ++changelog_request;
+    const request = ++page_request;
     const content = document.createDocumentFragment();
     try {
         const all_versions = await load_changelog();
@@ -688,7 +688,7 @@ async function show_changelog(range) {
         message.append(releases_link('see the release notes on GitHub'));
         content.append(message);
     }
-    if (request !== changelog_request) {
+    if (request !== page_request) {
         return false;
     }
     content.append(releases_link('all release notes'));
@@ -863,6 +863,7 @@ async function render_schedule_status() {
 }
 
 function open_settings() {
+    page_request++;
     overlay_stack.length = 0;
     element('show_label_setting').checked = settings.show_label;
     render_schedule_controls();
@@ -905,6 +906,7 @@ element('updated_link').addEventListener('click', guarded(show_update_notes));
 
 // shows the normal content again, which is there as soon as the state is known
 function close_pages() {
+    page_request++;
     overlay_stack.length = 0;
     if (last_state) {
         render(last_state);
@@ -1145,7 +1147,11 @@ element('history_range').addEventListener('change', guarded(async event => {
 }));
 
 async function open_history() {
+    const request = ++page_request;
     await render_history();
+    if (request !== page_request) {
+        return;
+    }
     overlay_stack.length = 0;
     open_overlay('history');
     fit_month_labels();
