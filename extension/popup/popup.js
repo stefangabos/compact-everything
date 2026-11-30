@@ -1157,13 +1157,14 @@ async function render_history() {
         }),
         true
     );
-    show_from_top(element('history_runs_scroll'));
+    update_scroll_box(element('history_runs_scroll'));
 }
 
 // the chosen period is kept with the other settings, so the history opens on it the next time
 element('history_range').addEventListener('change', guarded(async event => {
     settings = { ...settings, history_range: event.target.value };
     await render_history();
+    show_from_top(element('history_runs_scroll'));
     await messenger.storage.local.set({ settings });
 }));
 
@@ -1176,7 +1177,7 @@ async function open_history() {
     overlay_stack.length = 0;
     open_overlay('history');
     fit_month_labels();
-    update_scroll_box(element('history_runs_scroll'));
+    show_from_top(element('history_runs_scroll'));
 }
 
 element('history_button').addEventListener('click', guarded(async () => {
