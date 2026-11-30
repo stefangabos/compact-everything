@@ -106,10 +106,14 @@ function needs_time_dropdowns() {
         has_day_periods(date_format.hour_cycle) !== has_day_periods(field_hour_cycle);
 }
 
+// the marks around a text that keep its direction apart from the one of the text it is put in
+const isolate_start = '\u2068';
+const isolate_end = '\u2069';
+
 // the year shows only outside the current one
 function format_date(timestamp, parts = {}) {
     const date = new Date(timestamp);
-    return date.toLocaleString(date_format.locale, {
+    const text = date.toLocaleString(date_format.locale, {
         ...parts,
         year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
         month: 'short',
@@ -118,6 +122,7 @@ function format_date(timestamp, parts = {}) {
         minute: '2-digit',
         hourCycle: date_format.hour_cycle,
     });
+    return isolate_start + text + isolate_end;
 }
 
 function show_view(name) {
