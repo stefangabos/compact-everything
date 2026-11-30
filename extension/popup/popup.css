@@ -767,9 +767,11 @@ details.failed summary {
     display: none;
 }
 
+/* two rows of two, the version and the check for updates first; the second column has room for the status of a check */
 .info_rows {
     display: grid;
-    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
 }
 
 .info_rows li {

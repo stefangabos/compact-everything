@@ -1027,7 +1027,7 @@ function update_check_error_text(status) {
         return 'GitHub could not be reached';
     }
     if (status === AddonManager.UPDATE_STATUS_PARSE_ERROR || status === AddonManager.UPDATE_STATUS_UNKNOWN_FORMAT) {
-        return 'the update information could not be read';
+        return 'the update list could not be read';
     }
     return 'the update check failed (error ' + status + ')';
 }
@@ -1038,7 +1038,7 @@ function install_error_text(error) {
         return 'the update could not be downloaded';
     }
     if (error === AddonManager.ERROR_INCORRECT_HASH) {
-        return 'the download does not match its checksum';
+        return 'the download has a bad checksum';
     }
     if (error === AddonManager.ERROR_CORRUPT_FILE) {
         return 'the downloaded file is damaged';
