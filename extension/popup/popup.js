@@ -654,10 +654,14 @@ const page_openers = { settings: 'settings_button', history: 'history_button', c
 
 function close_overlay() {
     page_request++;
+    // the last open page stays until there is something to go back to
+    if (overlay_stack.length === 1 && !last_state) {
+        return;
+    }
     const closed = overlay_stack.pop();
     if (overlay_stack.length) {
         show_view(overlay_stack[overlay_stack.length - 1]);
-    } else if (last_state) {
+    } else {
         render(last_state);
     }
     // release notes opened from the update pill have no opener to go back to, the pill is gone by then
@@ -921,11 +925,11 @@ element('retry_button').addEventListener('click', guarded(scan));
 
 element('updated_link').addEventListener('click', guarded(show_update_notes));
 
-// shows the normal content again, which is there as soon as the state is known
+// shows the normal content again, once the state is known
 function close_pages() {
     page_request++;
-    overlay_stack.length = 0;
     if (last_state) {
+        overlay_stack.length = 0;
         render(last_state);
     }
 }
