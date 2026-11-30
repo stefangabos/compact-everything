@@ -155,26 +155,76 @@ function fill_list(list, rows, with_share) {
     }
 }
 
-// marks the ends of a list in a scroll box that have more to scroll to
-function mark_more_rows(scroll_box) {
-    scroll_box.classList.toggle('more_above', scroll_box.scrollTop > 0);
-    scroll_box.classList.toggle(
-        'more_below',
-        scroll_box.scrollTop + scroll_box.clientHeight < scroll_box.scrollHeight - 1
+const scroll_thumb_min_height = 28;
+
+// how far the list in a scroll box and its thumb can move
+function scroll_room(scroll_box) {
+    const list_room = scroll_box.scrollHeight - scroll_box.clientHeight;
+    const thumb_height = Math.max(
+        scroll_thumb_min_height,
+        (scroll_box.clientHeight * scroll_box.clientHeight) / Math.max(1, scroll_box.scrollHeight)
     );
+    return { list_room, thumb_height, thumb_room: scroll_box.clientHeight - thumb_height };
+}
+
+// marks the ends of a list in a scroll box that have more to scroll to, and puts the thumb where the list is
+function update_scroll_box(scroll_box) {
+    const { list_room, thumb_height, thumb_room } = scroll_room(scroll_box);
+    scroll_box.classList.toggle('more_above', scroll_box.scrollTop > 0);
+    scroll_box.classList.toggle('more_below', scroll_box.scrollTop < list_room - 1);
+    const thumb = scroll_box.nextElementSibling;
+    thumb.hidden = list_room <= 1;
+    thumb.style.height = thumb_height + 'px';
+    thumb.style.translate = '0 ' + (scroll_box.scrollTop / Math.max(1, list_room)) * thumb_room + 'px';
 }
 
 function show_from_top(scroll_box) {
     scroll_box.scrollTop = 0;
-    mark_more_rows(scroll_box);
+    update_scroll_box(scroll_box);
 }
 
 for (const id of ['history_runs_scroll', 'done_failed_scroll']) {
-    element(id).addEventListener('scroll', event => mark_more_rows(event.target));
+    const scroll_box = element(id);
+    const thumb = scroll_box.nextElementSibling;
+    let hide_timer = null;
+    let drag = null;
+    // the thumb shows for a moment after the list moved, and while it is dragged
+    const show_thumb = () => {
+        thumb.classList.add('active');
+        clearTimeout(hide_timer);
+        hide_timer = setTimeout(() => thumb.classList.toggle('active', Boolean(drag)), 900);
+    };
+    scroll_box.addEventListener('scroll', () => {
+        update_scroll_box(scroll_box);
+        show_thumb();
+    });
+    thumb.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        thumb.setPointerCapture(event.pointerId);
+        drag = { from: event.clientY, list_from: scroll_box.scrollTop };
+        show_thumb();
+    });
+    thumb.addEventListener('pointermove', event => {
+        if (drag) {
+            const { list_room, thumb_room } = scroll_room(scroll_box);
+            scroll_box.scrollTop = drag.list_from + ((event.clientY - drag.from) * list_room) / Math.max(1, thumb_room);
+        }
+    });
+    for (const type of ['pointerup', 'pointercancel']) {
+        thumb.addEventListener(type, () => {
+            drag = null;
+            show_thumb();
+        });
+    }
+    // the thumb is next to the list, so the wheel over it is passed on
+    thumb.addEventListener('wheel', event => {
+        event.preventDefault();
+        scroll_box.scrollTop += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
+    });
 }
 
 // the list has no size until it is opened
-element('done_failed_block').addEventListener('toggle', () => mark_more_rows(element('done_failed_scroll')));
+element('done_failed_block').addEventListener('toggle', () => update_scroll_box(element('done_failed_scroll')));
 
 function render_summary(state) {
     const scan = state.scan;
@@ -943,7 +993,7 @@ async function open_history() {
     await render_history();
     open_overlay('history');
     fit_month_labels();
-    mark_more_rows(element('history_runs_scroll'));
+    update_scroll_box(element('history_runs_scroll'));
 }
 
 element('history_button').addEventListener('click', guarded(async () => {

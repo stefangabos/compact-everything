@@ -97,10 +97,13 @@
             <div id="history_chart" class="chart"></div>
             <p id="history_empty" class="history_empty" hidden></p>
         </div>
-        <div id="history_runs_block" class="scroll_frame">
+        <div id="history_runs_block">
             <h2>latest runs</h2>
-            <div id="history_runs_scroll" class="scroll_box">
-                <div class="list"><ul id="history_runs"></ul></div>
+            <div class="scroll_frame">
+                <div id="history_runs_scroll" class="scroll_box">
+                    <div class="list"><ul id="history_runs"></ul></div>
+                </div>
+                <div class="scroll_thumb" aria-hidden="true"></div>
             </div>
         </div>
         <button id="history_back_button" type="button">back</button>
@@ -176,6 +179,7 @@
                 <div id="done_failed_scroll" class="scroll_box">
                     <div class="list"><ul id="done_failed"></ul></div>
                 </div>
+                <div class="scroll_thumb" aria-hidden="true"></div>
             </div>
         </details>
         <button id="rescan_button" type="button">scan again</button>

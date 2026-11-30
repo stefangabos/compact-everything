@@ -9,6 +9,7 @@
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b6b76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --track: #ececf1;
     --stub: #c9c9d3;
+    --scroll_thumb: #8f8f9d;
     --accent: #2a6ad9;
     --accent_text: #ffffff;
     --good: #16794a;
@@ -33,6 +34,7 @@
         --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a3ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         --track: #35343c;
         --stub: #4a4952;
+        --scroll_thumb: #74737f;
         --accent: #5b93f0;
         --accent_text: #0d1b33;
         --good: #5dd39e;
@@ -49,6 +51,12 @@
 
 * {
     box-sizing: border-box;
+}
+
+/* the scrollbars that are left to the system, sideways in lists and of the whole popup, have the same color */
+:root {
+    scrollbar-color: var(--scroll_thumb) transparent;
+    scrollbar-width: thin;
 }
 
 body {
@@ -642,11 +650,30 @@ details.failed summary {
     font-weight: 600;
 }
 
-/* long lists scroll inside a box of their own, so what is above and below them stays in place. the box reaches into the
-   padding of the popup, where its scrollbar does not cover the list, and rows fade out at the end that has more to
-   scroll to */
+/* long lists scroll inside a box of their own, so what is above and below them stays in place, and rows fade out at the
+   end that has more to scroll to. the scrollbar of the system is replaced by a thumb that looks the same on all of them,
+   in the padding of the popup, where it does not cover the list */
 .scroll_frame {
+    position: relative;
     container-type: inline-size;
+}
+
+.scroll_thumb {
+    position: absolute;
+    top: 0;
+    right: -13px;
+    width: 10px;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    background: var(--scroll_thumb) padding-box;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    touch-action: none;
+}
+
+.scroll_frame:hover .scroll_thumb,
+.scroll_thumb.active {
+    opacity: 1;
 }
 
 .scroll_box {
@@ -656,7 +683,7 @@ details.failed summary {
     margin-right: -14px;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     mask-image: linear-gradient(
         to bottom,
         transparent,
