@@ -649,7 +649,7 @@ function close_overlay() {
 }
 
 // replaces the content with release notes: the versions in the given range, or only the installed version when
-// there is no range
+// there is no range; returns whether they were shown
 async function show_changelog(range) {
     const request = ++changelog_request;
     const content = document.createDocumentFragment();
@@ -689,7 +689,7 @@ async function show_changelog(range) {
         content.append(message);
     }
     if (request !== changelog_request) {
-        return;
+        return false;
     }
     content.append(releases_link('all release notes'));
     element('changelog_content').replaceChildren(content);
@@ -699,9 +699,10 @@ async function show_changelog(range) {
     }
     open_overlay('changelog');
     element('back_button').focus({ preventScroll: true });
+    return true;
 }
 
-// after an update: the notes of every version since the one installed before, shown once
+// after an update: the notes of every version since the one installed before, offered until they were shown
 async function show_update_notes() {
     if (!update_notice) {
         return;
@@ -709,8 +710,12 @@ async function show_update_notes() {
     const notice = update_notice;
     update_notice = null;
     render_update_link();
-    await show_changelog(notice);
-    await messenger.storage.local.remove('update_notice');
+    if (await show_changelog(notice)) {
+        await messenger.storage.local.remove('update_notice');
+    } else {
+        update_notice = notice;
+        render_update_link();
+    }
 }
 
 // localized day names, from a week that starts on a Monday (January 1, 2024)
