@@ -1,6 +1,7 @@
 ## version 1.6 (TBA)
 
 - while running, a folder that takes long shows for how long, with a hint when it is waiting for the server
+- dates and times are shown the way Thunderbird shows them
 - various performance improvements
 - various UI fixes
 

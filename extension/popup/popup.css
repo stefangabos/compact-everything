@@ -923,6 +923,18 @@ button.text_link:active:not(:disabled) {
     min-width: 0;
 }
 
+/* hour and minute, for when the time field of the system cannot show the hours the way Thunderbird does */
+.time_dropdowns {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.time_dropdowns[hidden],
+#schedule_time[hidden] {
+    display: none;
+}
+
 .schedule_part[hidden] {
     display: none;
 }

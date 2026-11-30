@@ -50,8 +50,13 @@
                     <select id="schedule_month_day" class="field dropdown"></select>
                 </span>
                 <span id="schedule_time_part" class="schedule_part">
-                    <label for="schedule_time">at <span class="visually_hidden">time</span></label>
+                    <label id="schedule_time_label" for="schedule_time">at <span class="visually_hidden">time</span></label>
                     <input type="time" id="schedule_time" class="field" value="03:00" required>
+                    <span id="schedule_time_dropdowns" class="time_dropdowns" hidden>
+                        <select id="schedule_hour" class="field dropdown" aria-label="hour"></select>
+                        <span aria-hidden="true">:</span>
+                        <select id="schedule_minute" class="field dropdown" aria-label="minute"></select>
+                    </span>
                 </span>
             </div>
             <label id="schedule_empty_trash_row" class="setting_row">

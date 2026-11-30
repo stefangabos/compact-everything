@@ -1160,6 +1160,27 @@ async function do_scan(announce_ready) {
     }
 }
 
+// whether a locale writes the day before the month
+function is_day_first(locale) {
+    const parts = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).formatToParts().map(part => part.type);
+    return parts.indexOf('day') < parts.indexOf('month');
+}
+
+// Thunderbird shows dates by the regional settings of the system or by its own language, depending on its settings, and
+// pages of add-ons only know the language. the locale is the first one that writes dates and hours like Thunderbird; the
+// hour cycle is given too, for when there is none
+function thunderbird_date_format() {
+    const hour_cycle = new Services.intl.DateTimeFormat(undefined, { timeStyle: 'short' }).resolvedOptions().hourCycle;
+    const date_pattern = new Services.intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).resolvedOptions().pattern;
+    const day_first = date_pattern ? date_pattern.search(/d/) < date_pattern.search(/[ML]/) : null;
+    const locales = [...new Set([...Services.locale.regionalPrefsLocales, Services.locale.appLocaleAsBCP47])];
+    const locale = locales.find(candidate =>
+        new Intl.DateTimeFormat(candidate, { hour: 'numeric' }).resolvedOptions().hourCycle === hour_cycle &&
+        (day_first === null || is_day_first(candidate) === day_first)
+    );
+    return { locale: locale || locales[0], hour_cycle };
+}
+
 this.compactor = class extends ExtensionCommon.ExtensionAPI {
     onShutdown() {
         // a compaction or emptying already handed to Thunderbird finishes on its own, nothing new is started
@@ -1267,6 +1288,10 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                         });
                     }
                     return update_check;
+                },
+
+                async get_date_format() {
+                    return thunderbird_date_format();
                 },
 
                 async stop() {

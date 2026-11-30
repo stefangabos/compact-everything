@@ -80,16 +80,35 @@ function format_duration(milliseconds) {
     return rest + 's';
 }
 
+// dates show the way Thunderbird shows them, or the way the page knows when that cannot be found out
+let date_format = { locale: [], hour_cycle: undefined };
+
+async function load_date_format() {
+    try {
+        const found = await messenger.compactor.get_date_format();
+        date_format = { locale: found.locale, hour_cycle: found.hour_cycle || undefined };
+    } catch (error) {
+        log_error(error);
+    }
+}
+
+// the time field follows the language of Thunderbird, and gives way to dropdowns where Thunderbird shows 24 hours
+function needs_time_dropdowns() {
+    const field_hour_cycle = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle;
+    return date_format.hour_cycle === 'h23' && field_hour_cycle !== 'h23';
+}
+
 // the year shows only outside the current one
 function format_date(timestamp, parts = {}) {
     const date = new Date(timestamp);
-    return date.toLocaleString([], {
+    return date.toLocaleString(date_format.locale, {
         ...parts,
         year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
+        hourCycle: date_format.hour_cycle,
     });
 }
 
@@ -642,7 +661,7 @@ async function show_update_notes() {
 
 // localized day names, from a week that starts on a Monday (January 1, 2024)
 function week_day_name(day, style) {
-    return new Date(2024, 0, day === 0 ? 7 : day).toLocaleString([], { weekday: style });
+    return new Date(2024, 0, day === 0 ? 7 : day).toLocaleString(date_format.locale, { weekday: style });
 }
 
 // the checkboxes of the days of the week and the days of the month are built once: days 1 to 28, as later days do not
@@ -666,6 +685,16 @@ function build_schedule_choices() {
         month_day.append(new Option(String(day), String(day)));
     }
     month_day.append(new Option('last', 'last'));
+    for (const [id, count] of [['schedule_hour', 24], ['schedule_minute', 60]]) {
+        for (let number = 0; number < count; number++) {
+            const text = String(number).padStart(2, '0');
+            element(id).append(new Option(text, text));
+        }
+        element(id).addEventListener('change', guarded(async () => {
+            element('schedule_time').value = element('schedule_hour').value + ':' + element('schedule_minute').value;
+            await save_schedule();
+        }));
+    }
 }
 
 function schedule_weekday_boxes() {
@@ -698,6 +727,11 @@ function render_schedule_controls() {
     const off = schedule.frequency === 'off';
     element('schedule_frequency').value = schedule.frequency;
     element('schedule_time').value = schedule.time;
+    const dropdowns = needs_time_dropdowns();
+    element('schedule_time').hidden = dropdowns;
+    element('schedule_time_dropdowns').hidden = !dropdowns;
+    element('schedule_time_label').htmlFor = dropdowns ? 'schedule_hour' : 'schedule_time';
+    [element('schedule_hour').value, element('schedule_minute').value] = schedule.time.split(':');
     element('schedule_weekdays_part').hidden = schedule.frequency !== 'weekly';
     element('schedule_month_day_part').hidden = schedule.frequency !== 'monthly';
     for (const id of ['schedule_time_part', 'schedule_empty_trash_row', 'schedule_empty_junk_row', 'schedule_hint']) {
@@ -834,8 +868,8 @@ function history_buckets(history, range, now) {
 
 function bucket_name(bucket, range) {
     return range.unit === 'day'
-        ? bucket.start.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric' })
-        : bucket.start.toLocaleString([], { month: 'long', year: 'numeric' });
+        ? bucket.start.toLocaleString(date_format.locale, { weekday: 'short', month: 'short', day: 'numeric' })
+        : bucket.start.toLocaleString(date_format.locale, { month: 'long', year: 'numeric' });
 }
 
 // the labels under the bars: the short name of the day of the week for 7 days, the day of the month for 14 days,
@@ -843,10 +877,10 @@ function bucket_name(bucket, range) {
 // two days before today have no label, as it would run into the one of today
 function bucket_label(bucket, range, index) {
     if (range.unit === 'month') {
-        return bucket.start.toLocaleString([], { month: 'short' });
+        return bucket.start.toLocaleString(date_format.locale, { month: 'short' });
     }
     if (range.count <= 7) {
-        return bucket.start.toLocaleString([], { weekday: 'short' });
+        return bucket.start.toLocaleString(date_format.locale, { weekday: 'short' });
     }
     const day = bucket.start.getDate();
     if (range.count <= 14 || bucket.current || (day % 5 === 0 && index < range.count - 3)) {
@@ -901,7 +935,7 @@ function render_history_chart(buckets, range) {
         label.className = 'chart_label' + (bucket.current ? ' current' : '');
         label.textContent = bucket_label(bucket, range, index);
         if (range.unit === 'month') {
-            label.dataset.letter = bucket.start.toLocaleString([], { month: 'narrow' });
+            label.dataset.letter = bucket.start.toLocaleString(date_format.locale, { month: 'narrow' });
         }
         column.append(area, label);
         chart.append(column);
@@ -1090,8 +1124,6 @@ for (const id of [
     element(id).addEventListener('change', guarded(save_schedule));
 }
 
-build_schedule_choices();
-
 // the list of days closes on a click anywhere outside it and when the focus leaves it; Escape closes the whole popup
 document.addEventListener('click', event => {
     const picker = element('schedule_weekdays');
@@ -1176,6 +1208,8 @@ element('rescan_button').addEventListener('click', guarded(async () => {
 messenger.compactor.on_update.addListener(render);
 
 guarded(async () => {
+    await load_date_format();
+    build_schedule_choices();
     const stored = await messenger.storage.local.get([
         'last_result',
         'update_notice',
