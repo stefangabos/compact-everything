@@ -406,17 +406,22 @@ ul {
     background: var(--share_fill);
 }
 
-/* the folders that failed wrap, with the reason under each, so both can be read in full */
-.failed .list ul {
+/* the rows of long lists wrap, so all of their text can be read, and end before the fade at the pills */
+.scroll_box .list ul {
     width: auto;
 }
 
-.failed .list .name {
+.scroll_box .list .name {
     flex: 1;
     min-width: 0;
-    padding-right: 0;
+    padding-right: 18px;
     overflow-wrap: anywhere;
     white-space: normal;
+}
+
+/* the folders that failed have no pills */
+.failed .list .name {
+    padding-right: 0;
 }
 
 .failed .list .detail {
