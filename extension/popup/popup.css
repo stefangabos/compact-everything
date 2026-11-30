@@ -897,9 +897,10 @@ button.text_link:active:not(:disabled) {
     white-space: pre-line;
 }
 
-/* every field has the same height, border and corners, and takes the font of the text it sits in */
+/* every field has the same height, border and corners, and takes the font of the text it sits in; it grows with the
+   minimum font size of Thunderbird, which only the height of a line follows */
 .field {
-    height: 24px;
+    min-height: 24px;
     padding: 0 5px;
     border: 1px solid var(--field_border);
     border-radius: 5px;
@@ -937,6 +938,17 @@ button.text_link:active:not(:disabled) {
     min-width: 0;
 }
 
+/* a minimum font size that leaves no room for the chosen days is the only one that breaks the line */
+.schedule_group {
+    container-type: inline-size;
+}
+
+@container (width < 12lh) {
+    .schedule_row {
+        flex-wrap: wrap;
+    }
+}
+
 /* hour and minute, for when the time field of the system cannot show the hours the way Thunderbird does */
 .time_dropdowns {
     display: inline-flex;
@@ -961,7 +973,7 @@ button.text_link:active:not(:disabled) {
 .day_picker summary {
     margin: 0;
     overflow: hidden;
-    line-height: 22px;
+    line-height: max(22px, 1lh);
     list-style: none;
     text-overflow: ellipsis;
     white-space: nowrap;
