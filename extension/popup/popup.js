@@ -247,7 +247,19 @@ for (const id of ['history_runs_scroll', 'done_failed_scroll']) {
 }
 
 // the list has no size until it is opened
-element('done_failed_block').addEventListener('toggle', () => update_scroll_box(element('done_failed_scroll')));
+element('done_failed_block').addEventListener('toggle', () => show_from_top(element('done_failed_scroll')));
+
+// the list has no size until its view is shown either; the one of another result starts from the top
+function show_failed_list(result) {
+    const scroll_box = element('done_failed_scroll');
+    const result_id = String(result.finished_at);
+    if (scroll_box.dataset.result_id === result_id) {
+        update_scroll_box(scroll_box);
+    } else {
+        scroll_box.dataset.result_id = result_id;
+        show_from_top(scroll_box);
+    }
+}
 
 function render_summary(state) {
     const scan = state.scan;
@@ -458,7 +470,6 @@ function render_done(state) {
     element('done_failed_block').hidden = failed_count === 0;
     element('done_failed_summary').textContent = failure_parts.join(', ');
     fill_list(element('done_failed'), failed_rows, false);
-    show_from_top(element('done_failed_scroll'));
 }
 
 // the ready view stays during a rescan, with the numbers it has until the new ones are in; any other scan has no
@@ -515,6 +526,9 @@ function render(state) {
         render_scanning(state);
     }
     show_view(state_view);
+    if (state_view === 'done') {
+        show_failed_list(state.result);
+    }
 }
 
 // reads CHANGELOG.md, which build.sh packs into the add-on, into a list of { version, date, items }; any other
