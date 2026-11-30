@@ -4,6 +4,8 @@
     --text: #1c1b22;
     --muted: #6b6b76;
     --line: #e4e4ea;
+    --field_border: #8f8f9d;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b6b76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --track: #ececf1;
     --accent: #2a6ad9;
     --accent_text: #ffffff;
@@ -21,6 +23,8 @@
         --text: #f4f4f6;
         --muted: #a3a3ad;
         --line: #35343c;
+        --field_border: #74737f;
+        --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a3ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         --track: #35343c;
         --accent: #5b93f0;
         --accent_text: #0d1b33;
@@ -372,15 +376,6 @@ details.failed summary {
     gap: 6px;
 }
 
-.history_heading select {
-    padding: 0 4px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--background);
-    color: inherit;
-    font: inherit;
-}
-
 /* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
    stub. the number of columns and the space between them come from the chosen period */
 .chart {
@@ -560,6 +555,7 @@ details.failed summary {
 /* the automatic runs group keeps its rows close together, like the lists of the other groups */
 .schedule_group {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
 
@@ -571,19 +567,44 @@ details.failed summary {
     white-space: pre-line;
 }
 
-/* frequency, day and time read as one sentence; each part stays together when the row wraps */
+/* every field has the same height, border and corners, and takes the font of the text it sits in */
+.field {
+    height: 24px;
+    padding: 0 5px;
+    border: 1px solid var(--field_border);
+    border-radius: 5px;
+    background-color: var(--background);
+    color: var(--text);
+    font: inherit;
+}
+
+/* the same arrow for the native dropdowns and for the picker of the days of the week */
+.dropdown {
+    appearance: none;
+    padding-right: 20px;
+    background-image: var(--chevron);
+    background-position: right 6px center;
+    background-repeat: no-repeat;
+    background-size: 8px 5px;
+}
+
+/* frequency, day and time read as one sentence, always on one line; chosen days that do not fit are cut short */
 .schedule_row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     font-size: 12px;
 }
 
 .schedule_part {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+}
+
+#schedule_weekdays_part,
+.day_picker {
+    min-width: 0;
 }
 
 .schedule_part[hidden] {
@@ -596,31 +617,16 @@ details.failed summary {
 }
 
 .day_picker summary {
-    position: relative;
     margin: 0;
-    padding: 2px 22px 2px 6px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--background);
-    color: var(--text);
-    font-weight: 400;
+    overflow: hidden;
+    line-height: 22px;
     list-style: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .day_picker summary::-webkit-details-marker {
     display: none;
-}
-
-.day_picker summary::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    width: 5px;
-    height: 5px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: translateY(-70%) rotate(45deg);
 }
 
 .day_picker[open] summary {
@@ -640,16 +646,6 @@ details.failed summary {
     border-radius: 6px;
     background: var(--background);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-}
-
-.schedule_row select,
-.schedule_row input {
-    padding: 2px 4px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--background);
-    color: inherit;
-    font: inherit;
 }
 
 .setting_row[hidden] {

@@ -31,7 +31,7 @@
         <div class="schedule_group">
             <h2 class="group_heading">automatic runs</h2>
             <div class="schedule_row">
-                <select id="schedule_frequency" aria-label="run automatically">
+                <select id="schedule_frequency" class="field dropdown" aria-label="run automatically">
                     <option value="off">never</option>
                     <option value="daily">daily</option>
                     <option value="weekly">weekly</option>
@@ -40,17 +40,17 @@
                 <span id="schedule_weekdays_part" class="schedule_part" hidden>
                     <span>on</span>
                     <details id="schedule_weekdays" class="day_picker">
-                        <summary id="schedule_weekdays_summary" aria-label="days of the week"></summary>
+                        <summary id="schedule_weekdays_summary" class="field dropdown" aria-label="days of the week"></summary>
                         <div id="schedule_weekdays_panel" class="day_picker_panel"></div>
                     </details>
                 </span>
                 <span id="schedule_month_day_part" class="schedule_part" hidden>
                     <label for="schedule_month_day">on</label>
-                    <select id="schedule_month_day"></select>
+                    <select id="schedule_month_day" class="field dropdown"></select>
                 </span>
                 <span id="schedule_time_part" class="schedule_part">
                     <label for="schedule_time">at</label>
-                    <input type="time" id="schedule_time" value="03:00" required>
+                    <input type="time" id="schedule_time" class="field" value="03:00" required>
                 </span>
             </div>
             <label id="schedule_empty_trash_row" class="setting_row">
@@ -80,7 +80,7 @@
         <div>
             <h2 class="group_heading history_heading">
                 <label for="history_range">last</label>
-                <select id="history_range">
+                <select id="history_range" class="field dropdown">
                     <option value="7d">7 days</option>
                     <option value="14d">14 days</option>
                     <option value="30d">30 days</option>
