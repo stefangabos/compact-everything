@@ -11,6 +11,7 @@
     --stub: #c9c9d3;
     --scroll_thumb: #8f8f9d;
     --accent: #2a6ad9;
+    --accent_bright: #307afa;
     --accent_text: #ffffff;
     --good: #16794a;
     --bad: #c4314b;
@@ -36,6 +37,7 @@
         --stub: #4a4952;
         --scroll_thumb: #74737f;
         --accent: #5b93f0;
+        --accent_bright: #69a9ff;
         --accent_text: #0d1b33;
         --good: #5dd39e;
         --bad: #ff8a9b;
@@ -575,7 +577,12 @@ details.failed summary {
 
 .chart_column:hover .chart_bar,
 .chart_column:focus-visible .chart_bar {
-    filter: brightness(1.15);
+    background: var(--accent_bright);
+}
+
+.chart_column:hover .chart_bar.empty,
+.chart_column:focus-visible .chart_bar.empty {
+    background: var(--field_border);
 }
 
 /* the value of a bar, in a small bubble above it, centered or lined up with the chart's edge near its ends */
