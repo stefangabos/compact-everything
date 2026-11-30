@@ -659,6 +659,10 @@ async function show_changelog(range) {
     }
     content.append(releases_link('all release notes'));
     element('changelog_content').replaceChildren(content);
+    // the notes after an update take the place of the page that is open, as they are not part of it
+    if (range) {
+        overlay_stack.length = 0;
+    }
     open_overlay('changelog');
     element('back_button').focus({ preventScroll: true });
 }
@@ -671,7 +675,6 @@ async function show_update_notes() {
     const notice = update_notice;
     update_notice = null;
     render_update_link();
-    overlay_stack.length = 0;
     await show_changelog(notice);
     await messenger.storage.local.remove('update_notice');
 }
@@ -1088,8 +1091,8 @@ element('history_range').addEventListener('change', guarded(async event => {
 }));
 
 async function open_history() {
-    overlay_stack.length = 0;
     await render_history();
+    overlay_stack.length = 0;
     open_overlay('history');
     fit_month_labels();
     update_scroll_box(element('history_runs_scroll'));
