@@ -1017,11 +1017,11 @@ button.text_link:active:not(:disabled) {
     text-decoration: none;
 }
 
-/* same weight and size as the headings of the settings page */
 .error {
     color: var(--error);
 }
 
+/* same weight and size as the headings of the settings page */
 .label.error {
     font-size: 13px;
     font-weight: 600;
