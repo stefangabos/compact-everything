@@ -179,6 +179,10 @@ ul {
     list-style: none;
 }
 
+.current {
+    min-height: calc(var(--rows, 1) * 1lh);
+}
+
 .current li {
     overflow: hidden;
     white-space: nowrap;

@@ -14,6 +14,9 @@ const views = {
     history: element('view_history'),
 };
 
+// the background page compacts the folders of up to this many accounts at once
+const max_parallel_accounts = 3;
+
 const releases_url = shared.homepage_url + '/releases';
 
 let last_result = null;
@@ -188,8 +191,11 @@ function render_ready(state) {
     }
 }
 
-function render_current(entries) {
+// the list keeps the room of the most rows the run can have, so the stop button under it stays in place
+function render_current(entries, state) {
     const current = element('running_current');
+    const rows = state.scan ? Math.min(max_parallel_accounts, state.scan.account_count) : 1;
+    current.style.setProperty('--rows', String(Math.max(1, rows)));
     current.replaceChildren();
     for (const entry of entries) {
         const item = document.createElement('li');
@@ -215,7 +221,7 @@ function render_emptying(state) {
         'emptying ' + shared.empty_kinds_text(emptying.kinds) + ': ' +
         emptying.done.toLocaleString() + ' of ' + format_count(emptying.total, 'folder', 'folders');
     element('running_percent').textContent = percent + '%';
-    render_current(emptying.current);
+    render_current(emptying.current, state);
     render_stop_button(state);
 }
 
@@ -228,7 +234,7 @@ function render_running(state) {
     element('running_count').textContent =
         progress.done.toLocaleString() + ' of ' + format_count(progress.total, 'folder', 'folders');
     element('running_percent').textContent = percent + '%';
-    render_current(progress.current);
+    render_current(progress.current, state);
     render_stop_button(state);
 }
 
