@@ -324,6 +324,13 @@ function render_ready(state) {
     views.ready.classList.toggle('refreshing', refreshing);
     start_button.disabled = refreshing || !scan || (scan.folder_count === 0 && chosen.length === 0);
 
+    // a scan that failed leaves the numbers of the one before it
+    const failed = !refreshing && Boolean(state.error);
+    element('ready_error').hidden = !failed;
+    element('ready_error').textContent = failed
+        ? 'could not read your accounts, the numbers may be out of date: ' + state.error
+        : '';
+
     const last_run = element('last_run');
     if (last_result) {
         last_run.hidden = false;

@@ -1013,8 +1013,11 @@ button.text_link:active:not(:disabled) {
 }
 
 /* same weight and size as the headings of the settings page */
-.label.error {
+.error {
     color: var(--error);
+}
+
+.label.error {
     font-size: 13px;
     font-weight: 600;
 }
