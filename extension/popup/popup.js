@@ -91,8 +91,17 @@ function show_view(name) {
     }
 }
 
+// the account and the folder of a row, the account set apart from a folder path that has slashes of its own
+function folder_name_parts(entry) {
+    const account = document.createElement('span');
+    account.className = 'account';
+    account.textContent = entry.account_name + ' / ';
+    return [account, entry.folder_label];
+}
+
 // fills a list with name / value rows, the value in a badge whose fill shows the row's share of the largest value;
-// a row with a detail shows it on a smaller line under the name
+// a row of a folder shows its account and its folder as the name, and a row with a detail shows it on a smaller line
+// under the name
 function fill_list(list, rows, with_share) {
     list.replaceChildren();
     const largest = rows.reduce((maximum, row) => Math.max(maximum, row.amount || 0), 0);
@@ -100,7 +109,7 @@ function fill_list(list, rows, with_share) {
         const item = document.createElement('li');
         const name = document.createElement('span');
         name.className = 'name';
-        name.textContent = row.name;
+        name.append(...(row.folder ? folder_name_parts(row.folder) : [row.name]));
         if (row.detail) {
             const detail = document.createElement('span');
             detail.className = 'detail';
@@ -202,7 +211,7 @@ function render_current(entries, state) {
     current.replaceChildren();
     for (const entry of entries) {
         const item = document.createElement('li');
-        item.textContent = entry.account_name + ' / ' + entry.folder_label;
+        item.append(...folder_name_parts(entry));
         item.title = item.textContent;
         current.append(item);
     }
@@ -273,7 +282,7 @@ function render_done(state) {
     fill_list(
         element('done_folders'),
         result.top_folders.map(folder => ({
-            name: folder.account_name + ' / ' + folder.folder_label,
+            folder,
             value: format_bytes(folder.saved_bytes),
             amount: folder.saved_bytes,
         })),
@@ -283,7 +292,7 @@ function render_done(state) {
     // the result lists a limited number of failures; the rest are only counted
     const failed_count = result.failed_count || 0;
     const failed_rows = result.failed.map(folder => ({
-        name: folder.account_name + ' / ' + folder.folder_label,
+        folder,
         value: folder.reason,
     }));
     if (failed_count > result.failed.length) {
