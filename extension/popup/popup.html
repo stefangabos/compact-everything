@@ -6,6 +6,7 @@
 </head>
 <body>
 <main>
+    <p id="run_status" class="visually_hidden" role="status"></p>
     <header>
         <div class="title_row">
             <h1>compact everything</h1>
@@ -40,16 +41,16 @@
                 <span id="schedule_weekdays_part" class="schedule_part" hidden>
                     <span>on</span>
                     <details id="schedule_weekdays" class="day_picker">
-                        <summary id="schedule_weekdays_summary" class="field dropdown" aria-label="days of the week"></summary>
+                        <summary id="schedule_weekdays_summary" class="field dropdown"></summary>
                         <div id="schedule_weekdays_panel" class="day_picker_panel"></div>
                     </details>
                 </span>
                 <span id="schedule_month_day_part" class="schedule_part" hidden>
-                    <label for="schedule_month_day">on</label>
+                    <label for="schedule_month_day">on <span class="visually_hidden">day of the month</span></label>
                     <select id="schedule_month_day" class="field dropdown"></select>
                 </span>
                 <span id="schedule_time_part" class="schedule_part">
-                    <label for="schedule_time">at</label>
+                    <label for="schedule_time">at <span class="visually_hidden">time</span></label>
                     <input type="time" id="schedule_time" class="field" value="03:00" required>
                 </span>
             </div>
@@ -68,8 +69,8 @@
             <h2 class="group_heading">about</h2>
             <ul class="info_rows">
                 <li id="version_value"></li>
-                <li><a href="#" id="check_updates_link" class="text_link" aria-live="polite">check for updates</a></li>
-                <li><a href="#" id="release_notes_link" class="text_link">release notes</a></li>
+                <li><button id="check_updates_link" class="text_link" type="button" aria-live="polite">check for updates</button></li>
+                <li><button id="release_notes_link" class="text_link" type="button">release notes</button></li>
                 <li><a href="#" id="github_link" class="text_link">GitHub page</a></li>
             </ul>
         </div>
@@ -94,7 +95,7 @@
             </p>
         </div>
         <div class="chart_frame">
-            <div id="history_chart" class="chart"></div>
+            <div id="history_chart" class="chart" role="group"></div>
             <p id="history_empty" class="history_empty" hidden></p>
         </div>
         <div id="history_runs_block">
@@ -149,7 +150,7 @@
             <span id="running_label" class="label">recovered so far</span>
             <span id="running_recovered" class="big"></span>
         </div>
-        <div class="bar"><div id="running_bar" class="bar_fill"></div></div>
+        <div id="running_progress" class="bar" role="progressbar" aria-label="progress" aria-valuemin="0" aria-valuemax="100"><div id="running_bar" class="bar_fill"></div></div>
         <div class="row small">
             <span id="running_count"></span>
             <span id="running_percent" class="muted"></span>
@@ -170,11 +171,11 @@
             <div class="list"><ul id="done_accounts"></ul></div>
         </div>
         <details id="done_folders_block">
-            <summary>largest gains by folder</summary>
+            <summary><h2>largest gains by folder</h2></summary>
             <div class="list"><ul id="done_folders"></ul></div>
         </details>
         <details id="done_failed_block" class="failed">
-            <summary id="done_failed_summary"></summary>
+            <summary><h2 id="done_failed_summary"></h2></summary>
             <div class="scroll_frame">
                 <div id="done_failed_scroll" class="scroll_box">
                     <div class="list"><ul id="done_failed"></ul></div>

@@ -125,6 +125,16 @@ p {
     color: var(--muted);
 }
 
+/* text for screen readers only */
+.visually_hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .small {
     font-size: 12px;
 }
@@ -423,6 +433,12 @@ details summary {
     color: var(--muted);
 }
 
+summary h2 {
+    display: inline;
+    margin: 0;
+    color: inherit;
+}
+
 details[open] summary {
     margin-bottom: 4px;
 }
@@ -492,6 +508,21 @@ details.failed summary {
     color: var(--accent);
     font-size: 12px;
     text-decoration: none;
+}
+
+/* a button that acts in the popup, with the look of a link */
+button.text_link {
+    --hover_background: transparent;
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-weight: 400;
+    line-height: inherit;
+    text-align: left;
+}
+
+button.text_link:active:not(:disabled) {
+    transform: none;
 }
 
 .text_link:hover {

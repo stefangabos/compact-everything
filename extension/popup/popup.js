@@ -354,11 +354,10 @@ function render_emptying(state) {
     const percent = shared.percent_done(emptying);
     element('running_label').textContent = 'emptied so far';
     element('running_recovered').textContent = format_count(emptying.emptied_messages, 'message', 'messages');
-    element('running_bar').style.width = percent + '%';
     element('running_count').textContent =
         'emptying ' + shared.empty_kinds_text(emptying.kinds) + ': ' +
         emptying.done.toLocaleString() + ' of ' + format_count(emptying.total, 'folder', 'folders');
-    element('running_percent').textContent = percent + '%';
+    render_progress(percent);
     render_current(emptying.current, state);
     render_stop_button(state);
 }
@@ -368,10 +367,9 @@ function render_running(state) {
     const percent = shared.percent_done(progress);
     element('running_label').textContent = 'recovered so far';
     element('running_recovered').textContent = format_bytes(progress.recovered_bytes);
-    element('running_bar').style.width = percent + '%';
     element('running_count').textContent =
         progress.done.toLocaleString() + ' of ' + format_count(progress.total, 'folder', 'folders');
-    element('running_percent').textContent = percent + '%';
+    render_progress(percent);
     render_current(progress.current, state);
     render_stop_button(state);
 }
@@ -456,10 +454,30 @@ function view_for(state) {
     return state.scan && (state.phase !== 'scanning' || state_view === 'ready') ? 'ready' : 'scanning';
 }
 
+// tells screen readers that the run on screen has ended, and with what
+function announce_end(state, previous_view) {
+    if (state_view === 'running') {
+        element('run_status').textContent = '';
+    } else if (state_view === 'done' && previous_view === 'running') {
+        element('run_status').textContent =
+            (state.result.stopped ? 'stopped, ' : 'done, ') + format_bytes(state.result.recovered_bytes) + ' recovered';
+    }
+}
+
+// the share of the work that is done, on the bar and for screen readers
+function render_progress(percent) {
+    element('running_bar').style.width = percent + '%';
+    element('running_percent').textContent = percent + '%';
+    element('running_progress').setAttribute('aria-valuenow', String(percent));
+    element('running_progress').setAttribute('aria-valuetext', percent + '%, ' + element('running_count').textContent);
+}
+
 function render(state) {
     last_state = state;
+    const previous_view = state_view;
     state_view = view_for(state);
     render_summary(state);
+    announce_end(state, previous_view);
     // settings and release notes stay on screen while runs report progress, until "back" is pressed
     if (overlay_stack.length) {
         return;
@@ -690,6 +708,7 @@ function render_schedule_controls() {
     }
     const summary = element('schedule_weekdays_summary');
     summary.textContent = weekdays_summary(schedule.weekdays);
+    summary.setAttribute('aria-label', 'days of the week: ' + summary.textContent);
     summary.title = shared.week_days
         .filter(day => schedule.weekdays.includes(day))
         .map(day => week_day_name(day, 'long'))
@@ -949,6 +968,10 @@ async function render_history() {
     const history = all_runs
         .filter(entry => entry.finished_at >= period_start)
         .sort((first, second) => second.finished_at - first.finished_at);
+    element('history_chart').setAttribute(
+        'aria-label',
+        'space recovered in the last ' + element('history_range').selectedOptions[0].textContent
+    );
     // a period without runs keeps its empty chart, with a line in it on why it is empty
     render_history_chart(history_buckets(history, range, now), range);
     fit_month_labels();
@@ -1084,11 +1107,9 @@ element('schedule_weekdays').addEventListener('focusout', event => {
     }
 });
 
-element('release_notes_link').addEventListener('click', guarded(async event => {
-    event.preventDefault();
-    await show_changelog(null);
-}));
+element('release_notes_link').addEventListener('click', guarded(() => show_changelog(null)));
 
+element('github_link').href = shared.homepage_url;
 element('github_link').addEventListener('click', guarded(async event => {
     event.preventDefault();
     await messenger.windows.openDefaultBrowser(shared.homepage_url);
@@ -1119,8 +1140,7 @@ function wait(milliseconds) {
 // the check goes through the background page, which reloads the add-on once a found update is installed; the popup
 // closes with it and opens again on the release notes. every result shows for a moment before the link is back, also
 // an update that waits for the current run to end
-element('check_updates_link').addEventListener('click', guarded(async event => {
-    event.preventDefault();
+element('check_updates_link').addEventListener('click', guarded(async () => {
     if (update_check_busy) {
         return;
     }
