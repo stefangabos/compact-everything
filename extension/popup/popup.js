@@ -95,10 +95,15 @@ async function load_date_format() {
     }
 }
 
-// the time field follows the language of Thunderbird, and gives way to dropdowns where Thunderbird shows 24 hours
+function has_day_periods(hour_cycle) {
+    return hour_cycle === 'h11' || hour_cycle === 'h12';
+}
+
+// the time field follows the language of Thunderbird, and gives way to dropdowns where hours are shown in another way
 function needs_time_dropdowns() {
     const field_hour_cycle = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle;
-    return date_format.hour_cycle === 'h23' && field_hour_cycle !== 'h23';
+    return Boolean(date_format.hour_cycle) &&
+        has_day_periods(date_format.hour_cycle) !== has_day_periods(field_hour_cycle);
 }
 
 // the year shows only outside the current one
@@ -715,10 +720,25 @@ function build_schedule_choices() {
     }
 }
 
-// the days of the week get their names once it is known how Thunderbird shows dates
-function name_schedule_weekdays() {
+// an hour of the day as Thunderbird shows it: two digits, or the hour with am or pm in the order of the language
+function hour_name(hour) {
+    if (!has_day_periods(date_format.hour_cycle)) {
+        return String(hour).padStart(2, '0');
+    }
+    return new Intl.DateTimeFormat(date_format.locale, { hour: 'numeric', hourCycle: date_format.hour_cycle })
+        .formatToParts(new Date(2024, 0, 1, hour))
+        .filter(part => part.type === 'hour' || part.type === 'dayPeriod')
+        .map(part => part.value)
+        .join(' ');
+}
+
+// the days of the week and the hours get their names once it is known how Thunderbird shows dates
+function name_schedule_choices() {
     for (const box of schedule_weekday_boxes()) {
         box.nextElementSibling.textContent = week_day_name(Number(box.value), 'long');
+    }
+    for (const option of element('schedule_hour').options) {
+        option.textContent = hour_name(Number(option.value));
     }
 }
 
@@ -1249,7 +1269,7 @@ const settings_loaded = (async () => {
     last_result = stored.last_result || null;
     update_notice = stored.update_notice || null;
     settings = { ...shared.default_settings, ...stored.settings };
-    name_schedule_weekdays();
+    name_schedule_choices();
     return stored;
 })();
 
