@@ -207,7 +207,7 @@ function render_ready(state) {
     if (last_result) {
         last_run.hidden = false;
         last_run.textContent =
-            'last run ' + format_date(last_result.finished_at) + ': ' +
+            'last run ' + format_date(last_result.finished_at) + ' - ' +
             format_bytes(last_result.recovered_bytes) + ' recovered' +
             (last_result.emptied_messages
                 ? ', ' + format_count(last_result.emptied_messages, 'message', 'messages') + ' emptied'
@@ -274,13 +274,13 @@ function render_done(state) {
     element('done_detail').textContent =
         (emptied_kinds.length
             ? 'emptied ' + format_count(result.emptied_messages, 'message', 'messages') + ' from ' +
-              shared.empty_kinds_text(emptied_kinds) + '. '
+              shared.empty_kinds_text(emptied_kinds) + '\n'
             : '') +
         format_count(result.folder_count, 'folder', 'folders') + ' processed in ' +
         format_duration(result.finished_at - result.started_at) + ', ' +
         (result.shrunk_count === 0
-            ? 'nothing was left to compact.'
-            : result.shrunk_count.toLocaleString() + ' got smaller.');
+            ? 'nothing was left to compact'
+            : result.shrunk_count.toLocaleString() + ' got smaller');
 
     element('done_accounts_block').hidden = result.accounts.length === 0;
     fill_list(

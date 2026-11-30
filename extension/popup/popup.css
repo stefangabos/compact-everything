@@ -681,7 +681,8 @@ details.failed summary {
     margin-bottom: -2px;
 }
 
-#schedule_status {
+/* a text with line breaks of its own */
+.lines {
     white-space: pre-line;
 }
 
