@@ -21,13 +21,14 @@
     animation: sweep 1.2s ease-in-out infinite;
 }
 
+/* the part comes in at the start of the bar and goes out at its end, which is 100 / 30 of the width of the part away */
 @keyframes sweep {
     from {
         transform: translateX(-100%);
     }
 
     to {
-        transform: translateX(334%);
+        transform: translateX(calc(100% * 100 / 30));
     }
 }
 

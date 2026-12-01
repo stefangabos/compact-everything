@@ -1,8 +1,9 @@
 /* global ChromeUtils, Ci, Cr, IOUtils, Services */
 'use strict';
 
-// scans the accounts, empties trash and spam folders and compacts all folders. Ci, Cr, IOUtils and Services come from
-// the sandbox Thunderbird loads the scripts of APIs into, where a name at the top level of one is not used in another
+// scans the accounts, empties trash and spam folders and compacts all folders. the scripts of all APIs share one scope:
+// imports use var, which can be declared again, and any other name at the top level is in one script only. Ci, Cr,
+// IOUtils and Services are there already
 var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
 var { MailServices } = ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs');
 var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');
@@ -21,6 +22,12 @@ const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 const SYNC_IDLE_TIMEOUT_MS = 30 * 1000;
 const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
 
+// the count of an IMAP trash is asked for and not waited for longer than this
+const STATUS_TIMEOUT_MS = 30 * 1000;
+
+// a folder index that is being rebuilt is looked at again this often
+const BUSY_INDEX_RETRY_MS = 1000;
+
 // minimum delay between two update events sent to the popup and the background page
 const UPDATE_THROTTLE_MS = 150;
 
@@ -33,8 +40,14 @@ const MAX_CONSECUTIVE_FAILURES = 3;
 // failures listed in the result; the total is always counted
 const MAX_LISTED_FAILURES = 100;
 
+// the largest gains by folder that are listed in the result
+const MAX_LISTED_GAINS = 10;
+
 // how many file sizes are read at the same time during a scan
-const STAT_BATCH_SIZE = 64;
+const SIZE_BATCH_LENGTH = 64;
+
+// how many folders are walked before other work gets its turn
+const WALK_LENGTH = 200;
 
 // server types whose folders cannot be compacted
 const SKIPPED_SERVER_TYPES = new Set(['nntp']);
@@ -51,16 +64,20 @@ const SUMMARY_MISSING_ERROR = 0x80550006;
 // phases during which no new scan or run is started, and an update of the add-on waits
 const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
-const update_listeners = new Set();
-
+// where scans and runs are, see snapshot
 let phase = 'idle';
 let scan_result = null;
 let scan_error = null;
-let progress = null;
 let emptying = null;
+let progress = null;
 let run_result = null;
+
+// a stop ends the current run, a shutdown of the add-on keeps anything from starting
 let stop_requested = false;
 let shut_down = false;
+
+// who is told of every change, and the timer of the next time
+const update_listeners = new Set();
 let update_timer = null;
 
 // the message count of the server Thunderbird had for each IMAP trash when it was last emptied, by its URI
@@ -218,13 +235,14 @@ function sum(list, amount) {
     return list.reduce((total, item) => total + amount(item), 0);
 }
 
-function yield_to_event_loop() {
-    return new Promise(resolve => setTimeout(resolve, 0));
+function wait(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
+// what a status says: a code of Thunderbird, a word for what it has no code for, or the reason itself
 function status_text(status, timeout_ms) {
     if (status === 'timeout') {
-        return 'did not finish within ' + Math.round(timeout_ms / 60000) + ' minutes';
+        return 'did not finish within ' + Math.round(timeout_ms / (60 * 1000)) + ' minutes';
     }
     if (status === 'missing') {
         return 'folder no longer exists';
@@ -276,8 +294,8 @@ async function compactable_folders(server) {
     const found = [];
     const descendants = read_or([], () => server.rootFolder.descendants);
     for (const [index, folder] of descendants.entries()) {
-        if (index % 200 === 199) {
-            await yield_to_event_loop();
+        if (index % WALK_LENGTH === WALK_LENGTH - 1) {
+            await wait(0);
         }
         if (is_compactable(folder)) {
             const entry = { ...folder_identity(server, folder), size_bytes: 0, recoverable_bytes: 0 };
@@ -300,8 +318,8 @@ function empty_target_entry(server, folder) {
 // reads the sizes of folders into their entries, a batch at a time, and resolves with all of them by folder
 async function measure_folders(found) {
     const sizes = new Map();
-    for (let index = 0; index < found.length; index += STAT_BATCH_SIZE) {
-        await Promise.all(found.slice(index, index + STAT_BATCH_SIZE).map(async ({ folder, entry }) => {
+    for (let index = 0; index < found.length; index += SIZE_BATCH_LENGTH) {
+        await Promise.all(found.slice(index, index + SIZE_BATCH_LENGTH).map(async ({ folder, entry }) => {
             const size = await folder_disk_size(folder);
             entry.size_bytes = size.total;
             entry.recoverable_bytes = recoverable_bytes(folder, size.store);
@@ -490,7 +508,7 @@ async function reindex_local_folder(folder) {
         if (Date.now() >= given_up_at) {
             return 'timeout';
         }
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await wait(BUSY_INDEX_RETRY_MS);
     }
 }
 
@@ -536,7 +554,7 @@ function listed_uids(folder) {
 // the number of messages an IMAP trash itself holds on the server, from a status request that fetches none of them. the
 // count Thunderbird has is not lowered by an emptying, so when it is still the same the messages are listed
 async function imap_own_message_count(folder) {
-    await wait_for(SYNC_IDLE_TIMEOUT_MS, finish => {
+    await wait_for(STATUS_TIMEOUT_MS, finish => {
         // the second parameter is a message window in older versions, newer ones take only the listener
         folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), null);
     });
@@ -619,8 +637,8 @@ async function empty_junk(folder) {
     return emptying_outcome(status, count);
 }
 
-// empties one folder the way Thunderbird's own commands do; the messages of a folder on a server are brought up to date
-// first, as are the ones of a local folder without an index
+// empties a folder the way Thunderbird's own commands do, unless it is gone, on a server while Thunderbird is offline,
+// or without an index that can be rebuilt
 async function empty_target(kind, target) {
     const folder = MailServices.folderLookup.getFolderForURL(target.uri);
     if (!folder) {
@@ -644,6 +662,7 @@ function is_stopping() {
     return stop_requested || shut_down;
 }
 
+// failures are counted, and listed up to a limit
 function record_failure({ account_name, label }, reason) {
     progress.failed_count++;
     if (progress.failed.length < MAX_LISTED_FAILURES) {
@@ -674,6 +693,18 @@ function gains_by_account() {
     return [...accounts.values()];
 }
 
+// has a folder among the ones being worked on while a task goes on
+async function while_current(list, { account_name, label, on_server }, task) {
+    const current = { account_name, folder_label: label, started_at: Date.now(), on_server };
+    list.push(current);
+    schedule_update();
+    try {
+        return await task();
+    } finally {
+        list.splice(list.indexOf(current), 1);
+    }
+}
+
 // empties the chosen trash and spam folders one after the other and resolves with the ones that were emptied, also in
 // part
 async function run_emptying() {
@@ -683,21 +714,8 @@ async function run_emptying() {
         if (is_stopping()) {
             break;
         }
-        const current = {
-            account_name: target.account_name,
-            folder_label: target.label,
-            started_at: Date.now(),
-            on_server: target.on_server,
-        };
-        emptying.current.push(current);
-        schedule_update();
-        let outcome;
-        try {
-            outcome = await empty_target(kind, target);
-        } catch (error) {
-            outcome = { status: error_text(error), message_count: 0 };
-        }
-        emptying.current.splice(emptying.current.indexOf(current), 1);
+        const outcome = await while_current(emptying.current, target, () => empty_target(kind, target))
+            .catch(error => ({ status: error_text(error), message_count: 0 }));
         emptying.done++;
         emptying.emptied_messages += outcome.message_count;
         if (outcome.status === Cr.NS_OK || outcome.status === 'kept') {
@@ -727,8 +745,21 @@ function record_emptying_gains(before, after, emptied_targets) {
     }
 }
 
-// compacts one folder and resolves with { status, recovered_bytes }, or { skipped: true } when the run was stopped
-// before the folder started
+// compacts a folder and resolves with { status, recovered_bytes }
+async function compact_and_measure(folder) {
+    const before = await folder_disk_size(folder);
+    const status = await compact_folder(folder);
+    // after a timeout the compaction may still be running, so the size is not measured
+    if (status === 'timeout') {
+        return { status, recovered_bytes: 0 };
+    }
+    const after = await folder_disk_size(folder);
+    // only shrinkage counts as recovered: a folder with nothing to compact can still grow by a few bytes while it is
+    // processed, as Thunderbird writes bookkeeping to its .msf index or new mail arrives
+    return { status, recovered_bytes: Math.max(0, before.total - after.total) };
+}
+
+// compacts the folder of an entry, or resolves with { skipped: true } when the run was stopped before it started
 async function compact_entry(entry) {
     const folder = MailServices.folderLookup.getFolderForURL(entry.uri);
     if (!folder) {
@@ -737,34 +768,9 @@ async function compact_entry(entry) {
     if (has_nothing_to_compact(folder)) {
         return { status: Cr.NS_OK, recovered_bytes: 0 };
     }
-
-    const task = async () => {
-        if (is_stopping()) {
-            return { skipped: true };
-        }
-        const current = {
-            account_name: entry.account_name,
-            folder_label: entry.label,
-            started_at: Date.now(),
-        };
-        progress.current.push(current);
-        schedule_update();
-        try {
-            const before = await folder_disk_size(folder);
-            const status = await compact_folder(folder);
-            // after a timeout the compaction may still be running, so the size is not measured
-            if (status === 'timeout') {
-                return { status, recovered_bytes: 0 };
-            }
-            const after = await folder_disk_size(folder);
-            // only shrinkage counts as recovered: a folder with nothing to compact can still grow by a few bytes
-            // while it is processed, as Thunderbird writes bookkeeping to its .msf index or new mail arrives
-            return { status, recovered_bytes: Math.max(0, before.total - after.total) };
-        } finally {
-            progress.current.splice(progress.current.indexOf(current), 1);
-        }
-    };
-
+    const task = async () => is_stopping()
+        ? { skipped: true }
+        : while_current(progress.current, entry, () => compact_and_measure(folder));
     return rewrites_store(folder) ? with_store_rewrite_slot(task) : task();
 }
 
@@ -779,6 +785,7 @@ function record_outcome(entry, outcome) {
     schedule_update();
 }
 
+// compacts the folders of an account one after the other
 async function process_account(entries) {
     let consecutive_failures = 0;
     for (let index = 0; index < entries.length; index++) {
@@ -786,12 +793,8 @@ async function process_account(entries) {
             return;
         }
         const entry = entries[index];
-        let outcome;
-        try {
-            outcome = await compact_entry(entry);
-        } catch (error) {
-            outcome = { status: error_text(error), recovered_bytes: 0 };
-        }
+        const outcome = await compact_entry(entry)
+            .catch(error => ({ status: error_text(error), recovered_bytes: 0 }));
         if (outcome.skipped) {
             return;
         }
@@ -816,9 +819,17 @@ function by_recovered_bytes(first, second) {
     return second.recovered_bytes - first.recovered_bytes;
 }
 
+function end_run(result) {
+    run_result = result;
+    phase = 'done';
+    stop_requested = false;
+    emit_update();
+}
+
+// ends a run with what it has come to
 function finish_run() {
     const gains = [...progress.gains.values()].sort(by_recovered_bytes);
-    run_result = {
+    end_run({
         recovered_bytes: recovered_so_far(),
         emptied_bytes: emptying ? emptying.recovered_bytes : 0,
         emptied_kinds: emptying ? emptying.kinds.slice() : [],
@@ -826,7 +837,7 @@ function finish_run() {
         folder_count: progress.done,
         shrunk_count: gains.length,
         accounts: gains_by_account().sort(by_recovered_bytes),
-        top_folders: gains.slice(0, 10).map(({ account_name, folder_label, recovered_bytes }) =>
+        top_folders: gains.slice(0, MAX_LISTED_GAINS).map(({ account_name, folder_label, recovered_bytes }) =>
             ({ account_name, folder_label, recovered_bytes })
         ),
         failed: progress.failed.slice(),
@@ -838,12 +849,10 @@ function finish_run() {
         finished_at: Date.now(),
         // a stop only counts when it left folders out
         stopped: stop_requested && progress.done < progress.total,
-    };
-    phase = 'done';
-    stop_requested = false;
-    emit_update();
+    });
 }
 
+// compacts the folders of several accounts at the same time
 async function run_compaction() {
     const queue = scan_result.entries_by_account.slice();
     const worker = async () => {
@@ -855,33 +864,35 @@ async function run_compaction() {
     finish_run();
 }
 
-// empties the chosen folders, rescans to measure what that recovered and to compact current folders, then compacts; a
-// stop during the emptying leaves the compacting out
+// scans again, to measure what the emptying recovered and to compact the folders there are then; when that fails, they
+// are not known, and the failure is listed
+async function rescan_after_emptying(emptied_targets) {
+    const before = scan_result;
+    try {
+        scan_result = await scan_accounts();
+        record_emptying_gains(before, scan_result, emptied_targets);
+        progress.total = scan_result.folder_count;
+    } catch (error) {
+        emptying.rescan_failed = true;
+        console.error('compact everything: scan after emptying failed', error);
+        record_failure(
+            { account_name: 'all accounts', label: 'all folders' },
+            'could not be read after emptying: ' + error_text(error)
+        );
+    }
+}
+
+// empties the chosen folders, then compacts; a stop during the emptying, or a scan after it that fails, ends the run
+// with what the emptying did
 async function run() {
     if (emptying) {
         const emptied_targets = await run_emptying();
         if (shut_down) {
             return;
         }
-        // a rescan that fails ends the run with what the emptying did, and the failure listed, as the folders to
-        // compact are not known
-        const before = scan_result;
-        let rescan_failed = false;
-        try {
-            scan_result = await scan_accounts();
-            record_emptying_gains(before, scan_result, emptied_targets);
-            progress.total = scan_result.folder_count;
-        } catch (error) {
-            rescan_failed = true;
-            emptying.rescan_failed = true;
-            console.error('compact everything: scan after emptying failed', error);
-            record_failure(
-                { account_name: 'all accounts', label: 'all folders' },
-                'could not be read after emptying: ' + error_text(error)
-            );
-        }
+        await rescan_after_emptying(emptied_targets);
         emptying.active = false;
-        if (stop_requested || rescan_failed) {
+        if (stop_requested || emptying.rescan_failed) {
             finish_run();
             return;
         }
@@ -897,44 +908,40 @@ function snapshot() {
         phase,
         busy: BUSY_PHASES.has(phase),
         error: scan_error,
-        scan: scan_result
-            ? {
-                  account_count: scan_result.account_count,
-                  parallel_accounts: Math.min(MAX_PARALLEL_ACCOUNTS, scan_result.account_count),
-                  folder_count: scan_result.folder_count,
-                  size_bytes: scan_result.size_bytes,
-                  recoverable_bytes: scan_result.recoverable_bytes,
-                  empty: scan_result.empty,
-              }
-            : null,
-        emptying: emptying
-            ? {
-                  kinds: emptying.kinds.slice(),
-                  total: emptying.total,
-                  done: emptying.done,
-                  emptied_messages: emptying.emptied_messages,
-                  current: emptying.current.slice(),
-                  active: emptying.active,
-              }
-            : null,
-        progress: progress
-            ? {
-                  total: progress.total,
-                  done: progress.done,
-                  recovered_bytes: recovered_so_far(),
-                  current: progress.current.slice(),
-                  trigger: progress.trigger,
-              }
-            : null,
+        scan: scan_result && {
+            account_count: scan_result.account_count,
+            parallel_accounts: Math.min(MAX_PARALLEL_ACCOUNTS, scan_result.account_count),
+            folder_count: scan_result.folder_count,
+            size_bytes: scan_result.size_bytes,
+            recoverable_bytes: scan_result.recoverable_bytes,
+            empty: scan_result.empty,
+        },
+        emptying: emptying && {
+            kinds: emptying.kinds.slice(),
+            total: emptying.total,
+            done: emptying.done,
+            emptied_messages: emptying.emptied_messages,
+            current: emptying.current.slice(),
+            active: emptying.active,
+        },
+        progress: progress && {
+            total: progress.total,
+            done: progress.done,
+            recovered_bytes: recovered_so_far(),
+            current: progress.current.slice(),
+            trigger: progress.trigger,
+        },
         result: run_result,
     };
 }
 
+function cancel_update() {
+    clearTimeout(update_timer);
+    update_timer = null;
+}
+
 function emit_update() {
-    if (update_timer) {
-        clearTimeout(update_timer);
-        update_timer = null;
-    }
+    cancel_update();
     const state = snapshot();
     for (const fire of update_listeners) {
         // a popup that closes while an update is on its way rejects the delivery, which needs no handling
@@ -977,6 +984,7 @@ async function rescan() {
     await run_scan(true);
 }
 
+// the parts of the state a run begins with
 function new_progress(trigger) {
     return {
         total: scan_result.folder_count,
@@ -1010,9 +1018,7 @@ function abandon_run(error) {
     if (emptying) {
         emptying.active = false;
     }
-    phase = 'done';
-    stop_requested = false;
-    emit_update();
+    end_run(null);
 }
 
 // starts a run, unless a scan or run is going, and returns the state right after
@@ -1036,7 +1042,7 @@ async function start_run(options) {
     phase = emptying ? 'emptying' : 'running';
     emit_update();
     // the run begins in a task of its own, so its end is never reported before its start has been answered
-    yield_to_event_loop().then(run).catch(abandon_run);
+    wait(0).then(run).catch(abandon_run);
     return snapshot();
 }
 
@@ -1055,10 +1061,7 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
         shut_down = true;
         stop_requested = true;
         update_listeners.clear();
-        if (update_timer) {
-            clearTimeout(update_timer);
-            update_timer = null;
-        }
+        cancel_update();
     }
 
     getAPI(context) {

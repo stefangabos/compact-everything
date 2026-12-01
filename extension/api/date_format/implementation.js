@@ -1,8 +1,8 @@
 /* global ChromeUtils, Services */
 'use strict';
 
-// the way Thunderbird shows dates. the scripts of all APIs share one scope, so a name at the top level of one is not
-// used in another
+// finds out how Thunderbird shows dates. the scripts of all APIs share one scope: imports use var, which can be
+// declared again, and any other name at the top level is in one script only
 var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
 
 // whether a locale writes the day before the month

@@ -1,6 +1,10 @@
 // boxes that scroll long lists, with a thumb in place of the scrollbar of the system
 
 const THUMB_MIN_HEIGHT = 28;
+const THUMB_SHOWN_MS = 900;
+
+// what a line is when a wheel counts in lines
+const LINE_HEIGHT = 16;
 
 // how far the list in a scroll box and its thumb can move
 function scroll_room(scroll_box) {
@@ -36,7 +40,7 @@ export function add_scroll_thumb(scroll_box) {
     const show_thumb = () => {
         thumb.classList.add('active');
         clearTimeout(hide_timer);
-        hide_timer = setTimeout(() => thumb.classList.toggle('active', Boolean(drag)), 900);
+        hide_timer = setTimeout(() => thumb.classList.toggle('active', Boolean(drag)), THUMB_SHOWN_MS);
     };
     scroll_box.addEventListener('scroll', () => {
         update_scroll_box(scroll_box);
@@ -63,6 +67,6 @@ export function add_scroll_thumb(scroll_box) {
     // the thumb is next to the list, so the wheel over it is passed on
     thumb.addEventListener('wheel', event => {
         event.preventDefault();
-        scroll_box.scrollTop += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
+        scroll_box.scrollTop += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_HEIGHT : 1);
     });
 }

@@ -2,10 +2,15 @@
 
 import { compare_versions } from '../shared/add_on.js';
 import { log_error } from '../shared/log.js';
+import { wait } from '../shared/wait.js';
 
 // an update asked for in the popup opens the release notes only when it is installed within this long, so an update
 // that waits behind a long run does not open the popup at some random later moment
 const NOTES_AFTER_UPDATE_MS = 60 * 1000;
+
+// the toolbar button can take a moment to come back after a reload
+const OPEN_POPUP_ATTEMPTS = 5;
+const OPEN_POPUP_RETRY_MS = 500;
 
 let update_waiting = false;
 let update_check_running = false;
@@ -66,14 +71,13 @@ messenger.runtime.onMessage.addListener(message => {
     return false;
 });
 
-// the toolbar button can take a moment to come back after the reload, so opening the popup is tried a few times; when
-// it does not open, the popup shows the notes the next time it is opened
+// opens the popup, which shows the release notes then; when it does not open, it shows them the next time
 async function open_popup_for_notes() {
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < OPEN_POPUP_ATTEMPTS; attempt++) {
         if (await messenger.browserAction.openPopup().catch(() => false)) {
             return;
         }
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await wait(OPEN_POPUP_RETRY_MS);
     }
 }
 

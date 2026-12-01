@@ -1,7 +1,12 @@
 // the check for updates on the settings page
 
+import { wait } from '../../shared/wait.js';
 import { element, guarded } from '../dom.js';
 import { current_state } from '../state.js';
+
+// how long the result of a check shows, which takes longer to read when it is not that all is well
+const GOOD_NEWS_MS = 2 * 1000;
+const OTHER_NEWS_MS = 4 * 1000;
 
 let update_check_busy = false;
 
@@ -19,10 +24,6 @@ function show_check_status(text, is_status) {
         button.removeAttribute('aria-disabled');
         button.removeAttribute('tabindex');
     }
-}
-
-function wait(milliseconds) {
-    return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
 // the check goes through the background page, which reloads the add-on once a found update is installed; the popup
@@ -47,7 +48,7 @@ element('check_updates_button').addEventListener('click', guarded(async () => {
     } else {
         show_check_status(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
     }
-    await wait(result.status === 'latest' ? 2000 : 4000);
+    await wait(result.status === 'latest' ? GOOD_NEWS_MS : OTHER_NEWS_MS);
     show_check_status('check for updates', false);
     update_check_busy = false;
 }));

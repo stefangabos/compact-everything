@@ -1,8 +1,8 @@
 /* global ChromeUtils */
 'use strict';
 
-// checks for an update of the add-on and installs it. the scripts of all APIs share one scope, so a name at the top
-// level of one is not used in another
+// checks for an update of the add-on and installs it. the scripts of all APIs share one scope: imports use var, which
+// can be declared again, and any other name at the top level is in one script only
 var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
 var { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
 var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');
@@ -28,6 +28,7 @@ const CANCELLABLE_INSTALL_STATES = new Set([
 
 let update_check = null;
 
+// as error_text of the compactor API, a name that is taken
 function thrown_text(error) {
     return String(error && error.message ? error.message : error);
 }
