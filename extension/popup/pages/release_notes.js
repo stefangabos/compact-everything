@@ -1,10 +1,11 @@
 // the page of the release notes, and the pill that offers them after an update
 
-import { shared } from '../../shared.js';
-import { element, guarded, log_error } from '../dom.js';
+import { compare_versions, HOMEPAGE_URL } from '../../shared/add_on.js';
+import { log_error } from '../../shared/log.js';
+import { element, guarded } from '../dom.js';
 import { open_only_page, open_page, request_page } from '../pages.js';
 
-const releases_url = shared.homepage_url + '/releases';
+const releases_url = HOMEPAGE_URL + '/releases';
 
 let update_notice = null;
 
@@ -80,8 +81,8 @@ async function show_release_notes(range) {
         const installed_version = messenger.runtime.getManifest().version;
         const versions = range
             ? all_versions.filter(entry =>
-                  shared.compare_versions(entry.version, range.from) > 0 &&
-                  shared.compare_versions(entry.version, range.to) <= 0
+                  compare_versions(entry.version, range.from) > 0 &&
+                  compare_versions(entry.version, range.to) <= 0
               )
             : all_versions.filter(entry => entry.version === installed_version).slice(0, 1);
         for (const entry of versions) {

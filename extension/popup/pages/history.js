@@ -1,7 +1,8 @@
 // the page of the history: what the runs of a period recovered, as a chart and as a list
 
+import { log_error } from '../../shared/log.js';
 import { date_part, format_date } from '../dates.js';
-import { element, guarded, log_error } from '../dom.js';
+import { element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
 import { fill_list } from '../lists.js';
 import { open_only_page, request_page, top_page } from '../pages.js';

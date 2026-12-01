@@ -1,6 +1,6 @@
 // the view before a run: what it can recover, what it empties and the button that starts it
 
-import { shared } from '../../shared.js';
+import { EMPTY_KINDS, empty_kinds_text } from '../../shared/runs.js';
 import { format_date } from '../dates.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
@@ -8,7 +8,7 @@ import { current_state, show_state } from '../state.js';
 import { change_settings, last_result, settings, store_settings } from '../stored.js';
 
 function chosen_empty_kinds() {
-    return shared.empty_kinds.filter(kind => settings['empty_' + kind]);
+    return EMPTY_KINDS.filter(kind => settings['empty_' + kind]);
 }
 
 // set from the click on the start button until the run has started or has failed to
@@ -36,7 +36,7 @@ export function render_ready(state) {
     const scan = state.scan;
     const chosen = chosen_empty_kinds();
     let estimate = scan ? scan.recoverable_bytes : 0;
-    for (const kind of shared.empty_kinds) {
+    for (const kind of EMPTY_KINDS) {
         const empty = scan ? scan.empty[kind] : { message_count: 0, bytes: 0 };
         const checkbox = element('empty_' + kind + '_option');
         checkbox.checked = chosen.includes(kind);
@@ -51,7 +51,7 @@ export function render_ready(state) {
 
     const start_button = element('start_button');
     start_button.textContent = chosen.length
-        ? 'empty ' + shared.empty_kinds_text(chosen) + ', then compact'
+        ? 'empty ' + empty_kinds_text(chosen) + ', then compact'
         : 'compact all folders';
     const refreshing = state.phase === 'scanning';
     element('view_ready').classList.toggle('refreshing', refreshing);
@@ -98,7 +98,7 @@ element('start_button').addEventListener('click', guarded(async () => {
 }));
 
 // the choice of what to empty is kept with the other settings, so it is the same the next time the popup opens
-for (const kind of shared.empty_kinds) {
+for (const kind of EMPTY_KINDS) {
     element('empty_' + kind + '_option').addEventListener('change', guarded(async event => {
         change_settings({ ['empty_' + kind]: event.target.checked });
         show_state(current_state());

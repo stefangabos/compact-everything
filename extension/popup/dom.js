@@ -1,10 +1,8 @@
 // the elements of the page and the errors of its handlers
 
-export const element = id => document.getElementById(id);
+import { log_error } from '../shared/log.js';
 
-export function log_error(error) {
-    console.error('compact everything:', error);
-}
+export const element = id => document.getElementById(id);
 
 // wraps an async event handler so a failure is logged and never becomes an unhandled rejection
 export function guarded(handler) {

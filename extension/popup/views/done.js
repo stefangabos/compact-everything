@@ -1,6 +1,6 @@
 // the view of a run that has ended: what it recovered, and the folders it could not do
 
-import { shared } from '../../shared.js';
+import { empty_kinds_text } from '../../shared/runs.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { fill_list } from '../lists.js';
@@ -17,7 +17,7 @@ export function render_done(state) {
     element('done_detail').textContent =
         (emptied_kinds.length
             ? 'emptied ' + format_count(result.emptied_messages, 'message', 'messages') + ' from ' +
-              shared.empty_kinds_text(emptied_kinds) + '\n'
+              empty_kinds_text(emptied_kinds) + '\n'
             : '') +
         format_count(result.folder_count, 'folder', 'folders') + ' processed in ' +
         format_duration(result.finished_at - result.started_at) + ', ' +

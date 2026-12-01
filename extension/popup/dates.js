@@ -1,6 +1,6 @@
 // dates and times, shown the way Thunderbird shows them
 
-import { log_error } from './dom.js';
+import { log_error } from '../shared/log.js';
 
 // dates show the way Thunderbird shows them, or the way the page knows when that cannot be found out
 let date_format = { locale: [], hour_cycle: undefined };

@@ -1,7 +1,9 @@
 // the toolbar button: its badge and title while a run is going, and its label
 
-import { shared } from '../shared.js';
-import { log_error } from './log.js';
+import { BUTTON_LABEL } from '../shared/add_on.js';
+import { log_error } from '../shared/log.js';
+import { BUSY_PHASES, empty_kinds_text, percent_done } from '../shared/runs.js';
+import { with_defaults } from '../shared/settings.js';
 
 let last_badge_text = null;
 let last_title = null;
@@ -9,16 +11,16 @@ let last_title = null;
 // the badge shows the percentage while a run is going, first of the emptying and then of the compacting, so
 // progress stays visible with the popup closed; the button is only touched when the text actually changes
 export function update_badge(state) {
-    const busy = shared.busy_phases.has(state.phase);
+    const busy = BUSY_PHASES.has(state.phase);
     const emptying = busy && state.emptying && state.emptying.active ? state.emptying : null;
     const running = !emptying && (state.phase === 'running' || state.phase === 'stopping') && state.progress;
     let badge_text = '';
-    let title = shared.label;
+    let title = BUTTON_LABEL;
     if (emptying) {
-        badge_text = shared.percent_done(emptying) + '%';
-        title = 'emptying ' + shared.empty_kinds_text(emptying.kinds) + ': ' + emptying.done + ' of ' + emptying.total;
+        badge_text = percent_done(emptying) + '%';
+        title = 'emptying ' + empty_kinds_text(emptying.kinds) + ': ' + emptying.done + ' of ' + emptying.total;
     } else if (running) {
-        badge_text = shared.percent_done(state.progress) + '%';
+        badge_text = percent_done(state.progress) + '%';
         title = 'compacting folders: ' + state.progress.done + ' of ' + state.progress.total;
     }
     if (badge_text !== last_badge_text) {
@@ -35,8 +37,8 @@ export function update_badge(state) {
 // an empty label leaves only the icon, with the title still shown as the tooltip
 async function apply_label() {
     const stored = await messenger.storage.local.get('settings');
-    const settings = { ...shared.default_settings, ...stored.settings };
-    await messenger.browserAction.setLabel({ label: settings.show_label ? shared.label : '' });
+    const settings = with_defaults(stored.settings);
+    await messenger.browserAction.setLabel({ label: settings.show_label ? BUTTON_LABEL : '' });
 }
 
 messenger.storage.onChanged.addListener((changes, area) => {

@@ -1,6 +1,6 @@
 // the check for updates on the settings page
 
-import { shared } from '../../shared.js';
+import { BUSY_PHASES } from '../../shared/runs.js';
 import { element, guarded } from '../dom.js';
 import { current_state } from '../state.js';
 
@@ -43,7 +43,7 @@ element('check_updates_link').addEventListener('click', guarded(async () => {
     }
     if (result.status === 'updating') {
         const state = current_state();
-        const busy = state && shared.busy_phases.has(state.phase);
+        const busy = state && BUSY_PHASES.has(state.phase);
         set_update_link('updating to ' + result.version + (busy ? ' after the current run' : '...'), true);
     } else {
         set_update_link(result.status === 'latest' ? 'you have the latest version' : result.reason, true);

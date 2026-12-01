@@ -1,6 +1,6 @@
 // the schedule of automatic runs on the settings page
 
-import { shared } from '../../shared.js';
+import { next_run, WEEK_DAYS } from '../../shared/schedule.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { element, guarded } from '../dom.js';
 import { format_count } from '../format.js';
@@ -10,7 +10,7 @@ import { change_settings, settings, store_settings } from '../stored.js';
 // exist in every month, and the month's last day
 function build_schedule_choices() {
     const panel = element('schedule_weekdays_panel');
-    for (const day of shared.week_days) {
+    for (const day of WEEK_DAYS) {
         const label = document.createElement('label');
         label.className = 'setting_row';
         const checkbox = document.createElement('input');
@@ -67,13 +67,13 @@ function weekdays_summary(weekdays) {
     if (chosen.size > 2) {
         return format_count(chosen.size, 'day', 'days');
     }
-    return shared.week_days.filter(day => chosen.has(day)).map(day => week_day_name(day, 'short')).join(', ');
+    return WEEK_DAYS.filter(day => chosen.has(day)).map(day => week_day_name(day, 'short')).join(', ');
 }
 
 // the schedule controls show the stored schedule: nothing but the frequency while runs are off, the days of the week
 // for weekly runs and the day of the month for monthly ones
 export function render_schedule_controls() {
-    const schedule = { ...shared.default_settings.schedule, ...settings.schedule };
+    const { schedule } = settings;
     const off = schedule.frequency === 'off';
     element('schedule_frequency').value = schedule.frequency;
     element('schedule_time').value = schedule.time;
@@ -93,7 +93,7 @@ export function render_schedule_controls() {
     const summary = element('schedule_weekdays_summary');
     summary.textContent = weekdays_summary(schedule.weekdays);
     summary.setAttribute('aria-label', 'days of the week: ' + summary.textContent);
-    summary.title = shared.week_days
+    summary.title = WEEK_DAYS
         .filter(day => schedule.weekdays.includes(day))
         .map(day => week_day_name(day, 'long'))
         .join(', ');
@@ -105,7 +105,7 @@ export function render_schedule_controls() {
 // the next automatic run comes from the same schedule maths the background page uses, the last one from the history;
 // the line stays hidden while runs are off
 export async function render_schedule_status() {
-    const schedule = { ...shared.default_settings.schedule, ...settings.schedule };
+    const { schedule } = settings;
     if (schedule.frequency === 'off') {
         element('schedule_status').hidden = true;
         return;
@@ -117,9 +117,9 @@ export async function render_schedule_status() {
         ? stored.schedule_state
         : { since: now, anchor: null };
     // automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
-    const next_run = shared.next_scheduled_run(schedule, state, now);
-    if (next_run > now) {
-        parts.push('next run: ' + format_date(next_run, { weekday: 'short' }));
+    const run_at = next_run(schedule, state, now);
+    if (run_at > now) {
+        parts.push('next run: ' + format_date(run_at, { weekday: 'short' }));
     } else {
         parts.push(navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again');
     }
@@ -137,7 +137,7 @@ export async function render_schedule_status() {
 // time that comes; changing only what to empty keeps the schedule as it is. a cleared time field keeps the stored
 // time, and the last ticked day of the week cannot be unticked
 async function save_schedule() {
-    const previous = { ...shared.default_settings.schedule, ...settings.schedule };
+    const previous = settings.schedule;
     const time = /^\d{2}:\d{2}$/.test(element('schedule_time').value) ? element('schedule_time').value : previous.time;
     const weekdays = schedule_weekday_boxes().filter(box => box.checked).map(box => Number(box.value));
     const month_day = element('schedule_month_day').value;

@@ -1,7 +1,8 @@
 // the page of the settings
 
-import { shared } from '../../shared.js';
-import { element, guarded, log_error } from '../dom.js';
+import { HOMEPAGE_URL } from '../../shared/add_on.js';
+import { log_error } from '../../shared/log.js';
+import { element, guarded } from '../dom.js';
 import { open_only_page, request_page } from '../pages.js';
 import { change_settings, settings, settings_known, store_settings } from '../stored.js';
 import { render_schedule_controls, render_schedule_status } from './schedule.js';
@@ -22,8 +23,8 @@ element('show_label_setting').addEventListener('change', guarded(async event => 
     await store_settings();
 }));
 
-element('github_link').href = shared.homepage_url;
+element('github_link').href = HOMEPAGE_URL;
 element('github_link').addEventListener('click', guarded(async event => {
     event.preventDefault();
-    await messenger.windows.openDefaultBrowser(shared.homepage_url);
+    await messenger.windows.openDefaultBrowser(HOMEPAGE_URL);
 }));

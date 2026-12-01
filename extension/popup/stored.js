@@ -1,10 +1,10 @@
 // what the popup keeps in storage: the settings and the result of the last run
 
-import { shared } from '../shared.js';
-import { log_error } from './dom.js';
+import { log_error } from '../shared/log.js';
+import { with_defaults } from '../shared/settings.js';
 
 export let last_result = null;
-export let settings = { ...shared.default_settings };
+export let settings = with_defaults();
 // settings are stored only over ones that could be read
 export let settings_known = false;
 
@@ -24,7 +24,7 @@ export async function load_stored() {
     const stored = found || {};
     settings_known = Boolean(found);
     last_result = stored.last_result || null;
-    settings = { ...shared.default_settings, ...stored.settings };
+    settings = with_defaults(stored.settings);
     return stored;
 }
 

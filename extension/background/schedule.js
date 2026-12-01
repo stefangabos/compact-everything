@@ -1,7 +1,9 @@
 // the automatic runs
 
-import { shared } from '../shared.js';
-import { log_error } from './log.js';
+import { log_error } from '../shared/log.js';
+import { BUSY_PHASES } from '../shared/runs.js';
+import { latest_due_slot } from '../shared/schedule.js';
+import { with_defaults } from '../shared/settings.js';
 import { is_update_near } from './updates.js';
 
 // the schedule is checked this often; a check only compares dates and starts a run when one is due
@@ -43,7 +45,7 @@ async function start_run(slot, schedule, since) {
         empty_junk: schedule.empty_junk,
         trigger: 'automatic',
     });
-    const busy = shared.busy_phases.has(started.phase);
+    const busy = BUSY_PHASES.has(started.phase);
     // a run that did not start, while nothing else is running either, waits longer before each new try; a manual run
     // that began meanwhile only delays the slot until it ends
     if (!busy) {
@@ -73,8 +75,7 @@ async function check_schedule() {
     check_running = true;
     try {
         const stored = await messenger.storage.local.get(['settings', 'schedule_state']);
-        const settings = { ...shared.default_settings, ...stored.settings };
-        const schedule = { ...shared.default_settings.schedule, ...settings.schedule };
+        const { schedule } = with_defaults(stored.settings);
         if (schedule.frequency === 'off') {
             return;
         }
@@ -83,7 +84,7 @@ async function check_schedule() {
             state = { since: Date.now(), anchor: null };
             await messenger.storage.local.set({ schedule_state: state });
         }
-        const slot = shared.latest_due_slot(schedule, state, Date.now());
+        const slot = latest_due_slot(schedule, state, Date.now());
         if (slot === null || (slot === retry.slot && Date.now() < retry.at)) {
             return;
         }
@@ -93,7 +94,7 @@ async function check_schedule() {
             return;
         }
         const run_state = await messenger.compactor.get_state();
-        if (!shared.busy_phases.has(run_state.phase)) {
+        if (!BUSY_PHASES.has(run_state.phase)) {
             await start_run(slot, schedule, state.since);
         }
     } finally {

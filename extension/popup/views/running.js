@@ -1,6 +1,6 @@
 // the view of a run, while folders are emptied and while they are compacted
 
-import { shared } from '../../shared.js';
+import { empty_kinds_text, percent_done } from '../../shared/runs.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { folder_name_parts } from '../lists.js';
@@ -71,11 +71,11 @@ function render_progress(percent) {
 
 function render_emptying(state) {
     const emptying = state.emptying;
-    const percent = shared.percent_done(emptying);
+    const percent = percent_done(emptying);
     element('running_label').textContent = 'emptied so far';
     element('running_recovered').textContent = format_count(emptying.emptied_messages, 'message', 'messages');
     element('running_count').textContent =
-        'emptying ' + shared.empty_kinds_text(emptying.kinds) + ': ' +
+        'emptying ' + empty_kinds_text(emptying.kinds) + ': ' +
         emptying.done.toLocaleString() + ' of ' + format_count(emptying.total, 'folder', 'folders');
     render_progress(percent);
     render_current(emptying.current, state);
@@ -84,7 +84,7 @@ function render_emptying(state) {
 
 function render_compacting(state) {
     const progress = state.progress;
-    const percent = shared.percent_done(progress);
+    const percent = percent_done(progress);
     element('running_label').textContent = 'recovered so far';
     element('running_recovered').textContent = format_bytes(progress.recovered_bytes);
     element('running_count').textContent =

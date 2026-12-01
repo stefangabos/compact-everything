@@ -1,6 +1,6 @@
 // the results of the runs that have ended, kept in storage
 
-import { shared } from '../shared.js';
+import { history_start } from '../shared/runs.js';
 
 let last_saved_finish = null;
 
@@ -30,7 +30,7 @@ export async function remember_result(state) {
         failed_count: result.failed_count || 0,
         stopped: result.stopped,
     });
-    const history_start = shared.history_start(Date.now());
+    const oldest = history_start(Date.now());
     await messenger.storage.local.set({
         last_result: {
             recovered_bytes: result.recovered_bytes,
@@ -39,6 +39,6 @@ export async function remember_result(state) {
             finished_at: result.finished_at,
             stopped: result.stopped,
         },
-        history: history.filter(entry => entry.finished_at >= history_start),
+        history: history.filter(entry => entry.finished_at >= oldest),
     });
 }
