@@ -9,8 +9,18 @@ export function render_scanning(state) {
     element('scanning_label').classList.toggle('error', failed);
     element('scanning_bar').hidden = failed;
     element('scan_error').hidden = !failed;
-    element('scan_error').textContent = failed ? state.error : '';
+    // the same text set again would be read out again by screen readers
+    const reason = failed ? state.error : '';
+    if (element('scan_error_reason').textContent !== reason) {
+        element('scan_error_reason').textContent = reason;
+    }
     element('retry_button').hidden = !failed;
 }
 
-element('retry_button').addEventListener('click', guarded(scan));
+// the button is hidden during the scan and loses the focus, and gets it back when the scan has failed again
+element('retry_button').addEventListener('click', guarded(async () => {
+    await scan();
+    if (document.activeElement === document.body) {
+        element('retry_button').focus();
+    }
+}));
