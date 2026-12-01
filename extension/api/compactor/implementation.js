@@ -1015,7 +1015,8 @@ async function start_run(options) {
     }
     phase = emptying ? 'emptying' : 'running';
     emit_update();
-    run().catch(abandon_run);
+    // the run begins in a task of its own, so its end is never reported before its start has been answered
+    yield_to_event_loop().then(run).catch(abandon_run);
     return snapshot();
 }
 
