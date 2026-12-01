@@ -83,13 +83,24 @@ test('a run waits while another one is going, or there is no network', async () 
     assert.equal(stored.schedule_state.anchor, at(3, 3));
 });
 
+test('a run that gives way to a manual one is not stored as run', async () => {
+    answer = { busy: true, progress: { trigger: 'manual' } };
+    await let_pass(24 * 60);
+    assert.ok(taken().length > 0);
+    assert.equal(stored.schedule_state.anchor, at(3, 3));
+    answer = { busy: true, progress: { trigger: 'automatic' } };
+    await let_pass(1);
+    assert.equal(taken().length, 1);
+    assert.equal(stored.schedule_state.anchor, at(4, 3));
+});
+
 test('a run that was missed while the computer slept starts three minutes after it wakes up', async () => {
-    mock.timers.setTime(at(4, 9));
+    mock.timers.setTime(at(5, 9));
     await let_pass(3);
     assert.deepEqual(taken(), []);
     await let_pass(1);
     assert.equal(taken().length, 1);
-    assert.equal(stored.schedule_state.anchor, at(4, 3));
+    assert.equal(stored.schedule_state.anchor, at(5, 3));
 });
 
 test('a run whose slot cannot be stored is not started again', async t => {
@@ -98,7 +109,7 @@ test('a run whose slot cannot be stored is not started again', async t => {
     await let_pass(24 * 60);
     assert.equal(taken().length, 1);
     assert.equal(console.error.mock.callCount(), 1);
-    assert.equal(stored.schedule_state.anchor, at(5, 3));
+    assert.equal(stored.schedule_state.anchor, at(6, 3));
 });
 
 test('a schedule that is off runs nothing and stores nothing', async () => {

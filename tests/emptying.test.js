@@ -64,6 +64,14 @@ test('a trash the server empties in part is a failure, with the messages that ar
     assert.deepEqual(await empty(trash), [2, refusal]);
 });
 
+test('a trash the server empties in part is among the emptied kinds, one it does not empty is not', async () => {
+    for (const [count, kinds] of [[2, ['trash']], [0, []]]) {
+        const api = load(create_imap_trash([1, 2, 3], on_server => on_server.splice(0, count)));
+        await api.start({ empty_trash: true });
+        assert.deepEqual(Array.from((await wait_until_idle(api)).result.emptied_kinds), kinds);
+    }
+});
+
 test('messages that arrive while a trash is emptied are not kept ones', async () => {
     for (const arrived of [[4], [4, 5, 6, 7]]) {
         const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0, 3, ...arrived));

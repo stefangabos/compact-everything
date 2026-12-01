@@ -107,7 +107,8 @@ export function load_compactor(accounts) {
         Services: { io: { offline: false } },
     });
     vm.runInContext(script, scope);
-    const api = new scope.compactor().getAPI({ extension: {} }).compactor;
+    const extension_api = new scope.compactor();
+    const api = extension_api.getAPI({ extension: {} }).compactor;
     const states = [];
     register({ async: state => states.push(state) });
     const remove_folder = folder => {
@@ -117,7 +118,14 @@ export function load_compactor(accounts) {
             descendants.splice(0, descendants.length, ...descendants.filter(other => other !== folder));
         }
     };
-    return { api, states, listeners, remove_folder, value_of: name => vm.runInContext(name, scope) };
+    return {
+        api,
+        states,
+        listeners,
+        remove_folder,
+        shut_down: () => extension_api.onShutdown(),
+        value_of: name => vm.runInContext(name, scope),
+    };
 }
 
 // the state after a scan or run has ended

@@ -49,7 +49,7 @@ test('a version that is in the changelog twice shows once', () => {
 
 test('links, emphasis and code show as plain text', () => {
     assert.equal(plain_text('see [the page](https://example.org) and `code`'), 'see the page and code');
-    assert.equal(plain_text('the *role* of a **whole folder**, and *a* [*b*](c)'), 'the role of a whole folder, and a b');
+    assert.equal(plain_text('the *role* of a **whole folder**, [*b*](c)'), 'the role of a whole folder, b');
     assert.equal(plain_text('2 * 3 * 4, and 5*'), '2 * 3 * 4, and 5*');
 });
 

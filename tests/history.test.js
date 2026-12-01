@@ -76,6 +76,20 @@ test('a history that does not exist yet starts with the last result', async () =
     assert.equal(stored.history[0].trigger, 'manual');
 });
 
+test('a result that can never be stored is tried for an hour', async t => {
+    t.mock.method(console, 'error', () => {});
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    stored = {};
+    failing_writes = 1000;
+    await remember_result(done(Date.now() + 10));
+    for (let minutes = 0; minutes < 100; minutes++) {
+        t.mock.timers.tick(60 * 1000);
+        await new Promise(resolve => setImmediate(resolve));
+    }
+    assert.equal(1000 - failing_writes, 61);
+    failing_writes = 0;
+});
+
 test('a result that cannot be stored is tried again, also after a later one', async t => {
     t.mock.method(console, 'error', () => {});
     t.mock.timers.enable({ apis: ['setTimeout'] });

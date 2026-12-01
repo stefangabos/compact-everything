@@ -93,6 +93,72 @@ test('a kind of which nothing could be emptied is not among the emptied ones', a
     assert.deepEqual(await emptied(trash), [[], 0, 1]);
 });
 
+test('a folder that cannot be worked on is a failure, and the others go on', async () => {
+    const throwing = create_folder('a://1', {
+        expungedBytes: 10,
+        compact() {
+            throw new Error('broken');
+        },
+    });
+    const gone = create_folder('a://2', { expungedBytes: 10 });
+    const fine = create_folder('a://3', { expungedBytes: 10 });
+    const { api, remove_folder } = load_compactor([create_account('1', 'one', [throwing, gone, fine])]);
+    await api.scan();
+    remove_folder(gone);
+    await api.start({});
+    const { result } = await wait_until_idle(api);
+    const reasons = Array.from(result.failed, failure => failure.reason);
+    assert.deepEqual(reasons, ['error 0x1', 'folder no longer exists']);
+    assert.equal(result.shrunk_count, 1);
+});
+
+test('a folder that cannot be looked up is a failure, both when it is emptied and when it is compacted', async () => {
+    const trash = create_folder('a://trash', { flags: 8, messages: [1] });
+    const { api, value_of } = load_compactor([create_account('1', 'one', [trash])]);
+    value_of('MailServices').folderLookup.getFolderForURL = () => {
+        throw new Error('no lookup');
+    };
+    await api.start({ empty_trash: true });
+    const { result } = await wait_until_idle(api);
+    assert.deepEqual(Array.from(result.failed, failure => failure.reason), ['not emptied: no lookup', 'no lookup']);
+});
+
+test('a scan that fails after emptying ends the run, with what was emptied', async () => {
+    const trash = create_folder('a://trash', { flags: 8, messages: [1, 2], emptyTrash: () => accounts.break() });
+    const accounts = [create_account('1', 'one', [trash])];
+    accounts.break = () => {
+        accounts.map = () => {
+            throw new Error('no accounts');
+        };
+    };
+    const { api } = load_compactor(accounts);
+    await api.start({ empty_trash: true });
+    const { result } = await wait_until_idle(api);
+    assert.equal(result.emptied_messages, 2);
+    assert.equal(result.rescan_failed, true);
+    assert.equal(result.folder_count, 0);
+    const reasons = Array.from(result.failed, failure => failure.reason);
+    assert.deepEqual(reasons, ['could not be read after emptying: no accounts']);
+});
+
+test('a shutdown starts nothing new', async () => {
+    const compacted = [];
+    const folders = [1, 2, 3].map(number => create_folder('a://' + number, {
+        expungedBytes: 10,
+        compact(listener) {
+            compacted.push(number);
+            shut_down();
+            listener.OnStopRunningUrl(null, 0);
+        },
+    }));
+    const { api, shut_down } = load_compactor([create_account('1', 'one', folders)]);
+    await api.start({});
+    await wait_until_idle(api);
+    assert.deepEqual(compacted, [1]);
+    assert.equal((await api.start({})).busy, false);
+    assert.deepEqual(compacted, [1]);
+});
+
 test('a recent scan is reused by one run', async () => {
     const { api, states } = load_compactor([create_account('1', 'one', [create_folder('a://1')])]);
     const scans = () => states.filter(state => state.phase === 'scanning').length;

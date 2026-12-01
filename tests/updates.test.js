@@ -53,6 +53,13 @@ test('an update is installed only while no scan or run is going', async () => {
     assert.deepEqual(loaded.stored, {});
 });
 
+test('an update that arrives while nothing is going is installed at once', async () => {
+    const { loaded } = await load_updates();
+    loaded.listeners.available();
+    await settle();
+    assert.equal(loaded.reloads, 1);
+});
+
 test('an update that was asked for is installed after the check, and opens the release notes', async () => {
     const { loaded } = await load_updates();
     const check = Promise.withResolvers();
