@@ -25,16 +25,20 @@ for (const [page, open] of [['settings', open_settings], ['history', open_histor
     }));
 }
 
+// after an update asked for on the settings page, the popup opens on the release notes
+const open_on_notes = guarded(async () => {
+    await messenger.storage.local.remove('open_notes_after_update');
+    await show_update_notes();
+});
+
 guarded(async () => {
     const [stored] = await loading;
     offer_update_notes(stored.update_notice || null);
     messenger.compactor.on_update.addListener(show_state);
     const state = await messenger.compactor.get_state();
     show_state(state);
-    // after an update asked for on the settings page, the popup opens on the release notes
     if (stored.open_notes_after_update) {
-        await messenger.storage.local.remove('open_notes_after_update');
-        await show_update_notes();
+        await open_on_notes();
     }
     // the numbers are read again every time the popup opens, unless a run is going or its result shows
     if (state.phase === 'idle' || state.phase === 'ready') {

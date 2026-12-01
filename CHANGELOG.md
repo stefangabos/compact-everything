@@ -5,6 +5,7 @@
 - fixed what emptying recovered being wrong for a run right after another one
 - fixed "emptied 0 messages" being shown when nothing could be emptied
 - the settings page says when changes could not be saved
+- fixed the popup staying on "looking at your accounts" after an update in rare cases
 - fixed automatic runs starting right away after a schedule that could not be saved at first was saved later
 
 ## version 1.6 (November 30, 2026)
