@@ -39,7 +39,10 @@ export function versions_to_show(all_versions, wanted) {
     );
 }
 
-// markdown links and code spans in changelog lines are shown as plain text
+// markdown links, emphasis and code spans in changelog lines are shown as plain text
 export function plain_text(markdown) {
-    return markdown.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`([^`]+)`/g, '$1');
+    return markdown
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/(\*{1,2})(\S|\S[^*]*\S)\1/g, '$2')
+        .replace(/`([^`]+)`/g, '$1');
 }

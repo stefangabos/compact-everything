@@ -47,8 +47,10 @@ test('a version that is in the changelog twice shows once', () => {
     assert.deepEqual(versions_to_show(versions, '1.9'), [versions[0]]);
 });
 
-test('links and code show as plain text', () => {
+test('links, emphasis and code show as plain text', () => {
     assert.equal(plain_text('see [the page](https://example.org) and `code`'), 'see the page and code');
+    assert.equal(plain_text('the *role* of a **whole folder**, and *a* [*b*](c)'), 'the role of a whole folder, and a b');
+    assert.equal(plain_text('2 * 3 * 4, and 5*'), '2 * 3 * 4, and 5*');
 });
 
 test('every version in the changelog of the add-on has notes, and its own version is there', () => {
