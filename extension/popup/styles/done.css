@@ -1,0 +1,14 @@
+/* the view of a run that has ended */
+
+.failed summary {
+    color: var(--bad);
+}
+
+/* the folders that failed have no pills */
+.failed .list .name {
+    padding-right: 0;
+}
+
+.failed .list .detail {
+    color: var(--bad);
+}

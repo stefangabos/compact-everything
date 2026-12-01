@@ -52,8 +52,8 @@
         background: CanvasText;
     }
 
-    .icon_button[aria-pressed="true"],
-    .icon_button[aria-pressed="true"]:hover {
+    .icon_button[aria-pressed="true"] {
+        --hover_background: Highlight;
         background: Highlight;
         color: HighlightText;
     }

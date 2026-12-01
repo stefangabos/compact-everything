@@ -8,20 +8,21 @@
     --muted: light-dark(#6b6b76, #a3a3ad);
     --line: light-dark(#e4e4ea, #35343c);
     --line_strong: light-dark(#d0d0d8, #46454e);
-    --separator: light-dark(#f0f0f0, #2c2b33);
+    --group_line: light-dark(#f0f0f0, #2c2b33);
 
     /* controls */
     --accent: light-dark(#2a6ad9, #5b93f0);
     --accent_bright: light-dark(#307afa, #69a9ff);
     --accent_text: light-dark(#ffffff, #0d1b33);
     --field_border: light-dark(#8f8f9d, #74737f);
+    --accent_tint: light-dark(#d4e2fb, #2b3f66);
     --pill_text: light-dark(#1f56b8, #a9c7ff);
 
     /* bars, badges and scroll boxes */
     --track: light-dark(#ececf1, #35343c);
     --stub: light-dark(#c9c9d3, #4a4952);
+    --stub_bright: light-dark(#8f8f9d, #74737f);
     --badge_background: light-dark(#eef0f4, #2c2b33);
-    --badge_fill: light-dark(#d4e2fb, #2b3f66);
     --share_fill: light-dark(#c3d6f8, #34518a);
     --scroll_thumb: light-dark(#8f8f9d, #74737f);
 

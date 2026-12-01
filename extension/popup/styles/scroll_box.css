@@ -1,0 +1,79 @@
+/* the boxes long lists scroll in */
+
+/* what is above and below a box stays in place, and rows fade out at the end that has more to scroll to. a thumb that
+   looks the same on every system replaces the scrollbar, in the padding of the popup, where it does not cover the list */
+.scroll_frame {
+    position: relative;
+    container-type: inline-size;
+}
+
+.scroll_thumb {
+    position: absolute;
+    top: 0;
+    right: -13px;
+    width: 10px;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    background: var(--scroll_thumb) padding-box;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    touch-action: none;
+}
+
+.scroll_frame:hover .scroll_thumb,
+.scroll_thumb.active {
+    opacity: 1;
+}
+
+.scroll_box {
+    --fade_top: 0px;
+    --fade_bottom: 0px;
+    max-height: 206px;
+    margin-right: -14px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--fade_top),
+        #000 calc(100% - var(--fade_bottom)),
+        transparent
+    );
+}
+
+/* the box clips and fades what is around it, so its ring is around its frame */
+.scroll_box:focus-visible {
+    outline: none;
+}
+
+.scroll_frame:has(.scroll_box:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.scroll_box.more_above {
+    --fade_top: 26px;
+}
+
+.scroll_box.more_below {
+    --fade_bottom: 26px;
+}
+
+.scroll_box .list {
+    width: 100cqi;
+}
+
+/* the rows of long lists wrap, so all of their text can be read, and end before the fade at the pills */
+.scroll_box .list ul {
+    width: auto;
+}
+
+.scroll_box .list .name {
+    flex: 1;
+    min-width: 0;
+    padding-right: 18px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}

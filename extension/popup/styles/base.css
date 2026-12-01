@@ -4,6 +4,18 @@
     box-sizing: border-box;
 }
 
+/* whatever an element is displayed as, hidden ones are not */
+[hidden] {
+    display: none !important;
+}
+
+/* sizes that are used in many places */
+:root {
+    --small_text: 12px;
+    --tiny_text: 11px;
+    --corner_radius: 6px;
+}
+
 /* the scrollbars that are left to the system, sideways in lists and of the whole popup, have the same color */
 :root {
     scrollbar-color: var(--scroll_thumb) transparent;
@@ -44,10 +56,6 @@ section {
     margin-top: 14px;
 }
 
-section[hidden] {
-    display: none;
-}
-
 h1 {
     margin: 0;
     font-size: 14px;
@@ -56,7 +64,7 @@ h1 {
 
 h2 {
     margin: 0 0 4px;
-    font-size: 12px;
+    font-size: var(--small_text);
     font-weight: 600;
     color: var(--muted);
 }

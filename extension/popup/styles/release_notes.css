@@ -19,5 +19,5 @@
 
 .release_notes li {
     margin: 4px 0;
-    font-size: 12px;
+    font-size: var(--small_text);
 }

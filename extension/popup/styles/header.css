@@ -15,20 +15,16 @@
 
 /* small pill next to the heading, shown after an update until the release notes have been opened */
 .update_pill {
-    --hover_background: var(--badge_fill);
+    --hover_background: var(--accent_tint);
     flex: 0 1 auto;
     min-width: 0;
     width: auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
     padding: 2px 7px;
     border: 0;
     border-radius: 999px;
-    background: var(--badge_fill);
+    background: var(--accent_tint);
     color: var(--pill_text);
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
+    font-size: var(--tiny_text);
 }
 
 .update_pill:hover:not(:disabled) {
@@ -37,18 +33,18 @@
 
 /* the margins keep the header as high as its title and the icons as close as their size, whatever the buttons take */
 .icon_button {
+    --hover_background: var(--track);
     width: auto;
     margin: -2px 0 -2px auto;
     padding: 6px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--corner_radius);
     background: transparent;
     color: var(--muted);
     line-height: 0;
 }
 
-.icon_button:hover:not(:disabled) {
-    background: var(--track);
+.icon_button:hover {
     color: var(--text);
 }
 
@@ -57,9 +53,9 @@
 }
 
 /* the page that is open, with the same look when pointed at, as the pointer is still there after the click */
-.icon_button[aria-pressed="true"],
-.icon_button[aria-pressed="true"]:hover {
-    background: var(--badge_fill);
+.icon_button[aria-pressed="true"] {
+    --hover_background: var(--accent_tint);
+    background: var(--accent_tint);
     color: var(--accent);
 }
 
@@ -68,10 +64,4 @@
 .icon_button + .icon_button {
     margin-right: -7px;
     margin-left: -2px;
-}
-
-#summary {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
 }

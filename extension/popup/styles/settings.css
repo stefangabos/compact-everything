@@ -7,19 +7,15 @@
 
 #view_settings > div + div {
     padding-top: 16px;
-    border-top: 1px solid var(--separator);
+    border-top: 1px solid var(--group_line);
 }
 
 /* the automatic runs group keeps its rows close together, like the lists of the other groups */
 .schedule_group {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
-}
-
-/* a minimum font size that leaves no room for the chosen days is the only one that breaks the line */
-.schedule_group {
-    container-type: inline-size;
 }
 
 .schedule_group h2 {
@@ -31,7 +27,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 12px;
+    font-size: var(--small_text);
 }
 
 .schedule_part {
@@ -45,6 +41,7 @@
     min-width: 0;
 }
 
+/* only a minimum font size that leaves no room for the chosen days breaks the line */
 @container (width < 12lh) {
     .schedule_row {
         flex-wrap: wrap;
@@ -58,35 +55,19 @@
     gap: 3px;
 }
 
-.time_dropdowns[hidden],
-#schedule_time[hidden] {
-    display: none;
-}
-
-.schedule_part[hidden] {
-    display: none;
-}
-
 /* the days of the week open as a list of checkboxes under a field that shows the chosen ones */
 .day_picker {
     position: relative;
 }
 
 .day_picker summary {
-    margin: 0;
-    overflow: hidden;
     line-height: max(22px, 1lh);
     list-style: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    cursor: pointer;
 }
 
 .day_picker summary::-webkit-details-marker {
     display: none;
-}
-
-.day_picker[open] summary {
-    margin-bottom: 0;
 }
 
 .day_picker_panel {
@@ -98,10 +79,6 @@
     gap: 8px;
     min-width: 150px;
     padding: 8px 10px;
-    border: 1px solid var(--raised_border);
-    border-radius: 6px;
-    background: var(--raised);
-    box-shadow: var(--raised_shadow);
 }
 
 /* two rows of two, the version and the check for updates first, and the copyright under them; the second column has
@@ -113,7 +90,7 @@
 }
 
 .about_rows li {
-    font-size: 12px;
+    font-size: var(--small_text);
 }
 
 .about_rows .whole_row {
@@ -124,9 +101,6 @@
 #check_updates_button {
     display: inline-block;
     max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
     vertical-align: top;
 }
 

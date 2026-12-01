@@ -10,7 +10,7 @@
     <header>
         <div class="title_row">
             <h1>compact everything</h1>
-            <button id="update_pill" class="update_pill" type="button" hidden></button>
+            <button id="update_pill" class="update_pill one_line" type="button" hidden></button>
             <button id="history_button" class="icon_button" type="button" title="history" aria-label="history" aria-pressed="false">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V4"/><path d="M17 16v-8"/></svg>
             </button>
@@ -18,7 +18,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
         </div>
-        <p id="summary" class="muted small">&nbsp;</p>
+        <p id="summary" class="muted small one_line">&nbsp;</p>
     </header>
 
     <section id="view_settings" class="page" hidden>
@@ -42,8 +42,8 @@
                 <span id="schedule_weekdays_part" class="schedule_part" hidden>
                     <span>on</span>
                     <details id="schedule_weekdays" class="day_picker">
-                        <summary id="schedule_weekdays_summary" class="field dropdown"></summary>
-                        <div id="schedule_weekdays_panel" class="day_picker_panel"></div>
+                        <summary id="schedule_weekdays_summary" class="field dropdown one_line"></summary>
+                        <div id="schedule_weekdays_panel" class="day_picker_panel raised"></div>
                     </details>
                 </span>
                 <span id="schedule_month_day_part" class="schedule_part" hidden>
@@ -75,7 +75,7 @@
             <h2 class="group_heading">about</h2>
             <ul class="about_rows">
                 <li id="version_value"></li>
-                <li><button id="check_updates_button" class="text_link" type="button" aria-live="polite">check for updates</button></li>
+                <li><button id="check_updates_button" class="text_link one_line" type="button" aria-live="polite">check for updates</button></li>
                 <li><button id="release_notes_button" class="text_link" type="button">release notes</button></li>
                 <li><a href="#" id="github_link" class="text_link">GitHub page</a></li>
                 <li class="whole_row muted">&copy; 2026 Stefan Gabos</li>
@@ -159,7 +159,7 @@
             <span id="running_recovered" class="big"></span>
         </div>
         <div id="running_progress" class="bar" role="progressbar" aria-label="progress" aria-valuemin="0" aria-valuemax="100"><div id="running_bar" class="bar_fill"></div></div>
-        <div class="row small">
+        <div class="running_counts small">
             <span id="running_count"></span>
             <span id="running_percent" class="muted"></span>
         </div>
@@ -171,18 +171,18 @@
     <section id="view_done" tabindex="-1" aria-labelledby="done_label done_recovered" hidden>
         <div class="figure">
             <span id="done_label" class="label">recovered</span>
-            <span id="done_recovered" class="big accent"></span>
+            <span id="done_recovered" class="big good"></span>
         </div>
         <p id="done_detail" class="muted small lines"></p>
         <div id="done_accounts_block">
             <h2>by account</h2>
             <div class="list"><ul id="done_accounts"></ul></div>
         </div>
-        <details id="done_folders_block">
+        <details id="done_folders_block" class="fold">
             <summary><h2>largest gains by folder</h2></summary>
             <div class="list"><ul id="done_folders"></ul></div>
         </details>
-        <details id="done_failed_block" class="failed">
+        <details id="done_failed_block" class="fold failed">
             <summary><h2 id="done_failed_summary"></h2></summary>
             <div class="scroll_frame">
                 <div id="done_failed_scroll" class="scroll_box">

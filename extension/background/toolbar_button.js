@@ -49,4 +49,5 @@ messenger.storage.onChanged.addListener((changes, area) => {
 
 apply_label().catch(log_error);
 
+// the accent color of the popup
 messenger.browserAction.setBadgeBackgroundColor({ color: '#2a6ad9' }).catch(log_error);

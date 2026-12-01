@@ -6,7 +6,7 @@ button {
     width: 100%;
     padding: 8px 12px;
     border: 1px solid var(--line_strong);
-    border-radius: 6px;
+    border-radius: var(--corner_radius);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -42,7 +42,7 @@ button.primary:hover:not(:disabled) {
 
 .text_link {
     color: var(--accent);
-    font-size: 12px;
+    font-size: var(--small_text);
     text-decoration: none;
 }
 
@@ -65,21 +65,30 @@ button.text_link:active:not(:disabled) {
     text-decoration: underline;
 }
 
-details summary {
+/* a list that opens under its heading */
+.fold summary {
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--small_text);
     font-weight: 600;
     color: var(--muted);
 }
 
-summary h2 {
+.fold[open] summary {
+    margin-bottom: 4px;
+}
+
+.fold h2 {
     display: inline;
     margin: 0;
     color: inherit;
 }
 
-details[open] summary {
-    margin-bottom: 4px;
+/* what opens on top of the page */
+.raised {
+    border: 1px solid var(--raised_border);
+    border-radius: var(--corner_radius);
+    background: var(--raised);
+    box-shadow: var(--raised_shadow);
 }
 
 /* every field has the same height, border and corners, and takes the font of the text it sits in; it grows with the
@@ -108,12 +117,8 @@ details[open] summary {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--small_text);
     cursor: pointer;
-}
-
-.setting_row[hidden] {
-    display: none;
 }
 
 .setting_row:has(input:disabled) {

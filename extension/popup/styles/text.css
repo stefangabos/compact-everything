@@ -15,7 +15,7 @@
 }
 
 .small {
-    font-size: 12px;
+    font-size: var(--small_text);
 }
 
 .figure {
@@ -24,7 +24,7 @@
 }
 
 .label {
-    font-size: 12px;
+    font-size: var(--small_text);
     color: var(--muted);
 }
 
@@ -44,13 +44,20 @@
     font-size: 24px;
 }
 
-.accent {
+.good {
     color: var(--good);
 }
 
 /* a text with line breaks of its own */
 .lines {
     white-space: pre-line;
+}
+
+/* a text that is cut short at the end of its line */
+.one_line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .error {

@@ -15,10 +15,6 @@
     gap: 0 6px;
 }
 
-.history_totals[hidden] {
-    display: none;
-}
-
 /* why the chart is empty, in the room of the bars, above where their value bubbles show */
 .chart_frame {
     position: relative;
@@ -29,13 +25,9 @@
     inset: 0 0 50px;
     display: grid;
     place-items: center;
-    font-size: 12px;
+    font-size: var(--small_text);
     color: var(--muted);
     pointer-events: none;
-}
-
-.history_empty[hidden] {
-    display: none;
 }
 
 /* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
@@ -99,7 +91,7 @@
 
 .chart_column:hover .chart_bar.empty,
 .chart_column:focus-visible .chart_bar.empty {
-    background: var(--field_border);
+    background: var(--stub_bright);
 }
 
 /* the value of a bar, in a small bubble above it, centered or lined up with the chart's edge near its ends */
@@ -111,12 +103,8 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 3px 7px;
-    border: 1px solid var(--raised_border);
-    border-radius: 6px;
-    background: var(--raised);
-    box-shadow: var(--raised_shadow);
     color: var(--text);
-    font-size: 11px;
+    font-size: var(--tiny_text);
     line-height: 1.3;
     text-align: center;
     white-space: nowrap;

@@ -21,7 +21,7 @@ function chart_value(bucket, range, index) {
     const edge = index < edge_count ? ' from_start' : index >= range.count - edge_count ? ' from_end' : '';
     return create(
         'span',
-        'chart_value' + edge,
+        'chart_value raised' + edge,
         create('strong', '', format_bytes(bucket.recovered_bytes)),
         create('span', '', bucket_name(bucket, range))
     );
