@@ -64,6 +64,15 @@ let update_timer = null;
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
 let store_rewrite_queue = Promise.resolve();
 
+// what is read from Thunderbird, or the default when reading it throws
+function read_or(default_value, read) {
+    try {
+        return read();
+    } catch (error) {
+        return default_value;
+    }
+}
+
 // size of a regular file, read off the main thread; a missing or unreadable file counts as zero bytes
 async function file_size(file) {
     if (!file) {
@@ -78,19 +87,11 @@ async function file_size(file) {
 }
 
 function store_file(folder) {
-    try {
-        return folder.filePath;
-    } catch (error) {
-        return null;
-    }
+    return read_or(null, () => folder.filePath);
 }
 
 function summary_file(folder) {
-    try {
-        return folder.summaryFile;
-    } catch (error) {
-        return null;
-    }
+    return read_or(null, () => folder.summaryFile);
 }
 
 // bytes a folder takes on disk: the mbox file (the messages of a local folder, or the offline store of an IMAP
@@ -101,11 +102,7 @@ async function folder_disk_size(folder) {
 }
 
 function read_expunged_bytes(folder) {
-    try {
-        return Math.max(0, folder.expungedBytes);
-    } catch (error) {
-        return 0;
-    }
+    return read_or(0, () => Math.max(0, folder.expungedBytes));
 }
 
 function is_imap_folder(folder) {
@@ -123,23 +120,14 @@ function keeps_messages_on_disk(folder) {
 
 // local, POP and RSS folders finish emptying before the call returns, without reporting to a listener
 function is_local_mail_folder(folder) {
-    try {
-        folder.QueryInterface(Ci.nsIMsgLocalMailFolder);
-        return true;
-    } catch (error) {
-        return false;
-    }
+    return read_or(false, () => Boolean(folder.QueryInterface(Ci.nsIMsgLocalMailFolder)));
 }
 
 // bytes compaction can give back on disk. IMAP folders not set for offline use keep no messages locally, yet
 // Thunderbird keeps adding deleted bytes to their counter and never resets it, so they count as zero. the counter
 // of any other folder is capped at the size of the store file it refers to
 function recoverable_bytes(folder, store_size) {
-    try {
-        if (!keeps_messages_on_disk(folder)) {
-            return 0;
-        }
-    } catch (error) {
+    if (!read_or(false, () => keeps_messages_on_disk(folder))) {
         return 0;
     }
     return Math.min(read_expunged_bytes(folder), store_size);
@@ -147,39 +135,26 @@ function recoverable_bytes(folder, store_size) {
 
 // mirrors the rules Thunderbird uses for its own compact command
 function is_compactable(folder) {
-    try {
-        if (folder.isServer) {
-            return false;
-        }
-        if (folder.flags & Ci.nsMsgFolderFlags.Virtual) {
+    return read_or(false, () => {
+        if (folder.isServer || folder.flags & Ci.nsMsgFolderFlags.Virtual) {
             return false;
         }
         if (is_imap_folder(folder)) {
             return !(folder.flags & Ci.nsMsgFolderFlags.ImapNoselect);
         }
         return folder.canCompact;
-    } catch (error) {
-        return false;
-    }
+    });
 }
 
 // a local folder without deleted bytes has nothing to compact; Thunderbird skips it the same way
 function has_nothing_to_compact(folder) {
-    try {
-        return !is_imap_folder(folder) && read_expunged_bytes(folder) === 0;
-    } catch (error) {
-        return false;
-    }
+    return read_or(false, () => !is_imap_folder(folder) && read_expunged_bytes(folder) === 0);
 }
 
 // compacting rewrites a local folder or the offline store of an IMAP folder when there are deleted bytes; IMAP
 // folders without offline use are only expunged on the server
 function rewrites_store(folder) {
-    try {
-        return keeps_messages_on_disk(folder) && read_expunged_bytes(folder) > 0;
-    } catch (error) {
-        return false;
-    }
+    return read_or(false, () => keeps_messages_on_disk(folder) && read_expunged_bytes(folder) > 0);
 }
 
 function with_store_rewrite_slot(task) {
@@ -189,62 +164,32 @@ function with_store_rewrite_slot(task) {
 }
 
 function folder_label(folder) {
-    try {
-        return folder.prettyPath || folder.prettyName || folder.name;
-    } catch (error) {
-        return folder.URI;
-    }
+    return read_or(folder.URI, () => folder.prettyPath || folder.prettyName || folder.name);
 }
 
 // messages in a folder and all the folders below it
 function message_count(folder) {
-    try {
-        return Math.max(0, folder.getTotalMessages(true));
-    } catch (error) {
-        return 0;
-    }
+    return read_or(0, () => Math.max(0, folder.getTotalMessages(true)));
 }
 
 // messages in a folder itself
 function own_message_count(folder) {
-    try {
-        return Math.max(0, folder.getTotalMessages(false));
-    } catch (error) {
-        return 0;
-    }
+    return read_or(0, () => Math.max(0, folder.getTotalMessages(false)));
 }
 
 // the folders an emptying takes messages from: the folder itself first, then every folder below it
 function folder_tree_uris(folder) {
-    const uris = [folder.URI];
-    try {
-        for (const descendant of folder.descendants) {
-            uris.push(descendant.URI);
-        }
-    } catch (error) {
-        return uris;
-    }
-    return uris;
+    return [folder, ...read_or([], () => folder.descendants)].map(member => member.URI);
 }
 
 // the folders emptied for each kind: the trash that Thunderbird's own "empty trash" uses, which is the first folder
 // flagged as trash, and every folder flagged as spam. virtual folders only show messages kept elsewhere
 function empty_candidates(root_folder) {
-    const candidates = { trash: [], junk: [] };
-    try {
-        const trash = root_folder.getFolderWithFlags(Ci.nsMsgFolderFlags.Trash);
-        if (trash && !(trash.flags & Ci.nsMsgFolderFlags.Virtual)) {
-            candidates.trash.push(trash);
-        }
-        for (const junk of root_folder.getFoldersWithFlags(Ci.nsMsgFolderFlags.Junk)) {
-            if (!(junk.flags & Ci.nsMsgFolderFlags.Virtual)) {
-                candidates.junk.push(junk);
-            }
-        }
-    } catch (error) {
-        return { trash: [], junk: [] };
-    }
-    return candidates;
+    const is_real = folder => folder && !(folder.flags & Ci.nsMsgFolderFlags.Virtual);
+    return read_or({ trash: [], junk: [] }, () => ({
+        trash: [root_folder.getFolderWithFlags(Ci.nsMsgFolderFlags.Trash)].filter(is_real),
+        junk: [...root_folder.getFoldersWithFlags(Ci.nsMsgFolderFlags.Junk)].filter(is_real),
+    }));
 }
 
 // bytes an emptying adds to the estimate on top of compacting: what is left in the store of the folder itself, and
@@ -307,25 +252,14 @@ async function scan_accounts() {
     let visited = 0;
 
     for (const account of MailServices.accounts.accounts) {
-        let server = null;
-        try {
-            server = account.incomingServer;
-        } catch (error) {
-            server = null;
-        }
+        const server = read_or(null, () => account.incomingServer);
         if (!server || SKIPPED_SERVER_TYPES.has(server.type)) {
             continue;
         }
 
         const account_entry = { key: server.key, name: server.prettyName, folders: [], saved_bytes: 0 };
-        let root_folder = null;
-        let descendants = [];
-        try {
-            root_folder = server.rootFolder;
-            descendants = root_folder.descendants;
-        } catch (error) {
-            descendants = [];
-        }
+        const root_folder = read_or(null, () => server.rootFolder);
+        const descendants = read_or([], () => root_folder.descendants);
 
         for (const folder of descendants) {
             visited++;
@@ -341,7 +275,7 @@ async function scan_accounts() {
         }
 
         // accounts that share the folders of another account, like POP accounts using Local Folders, list them once
-        const candidates = root_folder ? empty_candidates(root_folder) : { trash: [], junk: [] };
+        const candidates = empty_candidates(root_folder);
         for (const kind of EMPTY_KINDS) {
             for (const folder of candidates[kind]) {
                 if (seen_targets.has(folder.URI)) {
@@ -472,12 +406,7 @@ function compact_folder(folder) {
 // comes from the listeners alone, as a delete made by hand in the same folder sends the same success event. an
 // operation that returns false had nothing to do
 function run_emptying_operation(folder, operation) {
-    let reports_through_url = false;
-    try {
-        reports_through_url = is_imap_folder(folder);
-    } catch (error) {
-        reports_through_url = false;
-    }
+    const reports_through_url = read_or(false, () => is_imap_folder(folder));
     return wait_for(EMPTY_TIMEOUT_MS, (finish, on_finish) => {
         if (!reports_through_url) {
             listen_to_folders(Ci.nsIFolderListener.event, {
@@ -589,12 +518,8 @@ async function imap_own_message_count(folder) {
         // the second parameter is a message window in older versions, newer ones take only the listener
         folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), null);
     });
-    try {
-        const server_total = folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal;
-        return server_total >= 0 ? server_total : own_message_count(folder);
-    } catch (error) {
-        return own_message_count(folder);
-    }
+    const server_total = read_or(-1, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal);
+    return server_total >= 0 ? server_total : own_message_count(folder);
 }
 
 // the messages left in an IMAP trash that was emptied, from its list on the server: Thunderbird reports success and
