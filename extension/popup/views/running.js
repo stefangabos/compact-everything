@@ -12,12 +12,12 @@ const SLOW_FOLDER_MS = 20 * 1000;
 // the list keeps the room of the most rows the run can have, so the stop button under it stays in place
 function render_current(entries, state) {
     const current = element('running_current');
-    current.style.setProperty('--rows', String(state.scan ? Math.max(1, state.scan.parallel_accounts) : 1));
+    current.style.setProperty('--rows', String(Math.max(1, state.scan.parallel_accounts)));
     current.replaceChildren(...entries.map(entry => {
         const name = create('span', 'name', ...folder_name_parts(entry));
         const item = create('li', entry.on_server ? 'on_server' : '', name, create('span', 'elapsed muted'));
         item.title = name.textContent;
-        item.dataset.started_at = entry.started_at || '';
+        item.dataset.started_at = entry.started_at;
         return item;
     }));
     render_elapsed();
@@ -29,7 +29,7 @@ function render_elapsed() {
     let waiting = false;
     for (const item of element('running_current').children) {
         const elapsed = Date.now() - Number(item.dataset.started_at);
-        const slow = Boolean(item.dataset.started_at) && elapsed >= SLOW_FOLDER_MS;
+        const slow = elapsed >= SLOW_FOLDER_MS;
         item.querySelector('.elapsed').textContent = slow ? format_duration(elapsed) : '';
         waiting = waiting || (slow && item.classList.contains('on_server'));
     }

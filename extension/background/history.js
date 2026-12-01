@@ -20,13 +20,13 @@ async function store_result(result) {
     history.push({
         finished_at: result.finished_at,
         started_at: result.started_at,
-        trigger: result.trigger || 'manual',
+        trigger: result.trigger,
         recovered_bytes: result.recovered_bytes,
-        emptied_bytes: result.emptied_bytes || 0,
-        emptied_messages: result.emptied_messages || 0,
-        emptied_kinds: result.emptied_kinds || [],
+        emptied_bytes: result.emptied_bytes,
+        emptied_messages: result.emptied_messages,
+        emptied_kinds: result.emptied_kinds,
         folder_count: result.folder_count,
-        failed_count: result.failed_count || 0,
+        failed_count: result.failed_count,
         stopped: result.stopped,
     });
     const oldest = history_start(Date.now());

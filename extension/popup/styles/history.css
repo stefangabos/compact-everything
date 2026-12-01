@@ -42,8 +42,8 @@
    stub. the number of columns and the space between them come from the chosen period */
 .chart {
     display: grid;
-    grid-template-columns: repeat(var(--columns, 12), minmax(0, 1fr));
-    gap: var(--gap, 4px);
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--gap);
     height: 110px;
 }
 
@@ -64,7 +64,7 @@
     position: relative;
     width: 100%;
     min-height: 2px;
-    border-radius: var(--radius, 3px) var(--radius, 3px) 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--accent);
 }
 

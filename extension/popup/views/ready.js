@@ -33,11 +33,11 @@ function set_start_disabled(disabled) {
 
 // the options stay available at 0 messages, as the count of a folder Thunderbird has not indexed yet can be behind
 export function render_ready(state) {
-    const scan = state.scan;
+    const { scan } = state;
     const chosen = chosen_empty_kinds();
-    let estimate = scan ? scan.recoverable_bytes : 0;
+    let estimate = scan.recoverable_bytes;
     for (const kind of EMPTY_KINDS) {
-        const empty = scan ? scan.empty[kind] : { message_count: 0, bytes: 0 };
+        const empty = scan.empty[kind];
         const checkbox = element('empty_' + kind + '_option');
         checkbox.checked = chosen.includes(kind);
         // a run is started with what is chosen at the click
@@ -55,7 +55,7 @@ export function render_ready(state) {
         : 'compact all folders';
     const refreshing = state.phase === 'scanning';
     element('view_ready').classList.toggle('refreshing', refreshing);
-    set_start_disabled(refreshing || starting || !scan || (scan.folder_count === 0 && chosen.length === 0));
+    set_start_disabled(refreshing || starting || (scan.folder_count === 0 && chosen.length === 0));
 
     // a scan that failed leaves the numbers of the one before it
     const failed = !refreshing && Boolean(state.error);

@@ -24,22 +24,22 @@ function row_name(row) {
     return name;
 }
 
-// the value of a row, in a badge whose fill can show the row's share of the largest amount
-function row_value(row, largest, with_share) {
-    const badge = create('span', with_share ? 'badge share' : 'badge', row.value);
-    if (with_share && row.amount > 0) {
+// the value of a row, in a badge whose fill shows the row's share of the largest amount
+function row_value(row, largest) {
+    const badge = create('span', 'badge', row.value);
+    if (row.amount > 0) {
         badge.style.setProperty('--share', 'max(8px, ' + Math.round((row.amount / largest) * 100) + '%)');
     }
     return create('span', 'value', badge);
 }
 
 // fills a list with rows of a name and, for those that have one, a value
-export function fill_list(list, rows, with_share) {
+export function fill_list(list, rows) {
     const largest = Math.max(0, ...rows.map(row => row.amount || 0));
     list.replaceChildren(...rows.map(row => {
         const item = create('li', '', row_name(row));
         if (row.value) {
-            item.append(row_value(row, largest, with_share));
+            item.append(row_value(row, largest));
         }
         return item;
     }));

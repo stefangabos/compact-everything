@@ -13,11 +13,10 @@ export function render_done(state) {
     element('done_label').textContent = result.stopped ? 'recovered before stopping' : 'recovered';
     element('done_recovered').textContent = format_bytes(result.recovered_bytes);
 
-    const emptied_kinds = result.emptied_kinds || [];
     element('done_detail').textContent =
-        (emptied_kinds.length
+        (result.emptied_kinds.length
             ? 'emptied ' + format_count(result.emptied_messages, 'message', 'messages') + ' from ' +
-              empty_kinds_text(emptied_kinds) + '\n'
+              empty_kinds_text(result.emptied_kinds) + '\n'
             : '') +
         format_count(result.folder_count, 'folder', 'folders') + ' processed in ' +
         format_duration(result.finished_at - result.started_at) + ', ' +
@@ -32,8 +31,7 @@ export function render_done(state) {
             name: account.name,
             value: format_bytes(account.recovered_bytes),
             amount: account.recovered_bytes,
-        })),
-        true
+        }))
     );
 
     element('done_folders_block').hidden = result.top_folders.length === 0;
@@ -43,12 +41,11 @@ export function render_done(state) {
             folder,
             value: format_bytes(folder.recovered_bytes),
             amount: folder.recovered_bytes,
-        })),
-        true
+        }))
     );
 
     // the result lists a limited number of failures; the rest are only counted
-    const failed_count = result.failed_count || 0;
+    const { failed_count, empty_failed_count } = result;
     const failed_rows = result.failed.map(folder => ({
         folder,
         detail: folder.reason,
@@ -58,7 +55,6 @@ export function render_done(state) {
     }
     // folders that could not be emptied, and a scan after emptying that failed, are listed with the others and counted
     // apart in the summary
-    const empty_failed_count = result.empty_failed_count || 0;
     const compact_failed_count = failed_count - empty_failed_count - (result.rescan_failed ? 1 : 0);
     const failure_parts = [];
     if (result.rescan_failed) {
@@ -72,7 +68,7 @@ export function render_done(state) {
     }
     element('done_failed_block').hidden = failed_count === 0;
     element('done_failed_summary').textContent = failure_parts.join(', ');
-    fill_list(element('done_failed'), failed_rows, false);
+    fill_list(element('done_failed'), failed_rows);
 }
 
 // the list has no size until its view is shown; the one of another result starts from the top

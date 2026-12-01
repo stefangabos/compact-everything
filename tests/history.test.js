@@ -23,7 +23,18 @@ const { remember_result } = await import('../extension/background/history.js');
 const day = 24 * 60 * 60 * 1000;
 const done = (finished_at, recovered_bytes = 1) => ({
     phase: 'done',
-    result: { finished_at, started_at: finished_at - 1000, recovered_bytes, folder_count: 2, stopped: false },
+    result: {
+        finished_at,
+        started_at: finished_at - 1000,
+        trigger: 'automatic',
+        recovered_bytes,
+        emptied_bytes: 0,
+        emptied_kinds: [],
+        emptied_messages: 0,
+        folder_count: 2,
+        failed_count: 0,
+        stopped: false,
+    },
 });
 const finishes = () => stored.history.map(entry => entry.finished_at);
 
@@ -33,7 +44,7 @@ test('a run is kept once, as the last result and in the history', async () => {
     await remember_result(done(now, 5));
     await remember_result(done(now, 5));
     assert.deepEqual(finishes(), [now]);
-    assert.equal(stored.history[0].trigger, 'manual');
+    assert.equal(stored.history[0].trigger, 'automatic');
     assert.equal(stored.last_result.recovered_bytes, 5);
 });
 

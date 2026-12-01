@@ -39,7 +39,7 @@
 }
 
 .current_folders {
-    min-height: calc(var(--rows, 1) * 1lh);
+    min-height: calc(var(--rows) * 1lh);
 }
 
 .current_folders li {

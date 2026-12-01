@@ -57,27 +57,24 @@
     pointer-events: none;
 }
 
+/* the pills of a list have the same width, so the fills of its rows compare; a small share keeps a fill that can be
+   seen, and no share has none */
 .badge {
+    position: relative;
+    isolation: isolate;
+    min-width: 72px;
     padding: 1px 8px;
+    overflow: hidden;
     border-radius: 999px;
     background: var(--badge_background);
     font-size: 11px;
     font-weight: 600;
+    text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
 
-/* the pills of a list with shares have the same width, so the fills of its rows compare; a small share keeps a fill
-   that can be seen, and no share has none */
-.badge.share {
-    position: relative;
-    isolation: isolate;
-    min-width: 72px;
-    overflow: hidden;
-    text-align: center;
-}
-
-.badge.share::before {
+.badge::before {
     content: "";
     position: absolute;
     z-index: -1;

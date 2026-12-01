@@ -152,8 +152,7 @@ async function render_history() {
                 value: format_bytes(entry.recovered_bytes || 0),
                 amount: entry.recovered_bytes || 0,
             };
-        }),
-        true
+        })
     );
     update_scroll_box(element('history_runs_scroll'));
 }

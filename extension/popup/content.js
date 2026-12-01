@@ -33,7 +33,7 @@ function render_summary(state) {
     // after a run the size on disk is the scanned size minus what compacting recovered; the scan made after emptying
     // already leaves out what emptying recovered
     const recovered = state.phase === 'done' && state.result
-        ? state.result.recovered_bytes - (state.result.emptied_bytes || 0)
+        ? state.result.recovered_bytes - state.result.emptied_bytes
         : 0;
     element('summary').textContent =
         format_count(scan.account_count, 'account', 'accounts') + ', ' +
