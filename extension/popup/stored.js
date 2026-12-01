@@ -1,4 +1,4 @@
-// what the popup keeps in storage: the settings and the result of the last run
+// what the popup reads from storage, and the settings it stores
 
 import { log_error } from '../shared/log.js';
 import { with_defaults } from '../shared/settings.js';

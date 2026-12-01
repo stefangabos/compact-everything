@@ -1,10 +1,11 @@
 // the schedule of automatic runs on the settings page
 
 import { next_run, WEEK_DAYS } from '../../shared/schedule.js';
+import { latest_first, stored_runs } from '../../shared/stored.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { format_count } from '../format.js';
-import { change_settings, settings, store_settings } from '../stored.js';
+import { change_settings, read_storage, settings, store_settings } from '../stored.js';
 
 // the checkboxes of the days of the week and the days of the month are built once: days 1 to 28, as later days do not
 // exist in every month, and the month's last day
@@ -107,7 +108,10 @@ export async function render_schedule_status() {
         element('schedule_status').hidden = true;
         return;
     }
-    const stored = await messenger.storage.local.get(['schedule_state', 'history']);
+    const stored = await read_storage(['schedule_state', 'history']);
+    if (!stored) {
+        return;
+    }
     const now = Date.now();
     const parts = [];
     const state = stored.schedule_state && stored.schedule_state.since
@@ -120,9 +124,7 @@ export async function render_schedule_status() {
     } else {
         parts.push(navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again');
     }
-    const automatic_runs = (Array.isArray(stored.history) ? stored.history : [])
-        .filter(entry => entry.trigger === 'automatic')
-        .sort((first, second) => second.finished_at - first.finished_at);
+    const automatic_runs = stored_runs(stored).filter(entry => entry.trigger === 'automatic').sort(latest_first);
     if (automatic_runs.length) {
         parts.push('last automatic run: ' + format_date(automatic_runs[0].finished_at));
     }

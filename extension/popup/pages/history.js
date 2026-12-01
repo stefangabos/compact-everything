@@ -1,6 +1,7 @@
 // the page of the history: what the runs of a period recovered, as a chart and as a list
 
 import { log_error } from '../../shared/log.js';
+import { latest_first, stored_runs } from '../../shared/stored.js';
 import { date_part, format_date } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
@@ -104,10 +105,10 @@ async function render_history() {
     element('history_range').value = range_key;
     const buckets_now = history_buckets([], range, now);
     const period_start = buckets_now[0].start.getTime();
-    const all_runs = stored && Array.isArray(stored.history) ? stored.history : [];
+    const all_runs = stored ? stored_runs(stored) : [];
     const history = all_runs
         .filter(entry => entry.finished_at >= period_start)
-        .sort((first, second) => second.finished_at - first.finished_at);
+        .sort(latest_first);
     element('history_chart').setAttribute(
         'aria-label',
         'space recovered in the last ' + element('history_range').selectedOptions[0].textContent
