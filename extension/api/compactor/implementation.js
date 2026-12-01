@@ -205,6 +205,15 @@ function message_count(folder) {
     }
 }
 
+// messages in a folder itself
+function own_message_count(folder) {
+    try {
+        return Math.max(0, folder.getTotalMessages(false));
+    } catch (error) {
+        return 0;
+    }
+}
+
 // the folders an emptying takes messages from: the folder itself first, then every folder below it
 function folder_tree_uris(folder) {
     const uris = [folder.URI];
@@ -573,22 +582,26 @@ function sync_server_folder(folder) {
     });
 }
 
-// the number of messages an IMAP trash holds on the server, from a status request that fetches none of them: the
-// server's count for the trash itself, plus the local counts of its subfolders. a request that fails or does not
-// answer in time leaves the local count
-async function imap_trash_message_count(folder) {
+// the number of messages an IMAP folder itself holds on the server, from a status request that fetches none of them. a
+// request that fails or does not answer in time leaves the local count
+async function imap_own_message_count(folder) {
     await wait_for(SYNC_IDLE_TIMEOUT_MS, finish => {
         // the second parameter is a message window in older versions, newer ones take only the listener
         folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), null);
     });
-    const local_count = message_count(folder);
     try {
         const server_total = folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal;
-        const own_local_total = Math.max(0, folder.getTotalMessages(false));
-        return server_total >= 0 ? local_count - own_local_total + server_total : local_count;
+        return server_total >= 0 ? server_total : own_message_count(folder);
     } catch (error) {
-        return local_count;
+        return own_message_count(folder);
     }
+}
+
+// the messages left in an IMAP trash that was emptied, from its list on the server: Thunderbird reports success and
+// forgets them even when the server keeps them
+async function messages_left(folder) {
+    await sync_server_folder(folder);
+    return own_message_count(folder);
 }
 
 // empties one folder the way Thunderbird's own commands do: a trash through the account's own routine, a spam folder
@@ -609,16 +622,16 @@ async function empty_target(kind, target) {
     }
     // an IMAP trash is emptied on the server as a whole, so only its count is asked for; every other server folder is
     // emptied from its message list, which is brought up to date first
-    let count = null;
-    if (!is_local_mail_folder(folder)) {
-        if (kind === 'trash' && is_imap_folder(folder)) {
-            count = await imap_trash_message_count(folder);
-        } else {
-            await sync_server_folder(folder);
-        }
+    const is_imap_trash = kind === 'trash' && is_imap_folder(folder);
+    let own_count = null;
+    if (is_imap_trash) {
+        own_count = await imap_own_message_count(folder);
+    } else if (!is_local_mail_folder(folder)) {
+        await sync_server_folder(folder);
     }
-    if (count === null) {
-        count = message_count(folder);
+    let count = message_count(folder);
+    if (is_imap_trash) {
+        count += own_count - own_message_count(folder);
     }
     let deleted_messages = false;
     let status = await run_emptying_operation(folder, listener => {
@@ -642,6 +655,13 @@ async function empty_target(kind, target) {
     // the run stops before compacting or the account is skipped then
     if (status === Cr.NS_OK && deleted_messages && is_imap_folder(folder)) {
         status = await compact_folder(folder);
+    }
+    if (status === Cr.NS_OK && is_imap_trash && own_count > 0) {
+        const left = await messages_left(folder);
+        if (left >= own_count) {
+            status = 'delete_failed';
+        }
+        count -= left;
     }
     return { status, message_count: status === Cr.NS_OK ? count : 0 };
 }

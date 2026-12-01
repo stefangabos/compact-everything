@@ -1,3 +1,7 @@
+## version 1.7 (TBA)
+
+- fixed trash of IMAP accounts being reported as emptied when the server does not delete the messages
+
 ## version 1.6 (November 30, 2026)
 
 - while running, a folder that takes long shows for how long, with a hint when it is waiting for the server
