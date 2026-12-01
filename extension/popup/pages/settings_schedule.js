@@ -130,9 +130,12 @@ async function save_schedule() {
         empty_junk: element('schedule_empty_junk').checked,
     };
     change_settings({ schedule });
-    await store_settings();
     render_schedule_controls();
-    await render_schedule_status();
+    try {
+        await store_settings();
+    } finally {
+        await render_schedule_status();
+    }
 }
 
 // shows the schedule as it is stored, with its next and its last run

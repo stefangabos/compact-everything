@@ -17,7 +17,7 @@ messenger.storage = {
     },
 };
 
-const { change_settings, current_settings, load_stored, store_settings } =
+const { change_settings, current_settings, load_stored, on_store, store_settings } =
     await import('../extension/popup/stored.js');
 
 const weekly = {
@@ -69,6 +69,19 @@ test('a schedule that could not be stored starts over when it is stored with ano
     await store_settings();
     assert.deepEqual(stored.settings.schedule, daily);
     assert.deepEqual(stored.schedule_state, { since: 1500, anchor: null });
+});
+
+test('who listens learns whether the settings are stored', async () => {
+    const learned = [];
+    on_store(is_stored => learned.push(is_stored));
+    await start_with(weekly);
+    is_full = true;
+    change_settings({ show_label: false });
+    await assert.rejects(store_settings());
+    is_full = false;
+    change_settings({ show_label: true });
+    await store_settings();
+    assert.deepEqual(learned, [false, true]);
 });
 
 test('settings are stored only over ones that could be read', async t => {

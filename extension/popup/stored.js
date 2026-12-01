@@ -13,6 +13,13 @@ let settings_in_storage = settings;
 // settings are stored only over ones that could be read
 let settings_read = false;
 
+const store_listeners = [];
+
+// calls a listener after every try to store the settings, with whether they are stored
+export function on_store(listener) {
+    store_listeners.push(listener);
+}
+
 export function current_settings() {
     return settings;
 }
@@ -73,6 +80,12 @@ export async function store_settings() {
     if (is_schedule_moved()) {
         values.schedule_state = { since: Date.now(), anchor: null };
     }
-    await messenger.storage.local.set(values);
-    settings_in_storage = values.settings;
+    try {
+        await messenger.storage.local.set(values);
+        settings_in_storage = values.settings;
+    } finally {
+        for (const listener of store_listeners) {
+            listener(settings_in_storage === values.settings);
+        }
+    }
 }

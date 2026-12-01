@@ -3,7 +3,7 @@
 import { HOMEPAGE_URL } from '../../shared/add_on.js';
 import { element, guarded } from '../dom.js';
 import { open_only_page, request_page } from '../pages.js';
-import { are_settings_read, change_settings, current_settings, store_settings } from '../stored.js';
+import { are_settings_read, change_settings, current_settings, on_store, store_settings } from '../stored.js';
 import { show_schedule } from './settings_schedule.js';
 import './settings_update_check.js';
 
@@ -15,6 +15,10 @@ export function open_settings() {
     element('version_value').textContent = 'version ' + messenger.runtime.getManifest().version;
     open_only_page('settings');
 }
+
+on_store(is_stored => {
+    element('settings_unsaved').hidden = is_stored;
+});
 
 // the background page watches this setting and updates the toolbar button
 element('show_label_setting').addEventListener('change', guarded(async event => {
