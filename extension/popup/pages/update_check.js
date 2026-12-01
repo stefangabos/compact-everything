@@ -1,7 +1,6 @@
-/* global shared */
-
 // the check for updates on the settings page
 
+import { shared } from '../../shared.js';
 import { element, guarded } from '../dom.js';
 import { current_state } from '../state.js';
 

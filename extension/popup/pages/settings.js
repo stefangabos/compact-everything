@@ -1,7 +1,6 @@
-/* global shared */
-
 // the page of the settings
 
+import { shared } from '../../shared.js';
 import { element, guarded, log_error } from '../dom.js';
 import { open_only_page, request_page } from '../pages.js';
 import { change_settings, settings, settings_known, store_settings } from '../stored.js';

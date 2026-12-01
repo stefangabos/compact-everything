@@ -1,7 +1,6 @@
-/* global shared */
-
 // the view of a run that has ended: what it recovered, and the folders it could not do
 
+import { shared } from '../../shared.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { fill_list } from '../lists.js';

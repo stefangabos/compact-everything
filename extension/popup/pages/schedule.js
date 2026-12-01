@@ -1,7 +1,6 @@
-/* global shared */
-
 // the schedule of automatic runs on the settings page
 
+import { shared } from '../../shared.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { element, guarded } from '../dom.js';
 import { format_count } from '../format.js';

@@ -1,7 +1,6 @@
-/* global shared */
-
 // the view of a run, while folders are emptied and while they are compacted
 
+import { shared } from '../../shared.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { folder_name_parts } from '../lists.js';

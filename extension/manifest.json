@@ -25,7 +25,8 @@
     "default_icon": "icons/icon.svg"
   },
   "background": {
-    "scripts": ["shared.js", "background.js"]
+    "scripts": ["background/background.js"],
+    "type": "module"
   },
   "permissions": ["storage"],
   "experiment_apis": {

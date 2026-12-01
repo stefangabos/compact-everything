@@ -1,7 +1,6 @@
-/* global shared */
-
 // the page of the release notes, and the pill that offers them after an update
 
+import { shared } from '../../shared.js';
 import { element, guarded, log_error } from '../dom.js';
 import { open_only_page, open_page, request_page } from '../pages.js';
 

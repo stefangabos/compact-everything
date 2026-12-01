@@ -1,7 +1,6 @@
-/* global shared */
-
 // the view before a run: what it can recover, what it empties and the button that starts it
 
+import { shared } from '../../shared.js';
 import { format_date } from '../dates.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';

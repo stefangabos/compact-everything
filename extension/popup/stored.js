@@ -1,7 +1,6 @@
-/* global shared */
-
 // what the popup keeps in storage: the settings and the result of the last run
 
+import { shared } from '../shared.js';
 import { log_error } from './dom.js';
 
 export let last_result = null;

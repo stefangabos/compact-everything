@@ -1,7 +1,5 @@
-'use strict';
-
 // values and helpers used by both the background page and the popup
-const shared = {
+export const shared = {
     default_settings: {
         show_label: true,
         history_range: '12m',
