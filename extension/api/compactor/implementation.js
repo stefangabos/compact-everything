@@ -209,6 +209,10 @@ function error_text(error) {
     return String(error && error.message ? error.message : error);
 }
 
+function sum(list, amount) {
+    return list.reduce((total, item) => total + amount(item), 0);
+}
+
 function yield_to_event_loop() {
     return new Promise(resolve => setTimeout(resolve, 0));
 }
@@ -241,106 +245,103 @@ function status_to_text(status, timeout_ms) {
     return String(status);
 }
 
-// walks every account and collects the folders that can be compacted and the trash and spam folders that can be
-// emptied, then reads the sizes of the compactable folders in batches
-async function scan_accounts() {
-    const accounts = [];
-    const measurements = [];
-    const sizes = new Map();
-    const empty_targets = { trash: [], junk: [] };
-    const seen_targets = new Set();
-    let visited = 0;
+// the servers of all accounts whose folders can be compacted
+function account_servers() {
+    return MailServices.accounts.accounts
+        .map(account => read_or(null, () => account.incomingServer))
+        .filter(server => server && !SKIPPED_SERVER_TYPES.has(server.type));
+}
 
-    for (const account of MailServices.accounts.accounts) {
-        const server = read_or(null, () => account.incomingServer);
-        if (!server || SKIPPED_SERVER_TYPES.has(server.type)) {
-            continue;
+// the folders of a server that can be compacted, each with the entry it has in the scan; other work gets its turn while
+// a long list is walked
+async function compactable_folders(server) {
+    const found = [];
+    const descendants = read_or([], () => server.rootFolder.descendants);
+    for (const [index, folder] of descendants.entries()) {
+        if (index % 200 === 199) {
+            await yield_to_event_loop();
         }
-
-        const account_entry = { key: server.key, name: server.prettyName, folders: [], saved_bytes: 0 };
-        const root_folder = read_or(null, () => server.rootFolder);
-        const descendants = read_or([], () => root_folder.descendants);
-
-        for (const folder of descendants) {
-            visited++;
-            if (visited % 200 === 0) {
-                await yield_to_event_loop();
-            }
-            if (!is_compactable(folder)) {
-                continue;
-            }
-            const folder_entry = { uri: folder.URI, label: folder_label(folder), size_bytes: 0, recoverable_bytes: 0 };
-            account_entry.folders.push(folder_entry);
-            measurements.push({ folder, folder_entry });
-        }
-
-        // accounts that share the folders of another account, like POP accounts using Local Folders, list them once
-        const candidates = empty_candidates(root_folder);
-        for (const kind of EMPTY_KINDS) {
-            for (const folder of candidates[kind]) {
-                if (seen_targets.has(folder.URI)) {
-                    continue;
-                }
-                seen_targets.add(folder.URI);
-                empty_targets[kind].push({
-                    uri: folder.URI,
-                    label: folder_label(folder),
-                    account_key: server.key,
-                    account_name: server.prettyName,
-                    message_count: message_count(folder),
-                    tree_uris: folder_tree_uris(folder),
-                    on_server: !is_local_mail_folder(folder),
-                });
-            }
-        }
-
-        if (account_entry.folders.length) {
-            accounts.push(account_entry);
+        if (is_compactable(folder)) {
+            const entry = { uri: folder.URI, label: folder_label(folder), size_bytes: 0, recoverable_bytes: 0 };
+            found.push({ folder, entry });
         }
     }
+    return found;
+}
 
-    for (let index = 0; index < measurements.length; index += STAT_BATCH_SIZE) {
-        await Promise.all(measurements.slice(index, index + STAT_BATCH_SIZE).map(async ({ folder, folder_entry }) => {
+// a trash or spam folder that can be emptied, as the scan lists it
+function empty_target_entry(server, folder) {
+    return {
+        uri: folder.URI,
+        label: folder_label(folder),
+        account_key: server.key,
+        account_name: server.prettyName,
+        message_count: message_count(folder),
+        tree_uris: folder_tree_uris(folder),
+        on_server: !is_local_mail_folder(folder),
+    };
+}
+
+// reads the sizes of folders into their entries, a batch at a time, and resolves with all of them by folder
+async function measure_folders(found) {
+    const sizes = new Map();
+    for (let index = 0; index < found.length; index += STAT_BATCH_SIZE) {
+        await Promise.all(found.slice(index, index + STAT_BATCH_SIZE).map(async ({ folder, entry }) => {
             const size = await folder_disk_size(folder);
-            folder_entry.size_bytes = size.total;
-            folder_entry.recoverable_bytes = recoverable_bytes(folder, size.store);
-            sizes.set(folder_entry.uri, {
-                store: size.store,
-                total: size.total,
-                recoverable: folder_entry.recoverable_bytes,
-            });
+            entry.size_bytes = size.total;
+            entry.recoverable_bytes = recoverable_bytes(folder, size.store);
+            sizes.set(entry.uri, { store: size.store, total: size.total, recoverable: entry.recoverable_bytes });
         }));
     }
+    return sizes;
+}
 
-    let folder_count = 0;
-    let size_bytes = 0;
-    let recoverable_total = 0;
-    for (const account_entry of accounts) {
-        for (const folder_entry of account_entry.folders) {
-            folder_count++;
-            size_bytes += folder_entry.size_bytes;
-            recoverable_total += folder_entry.recoverable_bytes;
+// what emptying the folders of one kind is about
+function emptying_totals(targets, sizes) {
+    return {
+        folder_count: targets.length,
+        message_count: sum(targets, target => target.message_count),
+        bytes: sum(targets, target => emptying_estimate(target, sizes)),
+    };
+}
+
+// walks every account, collects the folders that can be compacted and the ones that can be emptied, and adds them up
+async function scan_accounts() {
+    const accounts = [];
+    const found_by_account = [];
+    const empty_targets = { trash: [], junk: [] };
+    const seen_targets = new Set();
+    for (const server of account_servers()) {
+        const account_entry = { key: server.key, name: server.prettyName, folders: [], saved_bytes: 0 };
+        const account_found = await compactable_folders(server);
+        if (account_found.length) {
+            account_entry.folders = account_found.map(({ entry }) => entry);
+            accounts.push(account_entry);
+            found_by_account.push(account_found);
+        }
+        // accounts that share the folders of another account, like POP accounts using Local Folders, list them once
+        const candidates = empty_candidates(read_or(null, () => server.rootFolder));
+        for (const kind of EMPTY_KINDS) {
+            for (const folder of candidates[kind]) {
+                if (!seen_targets.has(folder.URI)) {
+                    seen_targets.add(folder.URI);
+                    empty_targets[kind].push(empty_target_entry(server, folder));
+                }
+            }
         }
     }
-
-    const empty = {};
-    for (const kind of EMPTY_KINDS) {
-        empty[kind] = {
-            folder_count: empty_targets[kind].length,
-            message_count: empty_targets[kind].reduce((total, target) => total + target.message_count, 0),
-            bytes: empty_targets[kind].reduce((total, target) => total + emptying_estimate(target, sizes), 0),
-        };
-    }
-
+    const found = found_by_account.flat();
+    const sizes = await measure_folders(found);
+    const entries = found.map(({ entry }) => entry);
     return {
         accounts,
         sizes,
         empty_targets,
-        empty,
+        empty: Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(empty_targets[kind], sizes)])),
         account_count: accounts.length,
-        folder_count,
-        size_bytes,
-        recoverable_bytes: recoverable_total,
+        folder_count: entries.length,
+        size_bytes: sum(entries, entry => entry.size_bytes),
+        recoverable_bytes: sum(entries, entry => entry.recoverable_bytes),
         scanned_at: Date.now(),
     };
 }
@@ -522,48 +523,49 @@ async function imap_own_message_count(folder) {
     return server_total >= 0 ? server_total : own_message_count(folder);
 }
 
-// the messages left in an IMAP trash that was emptied, from its list on the server: Thunderbird reports success and
-// forgets them even when the server keeps them
-async function messages_left(folder) {
-    await sync_server_folder(folder);
-    return own_message_count(folder);
+// what emptying a folder has come to; only an emptying that succeeds has emptied messages
+function emptying_outcome(status, count) {
+    return { status, message_count: status === Cr.NS_OK ? count : 0 };
 }
 
-// empties one folder the way Thunderbird's own commands do: a trash through the account's own routine, a spam folder
-// by deleting its subfolders and then all its messages, without moving them to the trash
-async function empty_target(kind, target) {
-    const folder = MailServices.folderLookup.getFolderForURL(target.uri);
-    if (!folder) {
-        return { status: 'missing', message_count: 0 };
-    }
-    if (Services.io.offline && !is_local_mail_folder(folder)) {
-        return { status: 'offline', message_count: 0 };
-    }
-    if (is_local_mail_folder(folder)) {
-        const index_status = await reindex_local_folder(folder);
-        if (index_status !== Cr.NS_OK) {
-            return { status: index_status, message_count: 0 };
-        }
-    }
-    // an IMAP trash is emptied on the server as a whole, so only its count is asked for; every other server folder is
-    // emptied from its message list, which is brought up to date first
-    const is_imap_trash = kind === 'trash' && is_imap_folder(folder);
-    let own_count = null;
-    if (is_imap_trash) {
-        own_count = await imap_own_message_count(folder);
-    } else if (!is_local_mail_folder(folder)) {
+// empties a trash through the account's own routine
+async function empty_trash(folder) {
+    if (!is_local_mail_folder(folder)) {
         await sync_server_folder(folder);
     }
-    let count = message_count(folder);
-    if (is_imap_trash) {
-        count += own_count - own_message_count(folder);
+    const count = message_count(folder);
+    const status = await run_emptying_operation(folder, listener => {
+        folder.emptyTrash(listener);
+        return true;
+    });
+    return emptying_outcome(status, count);
+}
+
+// empties an IMAP trash, which is emptied on the server as a whole, so only its count is asked for first. Thunderbird
+// reports success and forgets the messages even when the server keeps them, so its list is read again after
+async function empty_imap_trash(folder) {
+    const own_count = await imap_own_message_count(folder);
+    const count = message_count(folder) - own_message_count(folder) + own_count;
+    const status = await run_emptying_operation(folder, listener => {
+        folder.emptyTrash(listener);
+        return true;
+    });
+    if (status !== Cr.NS_OK || own_count === 0) {
+        return emptying_outcome(status, count);
     }
+    await sync_server_folder(folder);
+    const left = own_message_count(folder);
+    return left < own_count ? emptying_outcome(Cr.NS_OK, count - left) : emptying_outcome('delete_failed', 0);
+}
+
+// empties a spam folder by deleting its subfolders and then all its messages, without moving them to the trash
+async function empty_junk(folder) {
+    if (!is_local_mail_folder(folder)) {
+        await sync_server_folder(folder);
+    }
+    const count = message_count(folder);
     let deleted_messages = false;
-    let status = await run_emptying_operation(folder, listener => {
-        if (kind === 'trash') {
-            folder.emptyTrash(listener);
-            return true;
-        }
+    const status = await run_emptying_operation(folder, listener => {
         for (const subfolder of folder.subFolders) {
             folder.propagateDelete(subfolder, true);
         }
@@ -576,19 +578,37 @@ async function empty_target(kind, target) {
         deleted_messages = true;
         return true;
     });
-    // IMAP only marks the deleted spam messages, an expunge on the server takes them away, so they are gone even when
-    // the run stops before compacting or the account is skipped then
+    // IMAP only marks the deleted messages, an expunge on the server takes them away, so they are gone even when the
+    // run stops before compacting or the account is skipped then
     if (status === Cr.NS_OK && deleted_messages && is_imap_folder(folder)) {
-        status = await compact_folder(folder);
+        return emptying_outcome(await compact_folder(folder), count);
     }
-    if (status === Cr.NS_OK && is_imap_trash && own_count > 0) {
-        const left = await messages_left(folder);
-        if (left >= own_count) {
-            status = 'delete_failed';
+    return emptying_outcome(status, count);
+}
+
+// empties one folder the way Thunderbird's own commands do; the messages of a folder on a server are brought up to date
+// first, as are the ones of a local folder without an index
+async function empty_target(kind, target) {
+    const folder = MailServices.folderLookup.getFolderForURL(target.uri);
+    if (!folder) {
+        return emptying_outcome('missing', 0);
+    }
+    if (is_local_mail_folder(folder)) {
+        const index_status = await reindex_local_folder(folder);
+        if (index_status !== Cr.NS_OK) {
+            return emptying_outcome(index_status, 0);
         }
-        count -= left;
+    } else if (Services.io.offline) {
+        return emptying_outcome('offline', 0);
     }
-    return { status, message_count: status === Cr.NS_OK ? count : 0 };
+    if (kind === 'junk') {
+        return empty_junk(folder);
+    }
+    return is_imap_folder(folder) ? empty_imap_trash(folder) : empty_trash(folder);
+}
+
+function is_stopping() {
+    return stop_requested || shut_down;
 }
 
 function record_failure(account_name, folder_label_text, reason) {
@@ -615,7 +635,7 @@ async function run_emptying() {
     const work = emptying.kinds.flatMap(kind => scan_result.empty_targets[kind].map(target => ({ kind, target })));
     const emptied_targets = [];
     for (const { kind, target } of work) {
-        if (stop_requested || shut_down) {
+        if (is_stopping()) {
             break;
         }
         const current = {
@@ -689,7 +709,7 @@ async function compact_entry(account_entry, folder_entry) {
     }
 
     const task = async () => {
-        if (stop_requested || shut_down) {
+        if (is_stopping()) {
             return { skipped: true };
         }
         const current = {
@@ -733,7 +753,7 @@ function record_outcome(account_entry, folder_entry, outcome) {
 async function process_account(account_entry) {
     let consecutive_failures = 0;
     for (let index = 0; index < account_entry.folders.length; index++) {
-        if (stop_requested || shut_down) {
+        if (is_stopping()) {
             return;
         }
         const folder_entry = account_entry.folders[index];
@@ -762,15 +782,20 @@ async function process_account(account_entry) {
     }
 }
 
+// the largest first
+function by_saved_bytes(first, second) {
+    return second.saved_bytes - first.saved_bytes;
+}
+
 function finish_run() {
     const accounts = scan_result.accounts
         .map(account_entry => ({ name: account_entry.name, saved_bytes: account_entry.saved_bytes }))
         .filter(account_entry => account_entry.saved_bytes > 0)
-        .sort((first, second) => second.saved_bytes - first.saved_bytes);
+        .sort(by_saved_bytes);
 
     const top_folders = progress.savings
         .slice()
-        .sort((first, second) => second.saved_bytes - first.saved_bytes)
+        .sort(by_saved_bytes)
         .slice(0, 10);
 
     run_result = {
@@ -800,7 +825,7 @@ function finish_run() {
 async function run_compaction() {
     const queue = scan_result.accounts.slice();
     const worker = async () => {
-        while (queue.length && !stop_requested && !shut_down) {
+        while (queue.length && !is_stopping()) {
             await process_account(queue.shift());
         }
     };
@@ -913,6 +938,92 @@ async function do_scan(announce_ready) {
     }
 }
 
+// scans for the popup, unless a scan or run is going
+async function rescan() {
+    if (shut_down || BUSY_PHASES.has(phase)) {
+        return;
+    }
+    run_result = null;
+    progress = null;
+    emptying = null;
+    await do_scan(true);
+}
+
+function new_progress(trigger) {
+    return {
+        total: scan_result.folder_count,
+        done: 0,
+        recovered_bytes: 0,
+        emptied_bytes: 0,
+        current: [],
+        failed: [],
+        failed_count: 0,
+        empty_failed_count: 0,
+        rescan_failed: false,
+        savings: [],
+        trigger,
+        started_at: Date.now(),
+    };
+}
+
+function new_emptying(kinds) {
+    return {
+        kinds,
+        total: sum(kinds, kind => scan_result.empty_targets[kind].length),
+        done: 0,
+        emptied_messages: 0,
+        current: [],
+        active: true,
+    };
+}
+
+// a run that failed as a whole ends without a result
+function abandon_run(error) {
+    console.error('compact everything: run failed', error);
+    if (emptying) {
+        emptying.active = false;
+    }
+    phase = 'done';
+    stop_requested = false;
+    emit_update();
+}
+
+// starts a run, unless a scan or run is going, and returns the state right after
+async function start_run(options) {
+    if (shut_down || BUSY_PHASES.has(phase)) {
+        return snapshot();
+    }
+    // a recent scan is reused; an older one is rebuilt, as folders may have changed since
+    if (!scan_result || scan_error || Date.now() - scan_result.scanned_at > SCAN_REUSE_MS) {
+        await do_scan(false);
+    }
+    if (shut_down || scan_error || !scan_result) {
+        emit_update();
+        return snapshot();
+    }
+    const kinds = EMPTY_KINDS.filter(kind => options['empty_' + kind] && scan_result.empty_targets[kind].length);
+    stop_requested = false;
+    run_result = null;
+    progress = new_progress(options.trigger === 'automatic' ? 'automatic' : 'manual');
+    emptying = kinds.length ? new_emptying(kinds) : null;
+    for (const account_entry of scan_result.accounts) {
+        account_entry.saved_bytes = 0;
+    }
+    phase = emptying ? 'emptying' : 'running';
+    emit_update();
+    run().catch(abandon_run);
+    return snapshot();
+}
+
+// lets the folders that are being worked on finish
+function stop_run() {
+    if (phase === 'running' || phase === 'emptying') {
+        stop_requested = true;
+        phase = 'stopping';
+        emit_update();
+    }
+}
+
 this.compactor = class extends ExtensionCommon.ExtensionAPI {
     onShutdown() {
         // a compaction or emptying already handed to Thunderbird finishes on its own, nothing new is started
@@ -933,80 +1044,16 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                 },
 
                 async scan() {
-                    if (shut_down || BUSY_PHASES.has(phase)) {
-                        return snapshot();
-                    }
-                    run_result = null;
-                    progress = null;
-                    emptying = null;
-                    await do_scan(true);
+                    await rescan();
                     return snapshot();
                 },
 
                 async start(options) {
-                    if (shut_down || BUSY_PHASES.has(phase)) {
-                        return snapshot();
-                    }
-                    // a recent scan is reused; an older one is rebuilt, as folders may have changed since
-                    if (!scan_result || scan_error || Date.now() - scan_result.scanned_at > SCAN_REUSE_MS) {
-                        await do_scan(false);
-                    }
-                    if (shut_down || scan_error || !scan_result) {
-                        emit_update();
-                        return snapshot();
-                    }
-                    const kinds = EMPTY_KINDS.filter(kind =>
-                        options && options['empty_' + kind] && scan_result.empty_targets[kind].length
-                    );
-                    stop_requested = false;
-                    run_result = null;
-                    progress = {
-                        total: scan_result.folder_count,
-                        done: 0,
-                        recovered_bytes: 0,
-                        emptied_bytes: 0,
-                        current: [],
-                        failed: [],
-                        failed_count: 0,
-                        empty_failed_count: 0,
-                        rescan_failed: false,
-                        savings: [],
-                        trigger: options && options.trigger === 'automatic' ? 'automatic' : 'manual',
-                        started_at: Date.now(),
-                    };
-                    emptying = kinds.length
-                        ? {
-                              kinds,
-                              total: kinds.reduce((total, kind) => total + scan_result.empty_targets[kind].length, 0),
-                              done: 0,
-                              emptied_messages: 0,
-                              current: [],
-                              active: true,
-                          }
-                        : null;
-                    for (const account_entry of scan_result.accounts) {
-                        account_entry.saved_bytes = 0;
-                    }
-                    phase = emptying ? 'emptying' : 'running';
-                    emit_update();
-                    run().catch(error => {
-                        console.error('compact everything: run failed', error);
-                        if (emptying) {
-                            emptying.active = false;
-                        }
-                        phase = 'done';
-                        stop_requested = false;
-                        emit_update();
-                    });
-                    return snapshot();
+                    return start_run(options || {});
                 },
 
                 async stop() {
-                    if (phase === 'running' || phase === 'emptying') {
-                        stop_requested = true;
-                        phase = 'stopping';
-                        emit_update();
-                    }
+                    stop_run();
                     return snapshot();
                 },
 
