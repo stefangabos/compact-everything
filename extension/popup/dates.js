@@ -7,7 +7,7 @@ let date_format = { locale: [], hour_cycle: undefined };
 
 export async function load_date_format() {
     try {
-        const found = await messenger.compactor.get_date_format();
+        const found = await messenger.date_format.get();
         const hour_cycle = found.hour_cycle || undefined;
         // throws for a format that dates cannot be shown in
         new Date().toLocaleString(found.locale, { hour: 'numeric', hourCycle: hour_cycle });

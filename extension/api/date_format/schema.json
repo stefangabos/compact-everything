@@ -1,0 +1,15 @@
+[
+  {
+    "namespace": "date_format",
+    "description": "the way Thunderbird shows dates",
+    "functions": [
+      {
+        "name": "get",
+        "type": "function",
+        "description": "returns the locale and the hour cycle that show dates the way Thunderbird shows them",
+        "async": true,
+        "parameters": []
+      }
+    ]
+  }
+]

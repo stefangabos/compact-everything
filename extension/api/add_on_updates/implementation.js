@@ -1,0 +1,176 @@
+/* global ChromeUtils */
+'use strict';
+
+// the check for an update of the add-on. the scripts of all APIs share one scope, so a name at the top level of one is
+// not used in another
+var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
+var { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
+var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');
+
+// a check for updates that has not answered after this long is given up, so it neither holds an update back in the
+// background page nor keeps later clicks waiting on it
+const UPDATE_CHECK_TIMEOUT_MS = 5 * 60 * 1000;
+
+// states of an add-on update that is on its way: downloading, downloaded, waiting to be installed, or installing
+const WAITING_INSTALL_STATES = new Set([
+    AddonManager.STATE_DOWNLOADING,
+    AddonManager.STATE_DOWNLOADED,
+    AddonManager.STATE_POSTPONED,
+    AddonManager.STATE_INSTALLING,
+]);
+
+// states in which an update has not been handed to Thunderbird for installing yet
+const CANCELLABLE_INSTALL_STATES = new Set([
+    AddonManager.STATE_AVAILABLE,
+    AddonManager.STATE_DOWNLOADING,
+    AddonManager.STATE_DOWNLOADED,
+]);
+
+let update_check = null;
+
+function thrown_text(error) {
+    return String(error && error.message ? error.message : error);
+}
+
+function update_check_error_text(status) {
+    if (status === AddonManager.UPDATE_STATUS_TIMEOUT || status === AddonManager.UPDATE_STATUS_DOWNLOAD_ERROR) {
+        return 'GitHub could not be reached';
+    }
+    if (status === AddonManager.UPDATE_STATUS_PARSE_ERROR || status === AddonManager.UPDATE_STATUS_UNKNOWN_FORMAT) {
+        return 'the update list could not be read';
+    }
+    return 'the update check failed (error ' + status + ')';
+}
+
+// the texts are short enough to fit on the single line the popup shows them on
+function install_error_text(error) {
+    if (error === AddonManager.ERROR_NETWORK_FAILURE) {
+        return 'the update could not be downloaded';
+    }
+    if (error === AddonManager.ERROR_INCORRECT_HASH) {
+        return 'the download has a bad checksum';
+    }
+    if (error === AddonManager.ERROR_CORRUPT_FILE) {
+        return 'the downloaded file is damaged';
+    }
+    return 'the update failed (error ' + error + ')';
+}
+
+// installs an update and resolves once Thunderbird has taken it on: postponed, as the background page holds updates
+// back until no run is going, or already installed. the install is kept on the attempt so it can be cancelled
+function install_update(install, attempt) {
+    attempt.install = install;
+    return new Promise(resolve => {
+        let settled = false;
+        const finish = result => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            install.removeListener(listener);
+            resolve(result);
+        };
+        const listener = {
+            onDownloadFailed: () => finish({ status: 'error', reason: install_error_text(install.error) }),
+            onDownloadCancelled: () => finish({ status: 'error', reason: 'the update was cancelled' }),
+            onInstallFailed: () => finish({ status: 'error', reason: install_error_text(install.error) }),
+            onInstallCancelled: () => finish({ status: 'error', reason: 'the update was cancelled' }),
+            onInstallPostponed: () => finish({ status: 'updating', version: install.version }),
+            onInstallEnded: () => finish({ status: 'updating', version: install.version }),
+        };
+        install.addListener(listener);
+        try {
+            // failures arrive through the listener, the promise some versions return is not needed
+            Promise.resolve(install.install()).catch(() => {});
+        } catch (error) {
+            finish({ status: 'error', reason: thrown_text(error) });
+        }
+    });
+}
+
+// checks this add-on for an update the way Thunderbird's add-ons manager does when asked to, and installs an update
+// that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }.
+// an attempt given up before the update is found does not install it
+async function find_and_install_update(addon_id, attempt) {
+    const addon = await AddonManager.getAddonByID(addon_id);
+    if (!addon) {
+        return { status: 'error', reason: 'the add-on is not installed' };
+    }
+    const check = await new Promise(resolve => {
+        let found_install = null;
+        addon.findUpdates(
+            {
+                onUpdateAvailable(updated_addon, install) {
+                    found_install = install;
+                },
+                onUpdateFinished(updated_addon, status) {
+                    resolve({ status, found_install });
+                },
+            },
+            AddonManager.UPDATE_WHEN_USER_REQUESTED
+        );
+    });
+    if (check.status !== AddonManager.UPDATE_STATUS_NO_ERROR) {
+        return { status: 'error', reason: update_check_error_text(check.status) };
+    }
+    if (!check.found_install) {
+        // Thunderbird reports no update when the newest version is already being downloaded or waits to be installed,
+        // as when a run holds it back
+        const waiting_install = (await AddonManager.getAllInstalls()).find(install =>
+            install.existingAddon && install.existingAddon.id === addon_id && WAITING_INSTALL_STATES.has(install.state)
+        );
+        return waiting_install ? { status: 'updating', version: waiting_install.version } : { status: 'latest' };
+    }
+    if (attempt.given_up) {
+        return { status: 'error', reason: 'the update check did not finish' };
+    }
+    return install_update(check.found_install, attempt);
+}
+
+// an update check past its time limit does not install anything later: an update still downloading is cancelled, as
+// installing it would reload the add-on and close the popup without warning
+function give_up_update_attempt(attempt) {
+    attempt.given_up = true;
+    const install = attempt.install;
+    if (!install || !CANCELLABLE_INSTALL_STATES.has(install.state)) {
+        return;
+    }
+    try {
+        install.cancel();
+    } catch (error) {
+        console.error('compact everything: could not cancel the update', error);
+    }
+}
+
+// a check while another one is going joins that one
+function check_for_update(addon_id) {
+    if (!update_check) {
+        const attempt = { given_up: false, install: null };
+        let timer = null;
+        const time_limit = new Promise(resolve => {
+            timer = setTimeout(() => {
+                give_up_update_attempt(attempt);
+                resolve({ status: 'error', reason: 'the update check did not finish' });
+            }, UPDATE_CHECK_TIMEOUT_MS);
+        });
+        const check = find_and_install_update(addon_id, attempt)
+            .catch(error => ({ status: 'error', reason: thrown_text(error) }));
+        update_check = Promise.race([check, time_limit]).finally(() => {
+            clearTimeout(timer);
+            update_check = null;
+        });
+    }
+    return update_check;
+}
+
+this.add_on_updates = class extends ExtensionCommon.ExtensionAPI {
+    getAPI(context) {
+        return {
+            add_on_updates: {
+                async check() {
+                    return check_for_update(context.extension.id);
+                },
+            },
+        };
+    }
+};

@@ -4,7 +4,6 @@
 // Ci, Cr, IOUtils and Services come from the sandbox Thunderbird loads experiment scripts into
 var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
 var { MailServices } = ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs');
-var { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
 var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');
 
 // accounts are processed in parallel, the folders of one account one after the other
@@ -20,10 +19,6 @@ const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 // one where none arrive for the idle limit is emptied with the messages already known
 const SYNC_IDLE_TIMEOUT_MS = 30 * 1000;
 const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
-
-// a check for updates that has not answered after this long is given up, so it neither holds an update back in the
-// background page nor keeps later clicks waiting on it
-const UPDATE_CHECK_TIMEOUT_MS = 5 * 60 * 1000;
 
 // minimum delay between two update events sent to the popup and the background page
 const UPDATE_THROTTLE_MS = 150;
@@ -65,22 +60,6 @@ let run_result = null;
 let stop_requested = false;
 let shut_down = false;
 let update_timer = null;
-let update_check = null;
-
-// states of an add-on update that is on its way: downloading, downloaded, waiting to be installed, or installing
-const WAITING_INSTALL_STATES = new Set([
-    AddonManager.STATE_DOWNLOADING,
-    AddonManager.STATE_DOWNLOADED,
-    AddonManager.STATE_POSTPONED,
-    AddonManager.STATE_INSTALLING,
-]);
-
-// states in which an update has not been handed to Thunderbird for installing yet
-const CANCELLABLE_INSTALL_STATES = new Set([
-    AddonManager.STATE_AVAILABLE,
-    AddonManager.STATE_DOWNLOADING,
-    AddonManager.STATE_DOWNLOADED,
-]);
 
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
 let store_rewrite_queue = Promise.resolve();
@@ -1032,116 +1011,6 @@ function schedule_update() {
     }
 }
 
-function update_check_error_text(status) {
-    if (status === AddonManager.UPDATE_STATUS_TIMEOUT || status === AddonManager.UPDATE_STATUS_DOWNLOAD_ERROR) {
-        return 'GitHub could not be reached';
-    }
-    if (status === AddonManager.UPDATE_STATUS_PARSE_ERROR || status === AddonManager.UPDATE_STATUS_UNKNOWN_FORMAT) {
-        return 'the update list could not be read';
-    }
-    return 'the update check failed (error ' + status + ')';
-}
-
-// the texts are short enough to fit on the single line the popup shows them on
-function install_error_text(error) {
-    if (error === AddonManager.ERROR_NETWORK_FAILURE) {
-        return 'the update could not be downloaded';
-    }
-    if (error === AddonManager.ERROR_INCORRECT_HASH) {
-        return 'the download has a bad checksum';
-    }
-    if (error === AddonManager.ERROR_CORRUPT_FILE) {
-        return 'the downloaded file is damaged';
-    }
-    return 'the update failed (error ' + error + ')';
-}
-
-// installs an update and resolves once Thunderbird has taken it on: postponed, as the background page holds updates
-// back until no run is going, or already installed. the install is kept on the attempt so it can be cancelled
-function install_update(install, attempt) {
-    attempt.install = install;
-    return new Promise(resolve => {
-        let settled = false;
-        const finish = result => {
-            if (settled) {
-                return;
-            }
-            settled = true;
-            install.removeListener(listener);
-            resolve(result);
-        };
-        const listener = {
-            onDownloadFailed: () => finish({ status: 'error', reason: install_error_text(install.error) }),
-            onDownloadCancelled: () => finish({ status: 'error', reason: 'the update was cancelled' }),
-            onInstallFailed: () => finish({ status: 'error', reason: install_error_text(install.error) }),
-            onInstallCancelled: () => finish({ status: 'error', reason: 'the update was cancelled' }),
-            onInstallPostponed: () => finish({ status: 'updating', version: install.version }),
-            onInstallEnded: () => finish({ status: 'updating', version: install.version }),
-        };
-        install.addListener(listener);
-        try {
-            // failures arrive through the listener, the promise some versions return is not needed
-            Promise.resolve(install.install()).catch(() => {});
-        } catch (error) {
-            finish({ status: 'error', reason: error_text(error) });
-        }
-    });
-}
-
-// checks this add-on for an update the way Thunderbird's add-ons manager does when asked to, and installs an update
-// that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }.
-// an attempt given up before the update is found does not install it
-async function find_and_install_update(addon_id, attempt) {
-    const addon = await AddonManager.getAddonByID(addon_id);
-    if (!addon) {
-        return { status: 'error', reason: 'the add-on is not installed' };
-    }
-    const check = await new Promise(resolve => {
-        let found_install = null;
-        addon.findUpdates(
-            {
-                onUpdateAvailable(updated_addon, install) {
-                    found_install = install;
-                },
-                onUpdateFinished(updated_addon, status) {
-                    resolve({ status, found_install });
-                },
-            },
-            AddonManager.UPDATE_WHEN_USER_REQUESTED
-        );
-    });
-    if (check.status !== AddonManager.UPDATE_STATUS_NO_ERROR) {
-        return { status: 'error', reason: update_check_error_text(check.status) };
-    }
-    if (!check.found_install) {
-        // Thunderbird reports no update when the newest version is already being downloaded or waits to be installed,
-        // as when a run holds it back
-        const waiting_install = (await AddonManager.getAllInstalls()).find(install =>
-            install.existingAddon && install.existingAddon.id === addon_id && WAITING_INSTALL_STATES.has(install.state)
-        );
-        return waiting_install ? { status: 'updating', version: waiting_install.version } : { status: 'latest' };
-    }
-    if (attempt.given_up) {
-        return { status: 'error', reason: 'the update check did not finish' };
-    }
-    return install_update(check.found_install, attempt);
-}
-
-// an update check past its time limit does not install anything later: an update still downloading is cancelled, as
-// installing it would reload the add-on and close the popup without warning
-function give_up_update_attempt(attempt) {
-    attempt.given_up = true;
-    const install = attempt.install;
-    if (!install || !CANCELLABLE_INSTALL_STATES.has(install.state)) {
-        return;
-    }
-    try {
-        install.cancel();
-    } catch (error) {
-        console.error('compact everything: could not cancel the update', error);
-    }
-}
-
 // a failed scan keeps the previous result and reports the error; "ready" is only announced when asked for, so a
 // scan made right before a run goes straight from "scanning" to "running"
 async function do_scan(announce_ready) {
@@ -1158,39 +1027,6 @@ async function do_scan(announce_ready) {
     if (announce_ready) {
         emit_update();
     }
-}
-
-// whether a locale writes the day before the month
-function is_day_first(locale) {
-    const format = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
-    const parts = format.formatToParts().map(part => part.type);
-    return parts.indexOf('day') < parts.indexOf('month');
-}
-
-function locale_hour_cycle(locale) {
-    return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
-}
-
-// Thunderbird shows dates by the regional settings of the system or by its own language, depending on its settings, and
-// pages of add-ons only know the language. the locale is the first one, in the language of the dates, that writes dates
-// and hours like Thunderbird, or at least dates; English has one more for the day before the month. the hour cycle is
-// given too, for a locale that has another one
-function thunderbird_date_format() {
-    const time_options = new Services.intl.DateTimeFormat(undefined, { timeStyle: 'short' }).resolvedOptions();
-    const date_options = new Services.intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).resolvedOptions();
-    const hour_cycle = time_options.hourCycle;
-    const day_first = date_options.pattern
-        ? date_options.pattern.search(/d/) < date_options.pattern.search(/[ML]/)
-        : null;
-    const known_locales = [...Services.locale.regionalPrefsLocales, Services.locale.appLocaleAsBCP47];
-    const language = new Intl.Locale(known_locales[0]).language;
-    const locales = known_locales.filter(locale => new Intl.Locale(locale).language === language);
-    if (language === 'en') {
-        locales.push('en-GB');
-    }
-    const with_dates = locales.filter(locale => day_first === null || is_day_first(locale) === day_first);
-    const locale = with_dates.find(candidate => locale_hour_cycle(candidate) === hour_cycle);
-    return { locale: locale || with_dates[0] || locales[0], hour_cycle };
 }
 
 this.compactor = class extends ExtensionCommon.ExtensionAPI {
@@ -1279,31 +1115,6 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                         emit_update();
                     });
                     return snapshot();
-                },
-
-                // a click while a check is going joins that check
-                async check_for_updates() {
-                    if (!update_check) {
-                        const attempt = { given_up: false, install: null };
-                        let timer = null;
-                        const time_limit = new Promise(resolve => {
-                            timer = setTimeout(() => {
-                                give_up_update_attempt(attempt);
-                                resolve({ status: 'error', reason: 'the update check did not finish' });
-                            }, UPDATE_CHECK_TIMEOUT_MS);
-                        });
-                        const check = find_and_install_update(context.extension.id, attempt)
-                            .catch(error => ({ status: 'error', reason: error_text(error) }));
-                        update_check = Promise.race([check, time_limit]).finally(() => {
-                            clearTimeout(timer);
-                            update_check = null;
-                        });
-                    }
-                    return update_check;
-                },
-
-                async get_date_format() {
-                    return thunderbird_date_format();
                 },
 
                 async stop() {

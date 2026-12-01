@@ -30,12 +30,28 @@
   },
   "permissions": ["storage"],
   "experiment_apis": {
+    "add_on_updates": {
+      "schema": "api/add_on_updates/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["add_on_updates"]],
+        "script": "api/add_on_updates/implementation.js"
+      }
+    },
     "compactor": {
       "schema": "api/compactor/schema.json",
       "parent": {
         "scopes": ["addon_parent"],
         "paths": [["compactor"]],
         "script": "api/compactor/implementation.js"
+      }
+    },
+    "date_format": {
+      "schema": "api/date_format/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["date_format"]],
+        "script": "api/date_format/implementation.js"
       }
     }
   }

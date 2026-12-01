@@ -54,20 +54,6 @@
         "description": "lets the folders being emptied or compacted finish and starts no new ones",
         "async": true,
         "parameters": []
-      },
-      {
-        "name": "check_for_updates",
-        "type": "function",
-        "description": "checks the add-on for an update and installs one that is found; resolves with the status 'latest', 'updating' with the new version, or 'error' with the reason",
-        "async": true,
-        "parameters": []
-      },
-      {
-        "name": "get_date_format",
-        "type": "function",
-        "description": "returns the locale and the hour cycle that show dates the way Thunderbird shows them",
-        "async": true,
-        "parameters": []
       }
     ],
     "events": [

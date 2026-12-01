@@ -49,7 +49,7 @@ messenger.runtime.onUpdateAvailable.addListener(() => {
 async function check_for_updates() {
     update_check_running = true;
     try {
-        const result = await messenger.compactor.check_for_updates();
+        const result = await messenger.add_on_updates.check();
         if (result.status === 'updating') {
             update_asked_at = Date.now();
         }

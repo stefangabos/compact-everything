@@ -1,0 +1,15 @@
+[
+  {
+    "namespace": "add_on_updates",
+    "description": "updates of the add-on",
+    "functions": [
+      {
+        "name": "check",
+        "type": "function",
+        "description": "checks the add-on for an update and installs one that is found; resolves with the status 'latest', 'updating' with the new version, or 'error' with the reason",
+        "async": true,
+        "parameters": []
+      }
+    ]
+  }
+]
