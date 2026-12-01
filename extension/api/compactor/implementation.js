@@ -402,35 +402,58 @@ async function scan_accounts() {
     };
 }
 
-// runs nsIMsgFolder.compact() and resolves with the status reported to the url listener
-function compact_folder(folder) {
+// the status of an error Thunderbird threw
+function error_status(error) {
+    return typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE;
+}
+
+// starts an operation that reports back later, and resolves with what it finishes with first: the result, the status of
+// an error it throws, or 'timeout' at the time limit. what is passed to on_finish is called then too
+function wait_for(time_limit_ms, start) {
     return new Promise(resolve => {
-        let settled = false;
-        let timer = null;
-        const finish = status => {
-            if (settled) {
+        const clean_ups = [];
+        let finished = false;
+        const finish = result => {
+            if (finished) {
                 return;
             }
-            settled = true;
-            if (timer) {
-                clearTimeout(timer);
-            }
-            resolve(status);
+            finished = true;
+            clearTimeout(timer);
+            clean_ups.forEach(clean_up => clean_up());
+            resolve(result);
         };
-        const listener = {
-            QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
-            OnStartRunningUrl() {},
-            OnStopRunningUrl(url, status) {
-                finish(status);
-            },
-        };
-        timer = setTimeout(() => finish('timeout'), FOLDER_TIMEOUT_MS);
+        const timer = setTimeout(() => finish('timeout'), time_limit_ms);
         try {
-            // no message window: no status bar text and no modal alerts, failures arrive through the listener
-            folder.compact(listener, null);
+            start(finish, clean_up => clean_ups.push(clean_up));
         } catch (error) {
-            finish(typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE);
+            finish(error_status(error));
         }
+    });
+}
+
+// a listener for an operation that reports its end as a url
+function url_listener(on_stop) {
+    return {
+        QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
+        OnStartRunningUrl() {},
+        OnStopRunningUrl(url, status) {
+            on_stop(status);
+        },
+    };
+}
+
+// listens to what happens in folders, until on_finish
+function listen_to_folders(events, handlers, on_finish) {
+    const listener = { QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']), ...handlers };
+    MailServices.mailSession.AddFolderListener(listener, events);
+    on_finish(() => MailServices.mailSession.RemoveFolderListener(listener));
+}
+
+// compacts a folder and resolves with the status Thunderbird reports
+function compact_folder(folder) {
+    return wait_for(FOLDER_TIMEOUT_MS, finish => {
+        // no message window: no status bar text and no modal alerts, failures arrive through the listener
+        folder.compact(url_listener(finish), null);
     });
 }
 
@@ -440,45 +463,25 @@ function compact_folder(folder) {
 // comes from the listeners alone, as a delete made by hand in the same folder sends the same success event. an
 // operation that returns false had nothing to do
 function run_emptying_operation(folder, operation) {
-    return new Promise(resolve => {
-        let settled = false;
-        let timer = null;
-        let reports_through_url = false;
-        try {
-            reports_through_url = is_imap_folder(folder);
-        } catch (error) {
-            reports_through_url = false;
+    let reports_through_url = false;
+    try {
+        reports_through_url = is_imap_folder(folder);
+    } catch (error) {
+        reports_through_url = false;
+    }
+    return wait_for(EMPTY_TIMEOUT_MS, (finish, on_finish) => {
+        if (!reports_through_url) {
+            listen_to_folders(Ci.nsIFolderListener.event, {
+                onFolderEvent(event_folder, event) {
+                    if (event_folder.URI === folder.URI && event === 'DeleteOrMoveMsgFailed') {
+                        finish('delete_failed');
+                    }
+                },
+            }, on_finish);
         }
-        // IMAP reports a failed delete through its url listener
-        const folder_listener = {
-            QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
-            onFolderEvent(event_folder, event) {
-                if (reports_through_url || event_folder.URI !== folder.URI) {
-                    return;
-                }
-                if (event === 'DeleteOrMoveMsgFailed') {
-                    finish('delete_failed');
-                }
-            },
-        };
-        const finish = status => {
-            if (settled) {
-                return;
-            }
-            settled = true;
-            if (timer) {
-                clearTimeout(timer);
-            }
-            MailServices.mailSession.RemoveFolderListener(folder_listener);
-            resolve(status);
-        };
-        MailServices.mailSession.AddFolderListener(folder_listener, Ci.nsIFolderListener.event);
-        const listener = {
+        const started = operation({
+            ...url_listener(finish),
             QueryInterface: ChromeUtils.generateQI(['nsIUrlListener', 'nsIMsgCopyServiceListener']),
-            OnStartRunningUrl() {},
-            OnStopRunningUrl(url, status) {
-                finish(status);
-            },
             onStartCopy() {},
             onProgress() {},
             setMessageKey() {},
@@ -490,15 +493,9 @@ function run_emptying_operation(folder, operation) {
                     finish(status);
                 }
             },
-        };
-        timer = setTimeout(() => finish('timeout'), EMPTY_TIMEOUT_MS);
-        try {
-            const started = operation(listener);
-            if (!started || is_local_mail_folder(folder)) {
-                finish(Cr.NS_OK);
-            }
-        } catch (error) {
-            finish(typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE);
+        });
+        if (!started || is_local_mail_folder(folder)) {
+            finish(Cr.NS_OK);
         }
     });
 }
@@ -506,28 +503,13 @@ function run_emptying_operation(folder, operation) {
 // one attempt at opening the index of a local folder: resolves with NS_OK when it is valid, with the status of the
 // rebuild Thunderbird starts when it is missing or out of date, or with 'busy' when a rebuild is already going
 function open_local_index(local_folder) {
-    return new Promise(resolve => {
-        let settled = false;
-        const finish = status => {
-            if (!settled) {
-                settled = true;
-                clearTimeout(timer);
-                resolve(status);
-            }
-        };
-        const listener = {
-            QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
-            OnStartRunningUrl() {},
-            OnStopRunningUrl(url, status) {
-                finish(status);
-            },
-        };
-        const timer = setTimeout(() => finish('timeout'), EMPTY_TIMEOUT_MS);
+    return wait_for(EMPTY_TIMEOUT_MS, finish => {
         try {
             // the second parameter is a message window in older versions, newer ones take only the listener
-            local_folder.getDatabaseWithReparse(listener, null);
+            local_folder.getDatabaseWithReparse(url_listener(finish), null);
             finish(Cr.NS_OK);
         } catch (error) {
+            // the rebuild that has started reports to the listener
             if (error.result === Cr.NS_ERROR_NOT_INITIALIZED) {
                 return;
             }
@@ -540,7 +522,7 @@ function open_local_index(local_folder) {
                 finish('busy');
                 return;
             }
-            finish(typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE);
+            throw error;
         }
     });
 }
@@ -565,31 +547,15 @@ async function reindex_local_folder(folder) {
 // message list leaves behind; the list is brought up to date first. Exchange reports only syncs that succeed, so a
 // sync where no message arrives for a while is taken as failed, and the emptying goes on with the messages known
 function sync_server_folder(folder) {
-    return new Promise(resolve => {
-        let settled = false;
+    return wait_for(SYNC_TIMEOUT_MS, (finish, on_finish) => {
         let idle_timer = null;
-        const finish = () => {
-            if (!settled) {
-                settled = true;
-                clearTimeout(overall_timer);
-                clearTimeout(idle_timer);
-                MailServices.mailSession.RemoveFolderListener(folder_listener);
-                resolve();
-            }
-        };
         const restart_idle_timer = () => {
             clearTimeout(idle_timer);
             idle_timer = setTimeout(finish, SYNC_IDLE_TIMEOUT_MS);
         };
-        const listener = {
-            QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
-            OnStartRunningUrl() {},
-            OnStopRunningUrl() {
-                finish();
-            },
-        };
-        const folder_listener = {
-            QueryInterface: ChromeUtils.generateQI(['nsIFolderListener']),
+        on_finish(() => clearTimeout(idle_timer));
+        restart_idle_timer();
+        listen_to_folders(Ci.nsIFolderListener.added, {
             // the "added" notifications cover new folders too
             onFolderAdded() {},
             onMessageAdded(parent) {
@@ -597,19 +563,12 @@ function sync_server_folder(folder) {
                     restart_idle_timer();
                 }
             },
-        };
-        const overall_timer = setTimeout(finish, SYNC_TIMEOUT_MS);
-        restart_idle_timer();
-        MailServices.mailSession.AddFolderListener(folder_listener, Ci.nsIFolderListener.added);
-        try {
-            // the first parameter is a message window in older versions and a boolean in newer ones, null fits both
-            if (is_imap_folder(folder)) {
-                folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateFolderWithListener(null, listener);
-            } else {
-                folder.getNewMessages(null, listener);
-            }
-        } catch (error) {
-            finish();
+        }, on_finish);
+        // the first parameter is a message window in older versions and a boolean in newer ones, null fits both
+        if (is_imap_folder(folder)) {
+            folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateFolderWithListener(null, url_listener(finish));
+        } else {
+            folder.getNewMessages(null, url_listener(finish));
         }
     });
 }
@@ -617,39 +576,19 @@ function sync_server_folder(folder) {
 // the number of messages an IMAP trash holds on the server, from a status request that fetches none of them: the
 // server's count for the trash itself, plus the local counts of its subfolders. a request that fails or does not
 // answer in time leaves the local count
-function imap_trash_message_count(folder) {
-    return new Promise(resolve => {
-        let settled = false;
-        const finish = () => {
-            if (settled) {
-                return;
-            }
-            settled = true;
-            clearTimeout(timer);
-            const local_count = message_count(folder);
-            try {
-                const server_total = folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal;
-                const own_local_total = Math.max(0, folder.getTotalMessages(false));
-                resolve(server_total >= 0 ? local_count - own_local_total + server_total : local_count);
-            } catch (error) {
-                resolve(local_count);
-            }
-        };
-        const listener = {
-            QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
-            OnStartRunningUrl() {},
-            OnStopRunningUrl() {
-                finish();
-            },
-        };
-        const timer = setTimeout(finish, SYNC_IDLE_TIMEOUT_MS);
-        try {
-            // the second parameter is a message window in older versions, newer ones take only the listener
-            folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(listener, null);
-        } catch (error) {
-            finish();
-        }
+async function imap_trash_message_count(folder) {
+    await wait_for(SYNC_IDLE_TIMEOUT_MS, finish => {
+        // the second parameter is a message window in older versions, newer ones take only the listener
+        folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), null);
     });
+    const local_count = message_count(folder);
+    try {
+        const server_total = folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal;
+        const own_local_total = Math.max(0, folder.getTotalMessages(false));
+        return server_total >= 0 ? local_count - own_local_total + server_total : local_count;
+    } catch (error) {
+        return local_count;
+    }
 }
 
 // empties one folder the way Thunderbird's own commands do: a trash through the account's own routine, a spam folder
