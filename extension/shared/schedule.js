@@ -1,7 +1,7 @@
 // the slots of a schedule, the moments its automatic runs are due
 
-// whether a schedule has a slot on a day: every day, the ticked days of the week, or one day of the month, where
-// "last" is the month's last day
+// whether a schedule has a slot on a day: every day, the ticked days of the week, or one day of the month, where "last"
+// is the month's last day
 function runs_on(schedule, date) {
     if (schedule.frequency === 'daily') {
         return true;
@@ -16,8 +16,8 @@ function runs_on(schedule, date) {
     return false;
 }
 
-// the slot of a schedule on a day, at the chosen time; built from local date parts, so a change to or from summer
-// time keeps the clock time
+// the slot of a schedule on a day, at the chosen time; built from local date parts, so a change to or from summer time
+// keeps the clock time
 function slot_on(schedule, year, month, day) {
     const [hours, minutes] = schedule.time.split(':').map(Number);
     return new Date(year, month, day, hours, minutes).getTime();
@@ -41,9 +41,8 @@ function slot_near(schedule, moment, direction) {
     return null;
 }
 
-// the slot an automatic run is due for: the latest one up to the current time, from the moment the schedule was
-// set (the state's since) and not run already (the state's anchor), so any number of missed slots leads to a
-// single run
+// the slot an automatic run is due for: the latest one up to the current time, from the moment the schedule was set
+// (the state's since) and not run already (the state's anchor), so any number of missed slots leads to a single run
 export function latest_due_slot(schedule, state, now) {
     if (schedule.frequency === 'off' || !state || !state.since) {
         return null;

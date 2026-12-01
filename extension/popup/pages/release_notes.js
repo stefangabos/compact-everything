@@ -56,16 +56,17 @@ export function offer_update_notes(notice) {
 
 // the notes to show, or where to find them when there are none
 async function notes_content(range) {
+    let versions = [];
     try {
-        const versions = versions_to_show(await load_changelog(), range || messenger.runtime.getManifest().version);
-        if (!versions.length) {
-            throw new Error('no notes for these versions');
-        }
-        return versions.map(version_notes);
+        versions = versions_to_show(await load_changelog(), range || messenger.runtime.getManifest().version);
     } catch (error) {
-        const updated = range ? ['updated from ' + range.from + ' to ' + range.to + '. '] : [];
-        return [create('p', 'small', ...updated, releases_link('see the release notes on GitHub'))];
+        log_error(error);
     }
+    if (versions.length) {
+        return versions.map(version_notes);
+    }
+    const updated = range ? ['updated from ' + range.from + ' to ' + range.to + '. '] : [];
+    return [create('p', 'small', ...updated, releases_link('see the release notes on GitHub'))];
 }
 
 // shows the notes of the versions in the given range, or of the installed version when there is no range; returns

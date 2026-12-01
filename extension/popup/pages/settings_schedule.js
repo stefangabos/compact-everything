@@ -5,12 +5,9 @@ import { next_run } from '../../shared/schedule.js';
 import { latest_first, stored_runs } from '../../shared/stored.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
-import { format_count } from '../format.js';
 import { top_page } from '../pages.js';
 import { change_settings, current_settings, read_storage, store_settings } from '../stored.js';
-
-// days of the week in the order they are shown, as JavaScript numbers them (0 is Sunday)
-const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0];
+import { WEEK_DAYS, weekdays_summary } from '../week_days.js';
 
 // the checkboxes of the days of the week and the days of the month are built once: days 1 to 28, as later days do not
 // exist in every month, and the month's last day
@@ -52,25 +49,6 @@ function name_schedule_choices() {
 
 function schedule_weekday_boxes() {
     return [...element('schedule_weekdays_panel').querySelectorAll('input')];
-}
-
-// the field of the days of the week stays short so the whole schedule fits on one row: one or two days by name, the
-// usual groups by name, any other choice as a count; the full list is in its tooltip and in the list it opens
-function weekdays_summary(weekdays) {
-    const chosen = new Set(weekdays);
-    if (chosen.size === 7) {
-        return 'every day';
-    }
-    if (chosen.size === 5 && [1, 2, 3, 4, 5].every(day => chosen.has(day))) {
-        return 'weekdays';
-    }
-    if (chosen.size === 2 && chosen.has(0) && chosen.has(6)) {
-        return 'weekends';
-    }
-    if (chosen.size > 2) {
-        return format_count(chosen.size, 'day', 'days');
-    }
-    return WEEK_DAYS.filter(day => chosen.has(day)).map(day => week_day_name(day, 'short')).join(', ');
 }
 
 // the schedule controls show the stored schedule: nothing but the frequency while runs are off, the days of the week
@@ -138,8 +116,8 @@ async function render_schedule_status() {
 }
 
 // a change to when runs happen starts the schedule over from the moment of the change, so the first run is the next
-// time that comes; changing only what to empty keeps the schedule as it is. a cleared time field keeps the stored
-// time, and the last ticked day of the week cannot be unticked
+// time that comes; changing only what to empty keeps the schedule as it is. a cleared time field keeps the stored time,
+// and the last ticked day of the week cannot be unticked
 async function save_schedule() {
     const previous = current_settings().schedule;
     const time = /^\d{2}:\d{2}$/.test(element('schedule_time').value) ? element('schedule_time').value : previous.time;

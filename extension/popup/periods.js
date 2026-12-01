@@ -41,9 +41,9 @@ export function bucket_name(bucket, range) {
         : date_part(bucket.start, { month: 'long', year: 'numeric' });
 }
 
-// the labels under the bars: the short name of the day of the week for 7 days, the day of the month for 14 days,
-// today and every fifth day of the month for 30 days, and the short name of the month for the months. for 30 days, the
-// two days before today have no label, as it would run into the one of today
+// the labels under the bars: the short name of the day of the week for 7 days, the day of the month for 14 days, today
+// and every fifth day of the month for 30 days, and the short name of the month for the months. for 30 days, the two
+// days before today have no label, as it would run into the one of today
 export function bucket_label(bucket, range, index) {
     if (range.unit === 'month') {
         return date_part(bucket.start, { month: 'short' });

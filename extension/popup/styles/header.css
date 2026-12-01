@@ -31,7 +31,7 @@
     filter: brightness(0.96);
 }
 
-/* the margins keep the header as high as its title and the icons as close as their size, whatever the buttons take */
+/* the padding makes the button larger than its icon, and the margins keep the header as high as its title */
 .icon_button {
     --hover_background: var(--track);
     width: auto;
@@ -59,8 +59,8 @@
     color: var(--accent);
 }
 
-/* the first icon button takes the free space of the title row, the one after it sits right next to it, with its icon
-   at the edge of the content */
+/* the first icon button takes the free space of the title row, the one after it sits right next to it, with its icon at
+   the edge of the content */
 .icon_button + .icon_button {
     margin-right: -7px;
     margin-left: -2px;

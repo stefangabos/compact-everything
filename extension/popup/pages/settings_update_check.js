@@ -4,9 +4,9 @@ import { wait } from '../../shared/wait.js';
 import { element, guarded } from '../dom.js';
 import { current_state } from '../state.js';
 
-// how long the result of a check shows, which takes longer to read when it is not that all is well
-const GOOD_NEWS_MS = 2 * 1000;
-const OTHER_NEWS_MS = 4 * 1000;
+// how long the result of a check shows: that there is no update, or anything else, which takes longer to read
+const LATEST_SHOWN_MS = 2 * 1000;
+const OTHER_SHOWN_MS = 4 * 1000;
 
 let update_check_busy = false;
 
@@ -27,8 +27,8 @@ function show_check_status(text, is_status) {
 }
 
 // the check goes through the background page, which reloads the add-on once a found update is installed; the popup
-// closes with it and opens again on the release notes. every result shows for a moment before the button is back,
-// also an update that waits for the current run to end
+// closes with it and opens again on the release notes. every result shows for a moment before the button is back, also
+// an update that waits for the current run to end
 element('check_updates_button').addEventListener('click', guarded(async () => {
     if (update_check_busy) {
         return;
@@ -48,7 +48,7 @@ element('check_updates_button').addEventListener('click', guarded(async () => {
     } else {
         show_check_status(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
     }
-    await wait(result.status === 'latest' ? GOOD_NEWS_MS : OTHER_NEWS_MS);
+    await wait(result.status === 'latest' ? LATEST_SHOWN_MS : OTHER_SHOWN_MS);
     show_check_status('check for updates', false);
     update_check_busy = false;
 }));

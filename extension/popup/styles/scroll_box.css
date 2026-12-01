@@ -1,7 +1,8 @@
 /* the boxes long lists scroll in */
 
 /* what is above and below a box stays in place, and rows fade out at the end that has more to scroll to. a thumb that
-   looks the same on every system replaces the scrollbar, in the padding of the popup, where it does not cover the list */
+   looks the same on every system replaces the scrollbar, in the padding of the popup, where it does not cover the list
+   */
 .scroll_frame {
     position: relative;
     container-type: inline-size;

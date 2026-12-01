@@ -22,7 +22,7 @@ const EMPTY_TIMEOUT_MS = 10 * 60 * 1000;
 const SYNC_IDLE_TIMEOUT_MS = 30 * 1000;
 const SYNC_TIMEOUT_MS = 10 * 60 * 1000;
 
-// the count of an IMAP trash is asked for and not waited for longer than this
+// a server that has not told the message count of an IMAP trash after this long is not waited for
 const STATUS_TIMEOUT_MS = 30 * 1000;
 
 // a folder index that is being rebuilt is looked at again this often
@@ -116,8 +116,8 @@ function summary_file(folder) {
     return read_or(null, () => folder.summaryFile);
 }
 
-// bytes a folder takes on disk: the mbox file (the messages of a local folder, or the offline store of an IMAP
-// folder) and the total with the .msf index
+// bytes a folder takes on disk: the mbox file (the messages of a local folder, or the offline store of an IMAP folder)
+// and the total with the .msf index
 async function folder_disk_size(folder) {
     const [store, summary] = await Promise.all([file_size(store_file(folder)), file_size(summary_file(folder))]);
     return { store, total: store + summary };
@@ -146,8 +146,8 @@ function is_local_mail_folder(folder) {
 }
 
 // bytes compaction can give back on disk. IMAP folders not set for offline use keep no messages locally, yet
-// Thunderbird keeps adding deleted bytes to their counter and never resets it, so they count as zero. the counter
-// of any other folder is capped at the size of the store file it refers to
+// Thunderbird keeps adding deleted bytes to their counter and never resets it, so they count as zero. the counter of
+// any other folder is capped at the size of the store file it refers to
 function recoverable_bytes(folder, store_size) {
     if (!read_or(false, () => keeps_messages_on_disk(folder))) {
         return 0;
@@ -173,8 +173,8 @@ function has_nothing_to_compact(folder) {
     return read_or(false, () => !is_imap_folder(folder) && expunged_bytes(folder) === 0);
 }
 
-// compacting rewrites a local folder or the offline store of an IMAP folder when there are deleted bytes; IMAP
-// folders without offline use are only expunged on the server
+// compacting rewrites a local folder or the offline store of an IMAP folder when there are deleted bytes; IMAP folders
+// without offline use are only expunged on the server
 function rewrites_store(folder) {
     return read_or(false, () => keeps_messages_on_disk(folder) && expunged_bytes(folder) > 0);
 }
@@ -214,8 +214,8 @@ function emptying_candidates(root_folder) {
     }));
 }
 
-// bytes an emptying adds to the estimate on top of compacting: what is left in the store of the folder itself, and
-// all of every folder below it, which is deleted together with its index
+// bytes an emptying adds to the estimate on top of compacting: what is left in the store of the folder itself, and all
+// of every folder below it, which is deleted together with its index
 function emptying_estimate(target, sizes) {
     let bytes = 0;
     target.tree_uris.forEach((uri, index) => {
@@ -430,10 +430,10 @@ function compact_folder(folder) {
     });
 }
 
-// runs an emptying operation and resolves with the status Thunderbird reports: at once for a local folder, or when the
-// operation returns false as there was nothing to do; through the url listener for IMAP; through any listener for the
-// rest. Exchange reports a refused delete only as a folder event; events do not tell of success, as deletes made by
-// hand send the same ones
+// runs an emptying operation, which returns whether there was anything to empty, and resolves with the status
+// Thunderbird reports: at once for a local folder, to the url listener for IMAP, and to any listener for the rest. a
+// delete that Exchange refuses is reported only as a folder event; success is not read from events, as a delete made by
+// hand sends the same ones
 function run_emptying_operation(folder, operation) {
     const reports_through_url = read_or(false, () => is_imap_folder(folder));
     return wait_for(EMPTY_TIMEOUT_MS, (finish, on_finish) => {
@@ -495,8 +495,8 @@ function open_local_index(local_folder, time_limit_ms) {
 }
 
 // a local folder whose index is missing or out of date has its messages read again, as when it is opened in
-// Thunderbird; until then they cannot be listed, and a trash without them counts as empty. a rebuild already going
-// is waited for
+// Thunderbird; until then they cannot be listed, and a trash without them counts as empty. a rebuild already going is
+// waited for
 async function reindex_local_folder(folder) {
     const local_folder = folder.QueryInterface(Ci.nsIMsgLocalMailFolder);
     const given_up_at = Date.now() + EMPTY_TIMEOUT_MS;
@@ -513,8 +513,8 @@ async function reindex_local_folder(folder) {
 }
 
 // a folder on a server can hold messages Thunderbird has not fetched yet, which an emptying that works from the local
-// message list leaves behind; the list is brought up to date first. Exchange reports only syncs that succeed, so a
-// sync where no message arrives for a while is taken as failed, and the emptying goes on with the messages known
+// message list leaves behind; the list is brought up to date first. Exchange reports only syncs that succeed, so a sync
+// where no message arrives for a while is taken as failed, and the emptying goes on with the messages known
 function sync_server_folder(folder) {
     return wait_for(SYNC_TIMEOUT_MS, (finish, on_finish) => {
         let idle_timer = null;
@@ -957,8 +957,8 @@ function schedule_update() {
     }
 }
 
-// a failed scan keeps the previous result and reports the error; "ready" is only announced when asked for, so a
-// scan made right before a run goes straight from "scanning" to "running"
+// a failed scan keeps the previous result and reports the error; "ready" is only announced when asked for, so a scan
+// made right before a run goes straight from "scanning" to "running"
 async function run_scan(announce_ready) {
     phase = 'scanning';
     emit_update();

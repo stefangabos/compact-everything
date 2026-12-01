@@ -1,8 +1,8 @@
-// dates and times, shown the way Thunderbird shows them
+// dates and times, the way Thunderbird shows them
 
 import { log_error } from '../shared/log.js';
 
-// dates show the way Thunderbird shows them, or the way the page knows when that cannot be found out
+// the format of Thunderbird, or the one of the page when that cannot be found out
 let date_format = { locale: [], hour_cycle: undefined };
 
 export async function load_date_format() {

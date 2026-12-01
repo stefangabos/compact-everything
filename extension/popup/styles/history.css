@@ -30,8 +30,8 @@
     pointer-events: none;
 }
 
-/* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
-   stub. the number of columns and the space between them come from the chosen period */
+/* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin stub.
+   the number of columns and the space between them come from the chosen period */
 .chart {
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));

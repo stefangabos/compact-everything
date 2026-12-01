@@ -100,8 +100,8 @@ async function check_schedule() {
     }
 }
 
-// timers do not run while the computer sleeps, so the first check after waking up comes long after the one before
-// it, and starts the same delay as a start of Thunderbird
+// timers do not run while the computer sleeps, so the first check after waking up comes long after the one before it,
+// and starts the same delay as a start of Thunderbird
 setInterval(() => {
     const now = Date.now();
     if (now - last_tick_at > SCHEDULE_WAKE_GAP_MS) {

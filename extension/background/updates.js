@@ -4,8 +4,8 @@ import { compare_versions } from '../shared/add_on.js';
 import { log_error } from '../shared/log.js';
 import { wait } from '../shared/wait.js';
 
-// an update asked for in the popup opens the release notes only when it is installed within this long, so an update
-// that waits behind a long run does not open the popup at some random later moment
+// an update asked for in the popup opens the release notes when it is installed within this long; one that a run holds
+// back for longer does not open the popup
 const NOTES_AFTER_UPDATE_MS = 60 * 1000;
 
 // the toolbar button can take a moment to come back after a reload

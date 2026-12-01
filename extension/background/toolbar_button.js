@@ -33,8 +33,8 @@ export function show_progress(state) {
     }
 }
 
-// the label is set explicitly: without one, the button shows its title, which changes to the progress during a run;
-// an empty label leaves only the icon, with the title still shown as the tooltip
+// the label is set explicitly: without one, the button shows its title, which changes to the progress during a run; an
+// empty label leaves only the icon, with the title still shown as the tooltip
 async function apply_label() {
     const stored = await messenger.storage.local.get('settings');
     const settings = with_defaults(stored.settings);

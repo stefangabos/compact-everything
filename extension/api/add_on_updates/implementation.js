@@ -85,8 +85,8 @@ function install_update(install, attempt) {
 }
 
 // checks this add-on for an update the way Thunderbird's add-ons manager does when asked to, and installs an update
-// that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }.
-// an attempt given up before the update is found does not install it
+// that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }. an
+// attempt given up before the update is found does not install it
 async function find_and_install_update(add_on_id, attempt) {
     const add_on = await AddonManager.getAddonByID(add_on_id);
     if (!add_on) {

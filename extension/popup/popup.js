@@ -36,7 +36,7 @@ guarded(async () => {
         await messenger.storage.local.remove('open_notes_after_update');
         await show_update_notes();
     }
-    // a fresh scan is cheap, so the numbers are rebuilt every time the popup opens while nothing is running
+    // the numbers are read again every time the popup opens, unless a run is going or its result shows
     if (state.phase === 'idle' || state.phase === 'ready') {
         await scan();
     }
