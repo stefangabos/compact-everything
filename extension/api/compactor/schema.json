@@ -2,25 +2,248 @@
   {
     "namespace": "compactor",
     "description": "compacts every folder of every account and reports the disk space recovered",
+    "types": [
+      {
+        "id": "State",
+        "type": "object",
+        "description": "where scans and runs are",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": ["idle", "scanning", "ready", "emptying", "running", "stopping", "done"],
+            "description": "idle until the first scan, ready after one and done after a run"
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "whether a scan or run is going"
+          },
+          "error": {
+            "choices": [
+              { "type": "null" },
+              { "type": "string" }
+            ],
+            "description": "why the last scan failed; the scan before it is kept"
+          },
+          "scan": {
+            "choices": [
+              { "type": "null" },
+              { "$ref": "Scan" }
+            ],
+            "description": "the last scan that succeeded"
+          },
+          "emptying": {
+            "choices": [
+              { "type": "null" },
+              { "$ref": "Emptying" }
+            ],
+            "description": "the emptying the run begins with, if it has one"
+          },
+          "progress": {
+            "choices": [
+              { "type": "null" },
+              { "$ref": "Progress" }
+            ],
+            "description": "the compacting of the run"
+          },
+          "result": {
+            "choices": [
+              { "type": "null" },
+              { "$ref": "Result" }
+            ],
+            "description": "the run that has ended, until the next scan or run"
+          }
+        }
+      },
+      {
+        "id": "Scan",
+        "type": "object",
+        "description": "the folders of all accounts",
+        "properties": {
+          "account_count": {
+            "type": "integer",
+            "description": "accounts with folders that can be compacted"
+          },
+          "parallel_accounts": {
+            "type": "integer",
+            "description": "accounts a run works on at the same time"
+          },
+          "folder_count": {
+            "type": "integer",
+            "description": "folders that can be compacted"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "description": "their size on disk"
+          },
+          "recoverable_bytes": {
+            "type": "integer",
+            "description": "what compacting them is expected to recover"
+          },
+          "empty": {
+            "type": "object",
+            "additionalProperties": { "type": "any" },
+            "description": "for trash and for junk, what can be emptied: folder_count, message_count and the bytes it recovers on top"
+          }
+        }
+      },
+      {
+        "id": "Emptying",
+        "type": "object",
+        "description": "how far an emptying is",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "what is emptied: trash, junk or both"
+          },
+          "total": {
+            "type": "integer",
+            "description": "folders to empty"
+          },
+          "done": {
+            "type": "integer",
+            "description": "folders that were emptied or failed to"
+          },
+          "emptied_messages": {
+            "type": "integer",
+            "description": "messages emptied"
+          },
+          "current": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "folders being emptied: account_name, folder_label, started_at and whether it is on_server"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "whether it is still going"
+          }
+        }
+      },
+      {
+        "id": "Progress",
+        "type": "object",
+        "description": "how far a compacting is",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "folders to compact"
+          },
+          "done": {
+            "type": "integer",
+            "description": "folders that were compacted, had nothing to compact or failed"
+          },
+          "recovered_bytes": {
+            "type": "integer",
+            "description": "what emptying and compacting recovered"
+          },
+          "current": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "folders being compacted: account_name, folder_label and started_at"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": ["manual", "automatic"],
+            "description": "what started the run"
+          }
+        }
+      },
+      {
+        "id": "Result",
+        "type": "object",
+        "description": "a run that has ended",
+        "properties": {
+          "recovered_bytes": {
+            "type": "integer",
+            "description": "what emptying and compacting recovered"
+          },
+          "emptied_bytes": {
+            "type": "integer",
+            "description": "the part of it that emptying recovered"
+          },
+          "emptied_kinds": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "what was emptied: trash, junk or both"
+          },
+          "emptied_messages": {
+            "type": "integer",
+            "description": "messages emptied"
+          },
+          "folder_count": {
+            "type": "integer",
+            "description": "folders processed"
+          },
+          "shrunk_count": {
+            "type": "integer",
+            "description": "folders that got smaller"
+          },
+          "accounts": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "accounts that got smaller, the largest gain first: name and saved_bytes"
+          },
+          "top_folders": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "the largest gains by folder: account_name, folder_label and saved_bytes"
+          },
+          "failed": {
+            "type": "array",
+            "items": { "type": "any" },
+            "description": "folders that failed, up to a limit: account_name, folder_label and reason"
+          },
+          "failed_count": {
+            "type": "integer",
+            "description": "all failures, also the ones past that limit"
+          },
+          "empty_failed_count": {
+            "type": "integer",
+            "description": "the part of them that are folders that could not be emptied"
+          },
+          "rescan_failed": {
+            "type": "boolean",
+            "description": "whether the scan after emptying failed, which counts as a failure too"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": ["manual", "automatic"],
+            "description": "what started the run"
+          },
+          "started_at": {
+            "type": "number",
+            "description": "a timestamp"
+          },
+          "finished_at": {
+            "type": "number",
+            "description": "a timestamp"
+          },
+          "stopped": {
+            "type": "boolean",
+            "description": "whether it was stopped before all folders were processed"
+          }
+        }
+      }
+    ],
     "functions": [
       {
         "name": "get_state",
         "type": "function",
-        "description": "returns the current phase, scan totals, progress and the result of the last run",
+        "description": "resolves with the State",
         "async": true,
         "parameters": []
       },
       {
         "name": "scan",
         "type": "function",
-        "description": "collects all compactable folders with their size on disk and the bytes Thunderbird expects to recover, and the trash and spam folders that can be emptied",
+        "description": "collects the folders that can be compacted and the trash and spam folders that can be emptied, with their sizes; resolves with the State once it has ended, or at once while a scan or run is going",
         "async": true,
         "parameters": []
       },
       {
         "name": "start",
         "type": "function",
-        "description": "rescans and starts a run: empties the chosen trash and spam folders, then compacts every folder; resolves as soon as the run has started",
+        "description": "starts a run, which empties the chosen trash and spam folders and then compacts every folder, after a scan when there is no recent one; resolves with the State as soon as the run has started, or could not be",
         "async": true,
         "parameters": [
           {
@@ -51,7 +274,7 @@
       {
         "name": "stop",
         "type": "function",
-        "description": "lets the folders being emptied or compacted finish and starts no new ones",
+        "description": "lets the folders that are being emptied or compacted finish and starts no new ones; resolves with the State",
         "async": true,
         "parameters": []
       }
@@ -60,11 +283,11 @@
       {
         "name": "on_update",
         "type": "function",
-        "description": "fired whenever the phase or the progress changes",
+        "description": "fired whenever the State changes",
         "parameters": [
           {
             "name": "state",
-            "type": "any"
+            "$ref": "State"
           }
         ]
       }

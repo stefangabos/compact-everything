@@ -741,8 +741,8 @@ button.text_link:active:not(:disabled) {
 }
 
 /* long lists scroll inside a box of their own, so what is above and below them stays in place, and rows fade out at the
-   end that has more to scroll to. the scrollbar of the system is replaced by a thumb that looks the same on all of them,
-   in the padding of the popup, where it does not cover the list */
+   end that has more to scroll to. a thumb that looks the same on every system replaces the scrollbar, in the padding of
+   the popup, where it does not cover the list */
 .scroll_frame {
     position: relative;
     container-type: inline-size;
@@ -919,7 +919,7 @@ button.text_link:active:not(:disabled) {
     background-size: 8px 5px;
 }
 
-/* frequency, day and time read as one sentence, always on one line; chosen days that do not fit are cut short */
+/* frequency, day and time read as one sentence, on one line; chosen days that do not fit are cut short */
 .schedule_row {
     display: flex;
     align-items: center;
@@ -1006,8 +1006,8 @@ button.text_link:active:not(:disabled) {
     display: none;
 }
 
-/* two rows of two, the version and the check for updates first, and the copyright under them; the second column has room
-   for the status of a check */
+/* two rows of two, the version and the check for updates first, and the copyright under them; the second column has
+   room for the status of a check */
 .info_rows {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

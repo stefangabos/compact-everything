@@ -16,10 +16,9 @@ function locale_hour_cycle(locale) {
     return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
 }
 
-// Thunderbird shows dates by the regional settings of the system or by its own language, depending on its settings, and
-// pages of add-ons only know the language. the locale is the first one, in the language of the dates, that writes dates
-// and hours like Thunderbird, or at least dates; English has one more for the day before the month. the hour cycle is
-// given too, for a locale that has another one
+// the locale and the hour cycle of the dates Thunderbird shows, by the regional settings of the system or by its own
+// language. the locale is the first one in the language of those dates that writes the day, the month and the hours the
+// same way, or at least the day and the month; English has one more to choose from
 function thunderbird_date_format() {
     const time_options = new Services.intl.DateTimeFormat(undefined, { timeStyle: 'short' }).resolvedOptions();
     const date_options = new Services.intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).resolvedOptions();

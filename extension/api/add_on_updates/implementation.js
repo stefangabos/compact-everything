@@ -1,8 +1,8 @@
 /* global ChromeUtils */
 'use strict';
 
-// the check for an update of the add-on. the scripts of all APIs share one scope, so a name at the top level of one is
-// not used in another
+// checks for an update of the add-on and installs it. the scripts of all APIs share one scope, so a name at the top
+// level of one is not used in another
 var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
 var { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
 var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');

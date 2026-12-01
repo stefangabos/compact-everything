@@ -1,7 +1,8 @@
 /* global ChromeUtils, Ci, Cr, IOUtils, Services */
 'use strict';
 
-// Ci, Cr, IOUtils and Services come from the sandbox Thunderbird loads experiment scripts into
+// scans the accounts, empties trash and spam folders and compacts all folders. Ci, Cr, IOUtils and Services come from
+// the sandbox Thunderbird loads the scripts of APIs into, where a name at the top level of one is not used in another
 var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/ExtensionCommon.sys.mjs');
 var { MailServices } = ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs');
 var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');
@@ -297,7 +298,7 @@ async function measure_folders(found) {
     return sizes;
 }
 
-// what emptying the folders of one kind is about
+// the folders and messages that emptying one kind covers, and the bytes it adds to the estimate
 function emptying_totals(targets, sizes) {
     return {
         folder_count: targets.length,
@@ -402,11 +403,10 @@ function compact_folder(folder) {
     });
 }
 
-// runs an emptying operation and resolves with the status Thunderbird reports. local folders are done when the call
-// returns, IMAP reports through the url listener, other account types through whichever listener they use. a failed
-// delete on those also sends a folder event, the only report Exchange gives when the server refuses it; success
-// comes from the listeners alone, as a delete made by hand in the same folder sends the same success event. an
-// operation that returns false had nothing to do
+// runs an emptying operation and resolves with the status Thunderbird reports: at once for a local folder, or when the
+// operation returns false as there was nothing to do; through the url listener for IMAP; through any listener for the
+// rest. Exchange reports a refused delete only as a folder event; events do not tell of success, as deletes made by
+// hand send the same ones
 function run_emptying_operation(folder, operation) {
     const reports_through_url = read_or(false, () => is_imap_folder(folder));
     return wait_for(EMPTY_TIMEOUT_MS, (finish, on_finish) => {
@@ -815,7 +815,7 @@ function finish_run() {
         trigger: progress.trigger,
         started_at: progress.started_at,
         finished_at: Date.now(),
-        // a stop only counts when it actually left folders out
+        // a stop only counts when it left folders out
         stopped: stop_requested && progress.done < progress.total,
     };
     phase = 'done';
@@ -867,6 +867,7 @@ async function run() {
     await run_compaction();
 }
 
+// the state, as schema.json describes it
 function snapshot() {
     return {
         phase,

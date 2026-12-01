@@ -1,4 +1,4 @@
-// the latest state the background reported, and who shows it
+// the latest state of the compactor API, and who shows it
 
 let state = null;
 const listeners = [];
