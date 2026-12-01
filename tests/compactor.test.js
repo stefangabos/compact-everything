@@ -92,10 +92,12 @@ test('emptying adds what is left of a store, and all of the folders below it', (
         ['trash', { store: 1000, total: 1200, recoverable: 300 }],
         ['below', { store: 500, total: 600, recoverable: 100 }],
     ]);
-    const estimate = tree_uris => value_of('emptying_estimate')({ tree_uris }, sizes);
+    const estimate = (...trees) => value_of('emptying_estimate')(trees.map(tree_uris => ({ tree_uris })), sizes);
     assert.equal(estimate(['trash']), 700);
     assert.equal(estimate(['trash', 'below']), 1200);
     assert.equal(estimate(['unknown']), 0);
+    assert.equal(estimate(['below'], ['trash', 'below']), 1200);
+    assert.equal(estimate(['trash', 'below'], ['below']), 1200);
 });
 
 test('every status has a text', () => {
@@ -139,6 +141,39 @@ test('a trash two accounts share is listed once', async () => {
     const { api } = load_compactor([create_account('1', 'one', [trash]), create_account('2', 'two', [trash])]);
     const { scan } = await api.scan();
     assert.deepEqual(data(scan.empty.trash), { folder_count: 1, message_count: 2, bytes: 1000 });
+});
+
+test('a spam folder in the trash is emptied with it, and counted once', async () => {
+    const junk = create_folder('a://trash/junk', { flags: 16, size: 5000, messages: [1, 2] });
+    const trash = create_folder('a://trash', {
+        flags: 8,
+        messages: [3],
+        descendants: [junk],
+        getTotalMessages: deep => trash.messages.length + (deep ? junk.messages.length : 0),
+        emptyTrash() {
+            Object.assign(trash, { size: 0, messages: [] });
+            remove_folder(junk);
+        },
+    });
+    const { api, remove_folder } = load_compactor([create_account('1', 'one', [trash, junk])]);
+    const { scan } = await api.scan();
+    assert.equal(scan.empty.trash.bytes, 6000);
+    assert.equal(scan.empty.junk.bytes, 5000);
+    assert.equal(scan.overlap_bytes, 5000);
+    await api.start({ empty_trash: true, empty_junk: true });
+    const { result } = await wait_until_idle(api);
+    assert.equal(result.failed_count, 0);
+    assert.equal(result.emptied_messages, 3);
+    assert.equal(result.emptied_bytes, 6000);
+});
+
+test('a spam folder that is gone for another reason is a failure', async () => {
+    const trash = create_folder('a://trash', { flags: 8, messages: [1], emptyTrash: () => remove_folder(junk) });
+    const junk = create_folder('a://junk', { flags: 16 });
+    const { api, remove_folder } = load_compactor([create_account('1', 'one', [trash, junk])]);
+    await api.start({ empty_trash: true, empty_junk: true });
+    const { result } = await wait_until_idle(api);
+    assert.deepEqual(Array.from(result.failed, failure => failure.reason), ['not emptied: folder no longer exists']);
 });
 
 test('a folder that grows has recovered nothing', async () => {

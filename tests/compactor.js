@@ -52,7 +52,8 @@ export function create_account(key, name, folders, type = 'none') {
     };
 }
 
-// the API over the given accounts; states holds every state it reports, and value_of gives what its script declares
+// the API over the given accounts; states holds every state it reports, remove_folder takes a folder away as
+// Thunderbird does, and value_of gives what its script declares
 export function load_compactor(accounts) {
     const folders = new Map();
     for (const { incomingServer: server } of accounts) {
@@ -109,7 +110,14 @@ export function load_compactor(accounts) {
     const api = new scope.compactor().getAPI({ extension: {} }).compactor;
     const states = [];
     register({ async: state => states.push(state) });
-    return { api, states, listeners, value_of: name => vm.runInContext(name, scope) };
+    const remove_folder = folder => {
+        folders.delete(folder.URI);
+        for (const { incomingServer: server } of accounts) {
+            const { descendants } = server.rootFolder;
+            descendants.splice(0, descendants.length, ...descendants.filter(other => other !== folder));
+        }
+    };
+    return { api, states, listeners, remove_folder, value_of: name => vm.runInContext(name, scope) };
 }
 
 // the state after a scan or run has ended

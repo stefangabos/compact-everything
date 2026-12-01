@@ -92,6 +92,10 @@
               "trash": { "$ref": "Emptiable" },
               "junk": { "$ref": "Emptiable" }
             }
+          },
+          "overlap_bytes": {
+            "type": "integer",
+            "description": "what both Kinds count, as of a spam folder in the trash"
           }
         }
       },

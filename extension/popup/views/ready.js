@@ -30,7 +30,8 @@ function set_start_disabled(disabled) {
 // what can be emptied, and the estimate with what is chosen of it; the options stay available at 0 messages, as the
 // count of a folder Thunderbird has not indexed yet can be behind
 function render_options(scan, chosen) {
-    let estimate = scan.recoverable_bytes;
+    // what both kinds count is recovered once
+    let estimate = scan.recoverable_bytes - (chosen.length > 1 ? scan.overlap_bytes : 0);
     for (const kind of EMPTY_KINDS) {
         const { message_count, bytes } = scan.empty[kind];
         const checkbox = element('empty_' + kind + '_option');

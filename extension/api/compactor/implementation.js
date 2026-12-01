@@ -214,17 +214,20 @@ function emptying_candidates(root_folder) {
     }));
 }
 
-// bytes an emptying adds to the estimate on top of compacting: what is left in the store of the folder itself, and all
-// of every folder below it, which is deleted together with its index
-function emptying_estimate(target, sizes) {
-    let bytes = 0;
-    target.tree_uris.forEach((uri, index) => {
-        const size = sizes.get(uri);
-        if (size) {
-            bytes += Math.max(0, (index === 0 ? size.store : size.total) - size.recoverable);
+// bytes an emptying adds to the estimate on top of compacting: what is left in the store of each folder itself, and all
+// of every folder below it, which is deleted together with its index. a folder that is below another one counts once
+function emptying_estimate(targets, sizes) {
+    const bytes_by_uri = new Map();
+    for (const { tree_uris } of targets) {
+        for (const [index, uri] of tree_uris.entries()) {
+            const size = sizes.get(uri);
+            if (size) {
+                const bytes = Math.max(0, (index === 0 ? size.store : size.total) - size.recoverable);
+                bytes_by_uri.set(uri, Math.max(bytes, bytes_by_uri.get(uri) || 0));
+            }
         }
-    });
-    return bytes;
+    }
+    return sum([...bytes_by_uri.values()], bytes => bytes);
 }
 
 function error_text(error) {
@@ -334,7 +337,7 @@ function emptying_totals(targets, sizes) {
     return {
         folder_count: targets.length,
         message_count: sum(targets, target => target.message_count),
-        bytes: sum(targets, target => emptying_estimate(target, sizes)),
+        bytes: emptying_estimate(targets, sizes),
     };
 }
 
@@ -362,11 +365,14 @@ async function scan_accounts() {
     const found = found_by_account.flat();
     const sizes = await measure_folders(found);
     const entries = found.map(({ entry }) => entry);
+    const empty = Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(emptying_targets[kind], sizes)]));
+    const emptying_bytes = emptying_estimate(EMPTY_KINDS.flatMap(kind => emptying_targets[kind]), sizes);
     return {
         entries_by_account: found_by_account.map(account_folders => account_folders.map(({ entry }) => entry)),
         sizes,
         emptying_targets,
-        empty: Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(emptying_targets[kind], sizes)])),
+        empty,
+        overlap_bytes: sum(Object.values(empty), ({ bytes }) => bytes) - emptying_bytes,
         account_count: found_by_account.length,
         folder_count: entries.length,
         size_bytes: sum(entries, entry => entry.size_bytes),
@@ -718,10 +724,12 @@ async function run_emptying() {
             .catch(error => ({ status: error_text(error), message_count: 0 }));
         emptying.done++;
         emptying.emptied_messages += outcome.message_count;
+        // a folder below one that was emptied is gone with it
+        const is_below_emptied = emptied_targets.some(({ tree_uris }) => tree_uris.includes(target.uri));
         if (outcome.status === Cr.NS_OK || outcome.status === 'kept') {
             emptied_targets.push(target);
         }
-        if (outcome.status !== Cr.NS_OK) {
+        if (outcome.status !== Cr.NS_OK && !(outcome.status === 'missing' && is_below_emptied)) {
             emptying.failed_count++;
             record_failure(target, 'not emptied: ' + status_text(outcome.status, EMPTY_TIMEOUT_MS));
         }
@@ -917,6 +925,7 @@ function snapshot() {
             size_bytes: scan_result.size_bytes,
             recoverable_bytes: scan_result.recoverable_bytes,
             empty: scan_result.empty,
+            overlap_bytes: scan_result.overlap_bytes,
         },
         emptying: emptying && {
             kinds: emptying.kinds.slice(),
