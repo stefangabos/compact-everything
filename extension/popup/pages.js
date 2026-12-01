@@ -7,8 +7,8 @@ import { show_view } from './views.js';
 // the open pages; "back" closes the topmost one
 const open_pages = [];
 
-// the control that opens each page, which gets the focus back when the page closes
-const PAGE_OPENERS = { settings: 'settings_button', history: 'history_button', release_notes: 'release_notes_button' };
+// each page has a button that opens it and one that goes back
+const PAGES = ['settings', 'history', 'release_notes'];
 
 // each request for a page gets a number, so a slow one that finishes after a newer one or after "back" is dropped and
 // the page on screen is always the one asked for last
@@ -63,8 +63,9 @@ function close_page() {
     } else {
         show_state(current_state());
     }
-    // release notes opened from the update pill have no opener to go back to, the pill is gone by then
-    const opener = element(PAGE_OPENERS[closed]);
+    // the button that opened the page gets the focus back; release notes opened from the update pill have none, as the
+    // pill is gone by then
+    const opener = element(closed + '_button');
     (opener.offsetParent ? opener : element('settings_button')).focus();
 }
 
@@ -78,6 +79,6 @@ export function close_pages() {
     }
 }
 
-for (const id of ['release_notes_back_button', 'settings_back_button', 'history_back_button']) {
-    element(id).addEventListener('click', close_page);
+for (const page of PAGES) {
+    element(page + '_back_button').addEventListener('click', close_page);
 }

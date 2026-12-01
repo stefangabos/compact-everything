@@ -7,10 +7,6 @@ import { format_bytes, format_count } from '../format.js';
 import { current_state, show_state } from '../state.js';
 import { change_settings, last_result, settings, store_settings } from '../stored.js';
 
-function chosen_empty_kinds() {
-    return EMPTY_KINDS.filter(kind => settings['empty_' + kind]);
-}
-
 // set from the click on the start button until the run has started or has failed to
 let starting = false;
 
@@ -31,65 +27,72 @@ function set_start_disabled(disabled) {
     start_lost_focus = false;
 }
 
-// the options stay available at 0 messages, as the count of a folder Thunderbird has not indexed yet can be behind
-export function render_ready(state) {
-    const { scan } = state;
-    const chosen = chosen_empty_kinds();
+// what can be emptied, and the estimate with what is chosen of it; the options stay available at 0 messages, as the
+// count of a folder Thunderbird has not indexed yet can be behind
+function render_options(scan, chosen) {
     let estimate = scan.recoverable_bytes;
     for (const kind of EMPTY_KINDS) {
-        const empty = scan.empty[kind];
+        const { message_count, bytes } = scan.empty[kind];
         const checkbox = element('empty_' + kind + '_option');
         checkbox.checked = chosen.includes(kind);
         // a run is started with what is chosen at the click
         checkbox.disabled = starting;
-        element('empty_' + kind + '_count').textContent = format_count(empty.message_count, 'message', 'messages');
+        element('empty_' + kind + '_count').textContent = format_count(message_count, 'message', 'messages');
         if (chosen.includes(kind)) {
-            estimate += empty.bytes;
+            estimate += bytes;
         }
     }
     element('ready_estimate').textContent = format_bytes(estimate);
+}
 
-    const start_button = element('start_button');
-    start_button.textContent = chosen.length
+function render_start_button(scan, chosen, refreshing) {
+    element('start_button').textContent = chosen.length
         ? 'empty ' + empty_kinds_text(chosen) + ', then compact'
         : 'compact all folders';
-    const refreshing = state.phase === 'scanning';
-    element('view_ready').classList.toggle('refreshing', refreshing);
     set_start_disabled(refreshing || starting || (scan.folder_count === 0 && chosen.length === 0));
+}
 
-    // a scan that failed leaves the numbers of the one before it
-    const failed = !refreshing && Boolean(state.error);
-    const error_text = failed ? 'could not read your accounts, the numbers may be out of date: ' + state.error : '';
-    element('ready_error').hidden = !failed;
+// a scan that failed leaves the numbers of the one before it
+function render_error(error) {
+    const text = error ? 'could not read your accounts, the numbers may be out of date: ' + error : '';
+    element('ready_error').hidden = !error;
     // the same text set again would be read out again by screen readers
-    if (element('ready_error').textContent !== error_text) {
-        element('ready_error').textContent = error_text;
+    if (element('ready_error').textContent !== text) {
+        element('ready_error').textContent = text;
     }
+}
 
-    const last_run = element('last_run');
+function render_last_run() {
+    element('last_run').hidden = !last_result;
     if (last_result) {
-        last_run.hidden = false;
-        last_run.textContent =
+        element('last_run').textContent =
             'last run ' + format_date(last_result.finished_at) + ' - ' +
             format_bytes(last_result.recovered_bytes) + ' recovered' +
             (last_result.emptied_messages
                 ? ', ' + format_count(last_result.emptied_messages, 'message', 'messages') + ' emptied'
                 : '') +
             (last_result.stopped ? ' (stopped early)' : '');
-    } else {
-        last_run.hidden = true;
     }
 }
 
+export function render_ready({ phase, scan, error }) {
+    const chosen = EMPTY_KINDS.filter(kind => settings['empty_' + kind]);
+    const refreshing = phase === 'scanning';
+    element('view_ready').classList.toggle('refreshing', refreshing);
+    render_options(scan, chosen);
+    render_start_button(scan, chosen, refreshing);
+    render_error(refreshing ? null : error);
+    render_last_run();
+}
+
 element('start_button').addEventListener('click', guarded(async () => {
-    const chosen = chosen_empty_kinds();
     let state = null;
     starting = true;
     show_state(current_state());
     try {
         state = await messenger.compactor.start({
-            empty_trash: chosen.includes('trash'),
-            empty_junk: chosen.includes('junk'),
+            empty_trash: settings.empty_trash,
+            empty_junk: settings.empty_junk,
         });
     } finally {
         starting = false;

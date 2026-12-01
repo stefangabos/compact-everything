@@ -11,6 +11,9 @@ import { bucket_label, bucket_name, history_buckets, HISTORY_RANGES } from '../p
 import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
 import { change_settings, read_storage, settings, store_settings } from '../stored.js';
 
+// the latest runs that are listed
+const LISTED_RUNS = 10;
+
 // the value of a bar shows above it while the bar is pointed at or has the focus; in the sixth of the chart nearest
 // either end it lines up with that edge, so it stays inside the popup
 function chart_value(bucket, range, index) {
@@ -95,65 +98,64 @@ function fit_month_labels() {
     }
 }
 
+function render_totals(runs) {
+    const recovered = runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
+    element('history_recovered').textContent = format_bytes(recovered);
+    element('history_label').textContent = 'recovered in ' + format_count(runs.length, 'run', 'runs');
+}
+
+// a run as a row of the list; runs of older versions can have less to show
+function run_row(entry) {
+    const details = [];
+    if (entry.emptied_messages) {
+        details.push('emptied ' + format_count(entry.emptied_messages, 'message', 'messages'));
+    }
+    details.push(format_count(entry.folder_count || 0, 'folder', 'folders'));
+    if (entry.failed_count) {
+        details.push(format_count(entry.failed_count, 'problem', 'problems'));
+    }
+    if (entry.stopped) {
+        details.push('stopped early');
+    }
+    return {
+        name: format_date(entry.finished_at),
+        note: entry.trigger === 'automatic' ? ', automatic' : '',
+        detail: details.join(', '),
+        value: format_bytes(entry.recovered_bytes || 0),
+        amount: entry.recovered_bytes || 0,
+    };
+}
+
+// why a period has no runs to show
+function no_runs_text(stored, period) {
+    if (!stored) {
+        return 'the history could not be read';
+    }
+    return stored_runs(stored).length ? 'no runs in the last ' + period : 'no runs recorded yet';
+}
+
 // the history is read from storage every time the view is drawn, so it always shows the runs that ended last; the
 // totals, the chart and the run list all cover the chosen period
 async function render_history() {
     const stored = await read_storage('history');
-    const now = Date.now();
     const range_key = HISTORY_RANGES[settings.history_range] ? settings.history_range : '12m';
     const range = HISTORY_RANGES[range_key];
     element('history_range').value = range_key;
-    const buckets_now = history_buckets([], range, now);
-    const period_start = buckets_now[0].start.getTime();
+    const period = element('history_range').selectedOptions[0].textContent;
     const all_runs = stored ? stored_runs(stored) : [];
-    const history = all_runs
-        .filter(entry => entry.finished_at >= period_start)
-        .sort(latest_first);
-    element('history_chart').setAttribute(
-        'aria-label',
-        'space recovered in the last ' + element('history_range').selectedOptions[0].textContent
-    );
-    // a period without runs keeps its empty chart, with a line in it on why it is empty
-    render_history_chart(history_buckets(history, range, now), range);
-    fit_month_labels();
-    const has_runs = history.length > 0;
-    element('history_totals').hidden = !has_runs;
-    element('history_empty').hidden = has_runs;
-    element('history_runs_block').hidden = !has_runs;
-    if (!has_runs) {
-        const no_runs = all_runs.length
-            ? 'no runs in the last ' + element('history_range').selectedOptions[0].textContent
-            : 'no runs recorded yet';
-        element('history_empty').textContent = stored ? no_runs : 'the history could not be read';
-        return;
-    }
-    const recovered = history.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
-    element('history_recovered').textContent = format_bytes(recovered);
-    element('history_label').textContent = 'recovered in ' + format_count(history.length, 'run', 'runs');
+    const buckets = history_buckets(all_runs, range, Date.now());
+    const runs = all_runs.filter(entry => entry.finished_at >= buckets[0].start.getTime()).sort(latest_first);
 
-    fill_list(
-        element('history_runs'),
-        history.slice(0, 10).map(entry => {
-            const details = [];
-            if (entry.emptied_messages) {
-                details.push('emptied ' + format_count(entry.emptied_messages, 'message', 'messages'));
-            }
-            details.push(format_count(entry.folder_count || 0, 'folder', 'folders'));
-            if (entry.failed_count) {
-                details.push(format_count(entry.failed_count, 'problem', 'problems'));
-            }
-            if (entry.stopped) {
-                details.push('stopped early');
-            }
-            return {
-                name: format_date(entry.finished_at),
-                note: entry.trigger === 'automatic' ? ', automatic' : '',
-                detail: details.join(', '),
-                value: format_bytes(entry.recovered_bytes || 0),
-                amount: entry.recovered_bytes || 0,
-            };
-        })
-    );
+    // a period without runs keeps its empty chart, with a line in it on why it is empty
+    element('history_chart').setAttribute('aria-label', 'space recovered in the last ' + period);
+    render_history_chart(buckets, range);
+    fit_month_labels();
+    element('history_totals').hidden = runs.length === 0;
+    element('history_runs_block').hidden = runs.length === 0;
+    element('history_empty').hidden = runs.length > 0;
+    element('history_empty').textContent = runs.length ? '' : no_runs_text(stored, period);
+    render_totals(runs);
+    fill_list(element('history_runs'), runs.slice(0, LISTED_RUNS).map(run_row));
     update_scroll_box(element('history_runs_scroll'));
 }
 

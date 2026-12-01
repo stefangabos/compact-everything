@@ -10,6 +10,13 @@ import { render_ready } from './views/ready.js';
 import { render_running } from './views/running.js';
 import { render_scanning } from './views/scanning.js';
 
+const RENDERERS = {
+    scanning: render_scanning,
+    ready: render_ready,
+    running: render_running,
+    done: render_done,
+};
+
 let state_view = null;
 
 // the ready view stays during a rescan, with the numbers it has until the new ones are in; any other scan has no
@@ -60,15 +67,7 @@ function render(state) {
     if (is_page_open()) {
         return;
     }
-    if (state_view === 'running') {
-        render_running(state);
-    } else if (state_view === 'done') {
-        render_done(state);
-    } else if (state_view === 'ready') {
-        render_ready(state);
-    } else {
-        render_scanning(state);
-    }
+    RENDERERS[state_view](state);
     show_state_view(state_view);
     if (state_view === 'done') {
         show_failed_list(state.result);

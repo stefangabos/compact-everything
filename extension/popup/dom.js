@@ -2,7 +2,9 @@
 
 import { log_error } from '../shared/log.js';
 
-export const element = id => document.getElementById(id);
+export function element(id) {
+    return document.getElementById(id);
+}
 
 // a new element with a class, which can be empty, and the elements and texts it holds
 export function create(tag, class_name, ...content) {

@@ -8,11 +8,9 @@ import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_bo
 import { scan } from '../state.js';
 import { reload_last_result } from '../stored.js';
 
-export function render_done(state) {
-    const result = state.result;
+function render_total(result) {
     element('done_label').textContent = result.stopped ? 'recovered before stopping' : 'recovered';
     element('done_recovered').textContent = format_bytes(result.recovered_bytes);
-
     element('done_detail').textContent =
         (result.emptied_kinds.length
             ? 'emptied ' + format_count(result.emptied_messages, 'message', 'messages') + ' from ' +
@@ -23,52 +21,52 @@ export function render_done(state) {
         (result.shrunk_count === 0
             ? 'nothing was left to compact'
             : result.shrunk_count.toLocaleString() + ' got smaller');
+}
 
-    element('done_accounts_block').hidden = result.accounts.length === 0;
-    fill_list(
-        element('done_accounts'),
-        result.accounts.map(account => ({
-            name: account.name,
-            value: format_bytes(account.recovered_bytes),
-            amount: account.recovered_bytes,
-        }))
-    );
+// a list of gains, whose rows are shown with the given name or folder
+function render_gains(id, gains, row) {
+    element(id + '_block').hidden = gains.length === 0;
+    fill_list(element(id), gains.map(gain => ({
+        ...row(gain),
+        value: format_bytes(gain.recovered_bytes),
+        amount: gain.recovered_bytes,
+    })));
+}
 
-    element('done_folders_block').hidden = result.top_folders.length === 0;
-    fill_list(
-        element('done_folders'),
-        result.top_folders.map(folder => ({
-            folder,
-            value: format_bytes(folder.recovered_bytes),
-            amount: folder.recovered_bytes,
-        }))
-    );
-
-    // the result lists a limited number of failures; the rest are only counted
-    const { failed_count, empty_failed_count } = result;
-    const failed_rows = result.failed.map(folder => ({
-        folder,
-        detail: folder.reason,
-    }));
-    if (failed_count > result.failed.length) {
-        failed_rows.push({ name: '...and ' + (failed_count - result.failed.length).toLocaleString() + ' more' });
-    }
-    // folders that could not be emptied, and a scan after emptying that failed, are listed with the others and counted
-    // apart in the summary
-    const compact_failed_count = failed_count - empty_failed_count - (result.rescan_failed ? 1 : 0);
-    const failure_parts = [];
-    if (result.rescan_failed) {
-        failure_parts.push('the folders could not be read after emptying');
+// folders that could not be emptied, and a scan after emptying that failed, are listed with the others and counted
+// apart in the summary
+function failure_summary({ failed_count, empty_failed_count, rescan_failed }) {
+    const compact_failed_count = failed_count - empty_failed_count - (rescan_failed ? 1 : 0);
+    const parts = [];
+    if (rescan_failed) {
+        parts.push('the folders could not be read after emptying');
     }
     if (compact_failed_count > 0) {
-        failure_parts.push(format_count(compact_failed_count, 'folder', 'folders') + ' could not be compacted');
+        parts.push(format_count(compact_failed_count, 'folder', 'folders') + ' could not be compacted');
     }
     if (empty_failed_count > 0) {
-        failure_parts.push(format_count(empty_failed_count, 'folder', 'folders') + ' could not be emptied');
+        parts.push(format_count(empty_failed_count, 'folder', 'folders') + ' could not be emptied');
     }
-    element('done_failed_block').hidden = failed_count === 0;
-    element('done_failed_summary').textContent = failure_parts.join(', ');
-    fill_list(element('done_failed'), failed_rows);
+    return parts.join(', ');
+}
+
+// the result lists a limited number of failures; the rest are only counted
+function render_failures(result) {
+    const rows = result.failed.map(folder => ({ folder, detail: folder.reason }));
+    const rest = result.failed_count - rows.length;
+    if (rest > 0) {
+        rows.push({ name: '...and ' + rest.toLocaleString() + ' more' });
+    }
+    element('done_failed_block').hidden = result.failed_count === 0;
+    element('done_failed_summary').textContent = failure_summary(result);
+    fill_list(element('done_failed'), rows);
+}
+
+export function render_done({ result }) {
+    render_total(result);
+    render_gains('done_accounts', result.accounts, account => ({ name: account.name }));
+    render_gains('done_folders', result.top_folders, folder => ({ folder }));
+    render_failures(result);
 }
 
 // the list has no size until its view is shown; the one of another result starts from the top
