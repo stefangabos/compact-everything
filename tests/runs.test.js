@@ -21,3 +21,34 @@ test('the start of a run is answered before its end is reported, also when there
         assert.equal((await wait_until_idle(api)).phase, 'done');
     }
 });
+
+test('folders of two accounts with the same name are two folders', async () => {
+    const inbox = account => create_folder(account + '://inbox', { expungedBytes: 400, size: 1000 });
+    const { api } = load_compactor([
+        create_account('1', 'work', [inbox('a')]),
+        create_account('2', 'work', [inbox('b')]),
+    ]);
+    await api.start({});
+    const { result } = await wait_until_idle(api);
+    assert.equal(result.shrunk_count, 2);
+    assert.deepEqual(Array.from(result.top_folders, folder => folder.saved_bytes), [400, 400]);
+});
+
+test('what emptying and compacting recover from a folder is one gain', async () => {
+    const trash = create_folder('a://trash', {
+        flags: 8,
+        size: 1000,
+        expungedBytes: 300,
+        messages: [1, 2],
+        emptyTrash: () => {
+            trash.size = 600;
+        },
+    });
+    const { api } = load_compactor([create_account('1', 'one', [trash])]);
+    await api.start({ empty_trash: true });
+    const { result } = await wait_until_idle(api);
+    assert.equal(result.shrunk_count, 1);
+    assert.equal(result.top_folders[0].saved_bytes, 700);
+    assert.equal(result.emptied_bytes, 400);
+    assert.equal(result.recovered_bytes, 700);
+});

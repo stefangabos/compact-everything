@@ -647,15 +647,10 @@ function record_failure(account_name, folder_label, reason) {
 }
 
 // gains are listed once per folder, adding up what emptying and compacting each recovered from it
-function add_saving(account_name, folder_label, saved_bytes) {
-    const existing = progress.savings.find(saving =>
-        saving.account_name === account_name && saving.folder_label === folder_label
-    );
-    if (existing) {
-        existing.saved_bytes += saved_bytes;
-    } else {
-        progress.savings.push({ account_name, folder_label, saved_bytes });
-    }
+function add_saving(uri, account_name, folder_label, saved_bytes) {
+    const saving = progress.savings.get(uri) || { account_name, folder_label, saved_bytes: 0 };
+    saving.saved_bytes += saved_bytes;
+    progress.savings.set(uri, saving);
 }
 
 // empties the chosen trash and spam folders one after the other and resolves with the ones that were emptied, also in
@@ -723,7 +718,7 @@ function record_emptying_gains(before, after, emptied_targets) {
         if (account_entry) {
             account_entry.saved_bytes += freed;
         }
-        add_saving(target.account_name, target.label, freed);
+        add_saving(target.uri, target.account_name, target.label, freed);
     }
 }
 
@@ -775,7 +770,7 @@ function record_outcome(account_entry, folder_entry, outcome) {
     if (outcome.status !== Cr.NS_OK) {
         record_failure(account_entry.name, folder_entry.label, status_text(outcome.status, FOLDER_TIMEOUT_MS));
     } else if (outcome.saved_bytes > 0) {
-        add_saving(account_entry.name, folder_entry.label, outcome.saved_bytes);
+        add_saving(folder_entry.uri, account_entry.name, folder_entry.label, outcome.saved_bytes);
     }
     schedule_update();
 }
@@ -823,10 +818,7 @@ function finish_run() {
         .filter(account_entry => account_entry.saved_bytes > 0)
         .sort(by_saved_bytes);
 
-    const top_folders = progress.savings
-        .slice()
-        .sort(by_saved_bytes)
-        .slice(0, 10);
+    const top_folders = [...progress.savings.values()].sort(by_saved_bytes).slice(0, 10);
 
     run_result = {
         recovered_bytes: progress.recovered_bytes,
@@ -834,7 +826,7 @@ function finish_run() {
         emptied_kinds: emptying ? emptying.kinds.slice() : [],
         emptied_messages: emptying ? emptying.emptied_messages : 0,
         folder_count: progress.done,
-        shrunk_count: progress.savings.length,
+        shrunk_count: progress.savings.size,
         accounts,
         top_folders,
         failed: progress.failed.slice(),
@@ -993,7 +985,7 @@ function new_progress(trigger) {
         failed_count: 0,
         empty_failed_count: 0,
         rescan_failed: false,
-        savings: [],
+        savings: new Map(),
         trigger,
         started_at: Date.now(),
     };
