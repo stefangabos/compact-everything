@@ -1,16 +1,17 @@
 // the toolbar button: its badge and title while a run is going, and its label
 
-import { BUTTON_LABEL } from '../shared/add_on.js';
 import { log_error } from '../shared/log.js';
 import { empty_kinds_text, percent_done } from '../shared/runs.js';
 import { with_defaults } from '../shared/settings.js';
+
+const BUTTON_LABEL = 'compact everything';
 
 let last_badge_text = null;
 let last_title = null;
 
 // the badge shows the percentage while a run is going, first of the emptying and then of the compacting, so progress
 // stays visible with the popup closed; the button is only touched when the text changes
-export function update_badge(state) {
+export function show_progress(state) {
     const emptying = state.busy && state.emptying && state.emptying.active ? state.emptying : null;
     const running = !emptying && (state.phase === 'running' || state.phase === 'stopping') && state.progress;
     let badge_text = '';

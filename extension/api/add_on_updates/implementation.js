@@ -87,19 +87,19 @@ function install_update(install, attempt) {
 // checks this add-on for an update the way Thunderbird's add-ons manager does when asked to, and installs an update
 // that is found; resolves with { status: 'latest' }, { status: 'updating', version } or { status: 'error', reason }.
 // an attempt given up before the update is found does not install it
-async function find_and_install_update(addon_id, attempt) {
-    const addon = await AddonManager.getAddonByID(addon_id);
-    if (!addon) {
+async function find_and_install_update(add_on_id, attempt) {
+    const add_on = await AddonManager.getAddonByID(add_on_id);
+    if (!add_on) {
         return { status: 'error', reason: 'the add-on is not installed' };
     }
     const check = await new Promise(resolve => {
         let found_install = null;
-        addon.findUpdates(
+        add_on.findUpdates(
             {
-                onUpdateAvailable(updated_addon, install) {
+                onUpdateAvailable(updated_add_on, install) {
                     found_install = install;
                 },
-                onUpdateFinished(updated_addon, status) {
+                onUpdateFinished(updated_add_on, status) {
                     resolve({ status, found_install });
                 },
             },
@@ -113,7 +113,7 @@ async function find_and_install_update(addon_id, attempt) {
         // Thunderbird reports no update when the newest version is already being downloaded or waits to be installed,
         // as when a run holds it back
         const waiting_install = (await AddonManager.getAllInstalls()).find(install =>
-            install.existingAddon && install.existingAddon.id === addon_id && WAITING_INSTALL_STATES.has(install.state)
+            install.existingAddon && install.existingAddon.id === add_on_id && WAITING_INSTALL_STATES.has(install.state)
         );
         return waiting_install ? { status: 'updating', version: waiting_install.version } : { status: 'latest' };
     }
@@ -139,7 +139,7 @@ function give_up_update_attempt(attempt) {
 }
 
 // a check while another one is going joins that one
-function check_for_update(addon_id) {
+function check_for_update(add_on_id) {
     if (!update_check) {
         const attempt = { given_up: false, install: null };
         let timer = null;
@@ -149,7 +149,7 @@ function check_for_update(addon_id) {
                 resolve({ status: 'error', reason: 'the update check did not finish' });
             }, UPDATE_CHECK_TIMEOUT_MS);
         });
-        const check = find_and_install_update(addon_id, attempt)
+        const check = find_and_install_update(add_on_id, attempt)
             .catch(error => ({ status: 'error', reason: thrown_text(error) }));
         update_check = Promise.race([check, time_limit]).finally(() => {
             clearTimeout(timer);

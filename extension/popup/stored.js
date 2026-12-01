@@ -1,12 +1,25 @@
-// what the popup reads from storage, and the settings it stores
+// what the popup has read from storage, and the settings it stores
 
 import { log_error } from '../shared/log.js';
 import { with_defaults } from '../shared/settings.js';
 
-export let last_result = null;
-export let settings = with_defaults();
+let last_result = null;
+let settings = with_defaults();
+
 // settings are stored only over ones that could be read
-export let settings_known = false;
+let settings_read = false;
+
+export function current_settings() {
+    return settings;
+}
+
+export function are_settings_read() {
+    return settings_read;
+}
+
+export function current_last_result() {
+    return last_result;
+}
 
 // what is stored under the keys, or null when it cannot be read
 export async function read_storage(keys) {
@@ -22,7 +35,7 @@ export async function read_storage(keys) {
 export async function load_stored() {
     const found = await read_storage(['last_result', 'update_notice', 'settings', 'open_notes_after_update']);
     const stored = found || {};
-    settings_known = Boolean(found);
+    settings_read = Boolean(found);
     last_result = stored.last_result || null;
     settings = with_defaults(stored.settings);
     return stored;
@@ -42,7 +55,7 @@ export function change_settings(changes) {
 
 // stores the settings, together with anything else that has to change with them
 export async function store_settings(others = {}) {
-    if (!settings_known) {
+    if (!settings_read) {
         throw new Error('the stored settings could not be read, so they are left as they are');
     }
     await messenger.storage.local.set({ settings, ...others });

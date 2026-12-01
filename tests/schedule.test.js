@@ -1,7 +1,7 @@
 import './messenger.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { latest_due_slot, next_run, WEEK_DAYS } from '../extension/shared/schedule.js';
+import { latest_due_slot, next_run } from '../extension/shared/schedule.js';
 
 // December 2026 starts on a Tuesday
 const at = (day, hour, minute = 0, month = 12) => new Date(2026, month - 1, day, hour, minute).getTime();
@@ -53,8 +53,7 @@ test('a weekly run is due on its days only', () => {
     assert.equal(latest_due_slot(weekly, since(at(1, 12)), at(9, 12)), at(7, 3));
 });
 
-test('Sunday is the last day of the week', () => {
-    assert.deepEqual(WEEK_DAYS, [1, 2, 3, 4, 5, 6, 0]);
+test('a run on Sundays is due at the end of the week', () => {
     assert.equal(next_run({ ...weekly, weekdays: [0] }, since(at(1, 12)), at(1, 12)), at(6, 3));
 });
 

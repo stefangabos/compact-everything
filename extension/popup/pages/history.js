@@ -9,7 +9,7 @@ import { fill_list } from '../lists.js';
 import { open_only_page, request_page, top_page } from '../pages.js';
 import { bucket_label, bucket_name, history_buckets, HISTORY_RANGES } from '../periods.js';
 import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
-import { change_settings, read_storage, settings, store_settings } from '../stored.js';
+import { change_settings, current_settings, read_storage, store_settings } from '../stored.js';
 
 // the latest runs that are listed
 const LISTED_RUNS = 10;
@@ -138,7 +138,8 @@ function no_runs_text(stored, period) {
 // totals, the chart and the run list all cover the chosen period
 async function render_history() {
     const stored = await read_storage('history');
-    const range_key = HISTORY_RANGES[settings.history_range] ? settings.history_range : '12m';
+    const { history_range } = current_settings();
+    const range_key = HISTORY_RANGES[history_range] ? history_range : '12m';
     const range = HISTORY_RANGES[range_key];
     element('history_range').value = range_key;
     const period = element('history_range').selectedOptions[0].textContent;

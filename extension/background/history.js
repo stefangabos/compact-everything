@@ -1,13 +1,21 @@
 // the results of the runs that have ended, kept in storage
 
 import { log_error } from '../shared/log.js';
-import { history_start } from '../shared/runs.js';
+
+// the history keeps the runs of the last 12 calendar months, the current one included
+const HISTORY_MONTHS = 12;
 
 // a result that cannot be stored, as when the disk is full, is tried again this often, up to this many times
 const RETRY_MS = 60 * 1000;
 const RETRY_COUNT = 60;
 
 let last_remembered_at = null;
+
+// the start of the oldest month the history keeps
+function history_start() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() - (HISTORY_MONTHS - 1), 1).getTime();
+}
 
 // the result of a run is kept as the last one, so it survives a restart of Thunderbird, and added to the history, which
 // drops runs older than the months it keeps; a history that does not exist yet starts with the last result before it
@@ -29,7 +37,7 @@ async function store_result(result) {
         failed_count: result.failed_count,
         stopped: result.stopped,
     });
-    const oldest = history_start(Date.now());
+    const oldest = history_start();
     const values = { history: history.filter(entry => entry.finished_at >= oldest) };
     // a result that was tried again can come after the one of a later run
     if (!stored.last_result || stored.last_result.finished_at < result.finished_at) {

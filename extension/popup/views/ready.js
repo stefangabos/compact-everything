@@ -4,8 +4,8 @@ import { EMPTY_KINDS, empty_kinds_text } from '../../shared/runs.js';
 import { format_date } from '../dates.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
-import { current_state, show_state } from '../state.js';
-import { change_settings, last_result, settings, store_settings } from '../stored.js';
+import { show_state, show_state_again } from '../state.js';
+import { change_settings, current_last_result, current_settings, store_settings } from '../stored.js';
 
 // set from the click on the start button until the run has started or has failed to
 let starting = false;
@@ -63,6 +63,7 @@ function render_error(error) {
 }
 
 function render_last_run() {
+    const last_result = current_last_result();
     element('last_run').hidden = !last_result;
     if (last_result) {
         element('last_run').textContent =
@@ -76,6 +77,7 @@ function render_last_run() {
 }
 
 export function render_ready({ phase, scan, error }) {
+    const settings = current_settings();
     const chosen = EMPTY_KINDS.filter(kind => settings['empty_' + kind]);
     const refreshing = phase === 'scanning';
     element('view_ready').classList.toggle('refreshing', refreshing);
@@ -86,17 +88,14 @@ export function render_ready({ phase, scan, error }) {
 }
 
 element('start_button').addEventListener('click', guarded(async () => {
-    let state = null;
+    const { empty_trash, empty_junk } = current_settings();
     starting = true;
-    show_state(current_state());
+    show_state_again();
     try {
-        state = await messenger.compactor.start({
-            empty_trash: settings.empty_trash,
-            empty_junk: settings.empty_junk,
-        });
+        show_state(await messenger.compactor.start({ empty_trash, empty_junk }));
     } finally {
         starting = false;
-        show_state(state || current_state());
+        show_state_again();
     }
 }));
 
@@ -104,7 +103,7 @@ element('start_button').addEventListener('click', guarded(async () => {
 for (const kind of EMPTY_KINDS) {
     element('empty_' + kind + '_option').addEventListener('change', guarded(async event => {
         change_settings({ ['empty_' + kind]: event.target.checked });
-        show_state(current_state());
+        show_state_again();
         await store_settings();
     }));
 }

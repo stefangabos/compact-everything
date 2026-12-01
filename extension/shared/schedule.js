@@ -1,8 +1,5 @@
 // the slots of a schedule, the moments its automatic runs are due
 
-// days of the week in the order they are shown, as JavaScript numbers them (0 is Sunday)
-export const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0];
-
 // whether a schedule has a slot on a day: every day, the ticked days of the week, or one day of the month, where
 // "last" is the month's last day
 function runs_on(schedule, date) {

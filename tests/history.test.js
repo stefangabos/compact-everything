@@ -55,11 +55,17 @@ test('a run that is going, or has no result, is not kept', async () => {
     assert.deepEqual(stored, {});
 });
 
-test('runs older than twelve months are dropped', async () => {
-    const now = Date.now();
-    stored = { history: [{ finished_at: now - 400 * day }, { finished_at: now - 20 * day }] };
-    await remember_result(done(now + 1));
-    assert.deepEqual(finishes(), [now - 20 * day, now + 1]);
+test('the history keeps twelve calendar months, the current one included', async t => {
+    for (const [now, oldest] of [
+        [new Date(2026, 11, 31, 23), new Date(2026, 0, 1)],
+        [new Date(2026, 0, 1), new Date(2025, 1, 1)],
+    ]) {
+        t.mock.timers.enable({ apis: ['Date'], now });
+        stored = { history: [{ finished_at: oldest.getTime() - 1 }, { finished_at: oldest.getTime() }] };
+        await remember_result(done(now.getTime()));
+        assert.deepEqual(finishes(), [oldest.getTime(), now.getTime()]);
+        t.mock.timers.reset();
+    }
 });
 
 test('a history that does not exist yet starts with the last result', async () => {

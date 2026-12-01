@@ -1,6 +1,4 @@
-// the add-on itself: its name, its home and its versions
-
-export const BUTTON_LABEL = 'compact everything';
+// the add-on itself: its home and its versions
 
 export const HOMEPAGE_URL = messenger.runtime.getManifest().homepage_url;
 

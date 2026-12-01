@@ -1,7 +1,7 @@
 // the pages that open on top of the view the state calls for: settings, history and release notes
 
 import { element } from './dom.js';
-import { current_state, show_state } from './state.js';
+import { current_state, show_state_again } from './state.js';
 import { show_view } from './views.js';
 
 // the open pages; "back" closes the topmost one
@@ -61,7 +61,7 @@ function close_page() {
     if (is_page_open()) {
         show_view(top_page());
     } else {
-        show_state(current_state());
+        show_state_again();
     }
     // the button that opened the page gets the focus back; release notes opened from the update pill have none, as the
     // pill is gone by then
@@ -75,7 +75,7 @@ export function close_pages() {
     if (current_state()) {
         open_pages.length = 0;
         mark_header_buttons();
-        show_state(current_state());
+        show_state_again();
     }
 }
 

@@ -18,6 +18,11 @@ export function show_state(latest) {
     }
 }
 
+// shows what has changed next to the state
+export function show_state_again() {
+    show_state(state);
+}
+
 export async function scan() {
     show_state(await messenger.compactor.scan());
 }

@@ -2,7 +2,7 @@ import './messenger.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compare_versions, HOMEPAGE_URL } from '../extension/shared/add_on.js';
-import { EMPTY_KINDS, empty_kinds_text, history_start, percent_done } from '../extension/shared/runs.js';
+import { EMPTY_KINDS, empty_kinds_text, percent_done } from '../extension/shared/runs.js';
 import { with_defaults } from '../extension/shared/settings.js';
 
 test('versions compare part by part, as numbers', () => {
@@ -28,11 +28,6 @@ test('a share of the work is rounded down, so only all of it is 100', () => {
     assert.equal(percent_done({ done: 0, total: 0 }), 0);
     assert.equal(percent_done({ done: 199, total: 200 }), 99);
     assert.equal(percent_done({ done: 200, total: 200 }), 100);
-});
-
-test('the history keeps twelve calendar months, the current one included', () => {
-    assert.equal(history_start(new Date(2026, 11, 31, 23).getTime()), new Date(2026, 0, 1).getTime());
-    assert.equal(history_start(new Date(2026, 0, 1).getTime()), new Date(2025, 1, 1).getTime());
 });
 
 test('settings that are missing get their defaults', () => {
