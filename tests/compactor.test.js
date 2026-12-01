@@ -1,0 +1,198 @@
+import './messenger.js';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { EMPTY_KINDS } from '../extension/shared/runs.js';
+import { create_account, create_folder, load_compactor, wait_until_idle } from './compactor.js';
+
+const schema_url = new URL('../extension/api/compactor/schema.json', import.meta.url);
+const [{ types }] = JSON.parse(readFileSync(schema_url, 'utf8'));
+const { value_of } = load_compactor([]);
+// what comes from the scope of the API compares with what is made here only as data
+const data = value => JSON.parse(JSON.stringify(value));
+
+async function run(accounts, options = {}) {
+    const loaded = load_compactor(accounts);
+    await loaded.api.start(options);
+    return { ...loaded, state: await wait_until_idle(loaded.api) };
+}
+
+const failing = status => ({ expungedBytes: 10, compact: listener => listener.OnStopRunningUrl(null, status) });
+
+test('what can be emptied is the same in the API and in the rest of the add-on', () => {
+    assert.deepEqual(data(value_of('EMPTY_KINDS')), EMPTY_KINDS);
+});
+
+test('the state has the fields the schema describes', async () => {
+    const trash = create_folder('a://trash', { flags: 8, messages: [1], emptyTrash() {} });
+    const { state, states } = await run([create_account('1', 'one', [trash])], { empty_trash: true });
+    const parts = [['Scan', 'scan'], ['Emptying', 'emptying'], ['Progress', 'progress'], ['Result', 'result']];
+    const described = id => Object.keys(types.find(type => type.id === id).properties).sort();
+    for (const reported of [state, ...states]) {
+        assert.deepEqual(Object.keys(reported).sort(), described('State'));
+        for (const [id, part] of parts) {
+            if (reported[part]) {
+                assert.deepEqual(Object.keys(reported[part]).sort(), described(id), id);
+            }
+        }
+    }
+});
+
+test('what compacting recovers is capped at the size of the store', () => {
+    const recoverable_bytes = value_of('recoverable_bytes');
+    assert.equal(recoverable_bytes(create_folder('a://1', { expungedBytes: 300 }), 1000), 300);
+    assert.equal(recoverable_bytes(create_folder('a://1', { expungedBytes: 3000 }), 1000), 1000);
+    assert.equal(recoverable_bytes(create_folder('a://1', { expungedBytes: -5 }), 1000), 0);
+});
+
+test('an IMAP folder recovers space only when its messages are on disk', () => {
+    const recoverable_bytes = value_of('recoverable_bytes');
+    const imap = { server: { type: 'imap' }, expungedBytes: 300 };
+    assert.equal(recoverable_bytes(create_folder('a://1', { ...imap, flags: 1 }), 1000), 0);
+    assert.equal(recoverable_bytes(create_folder('a://1', { ...imap, flags: 1 | 2 }), 1000), 300);
+});
+
+test('emptying adds what is left of a store, and all of the folders below it', () => {
+    const sizes = new Map([
+        ['trash', { store: 1000, total: 1200, recoverable: 300 }],
+        ['below', { store: 500, total: 600, recoverable: 100 }],
+    ]);
+    const estimate = tree_uris => value_of('emptying_estimate')({ tree_uris }, sizes);
+    assert.equal(estimate(['trash']), 700);
+    assert.equal(estimate(['trash', 'below']), 1200);
+    assert.equal(estimate(['unknown']), 0);
+});
+
+test('every status has a text', () => {
+    const status_text = value_of('status_text');
+    assert.equal(status_text('timeout', 600000), 'did not finish within 10 minutes');
+    assert.equal(status_text('missing'), 'folder no longer exists');
+    assert.equal(status_text('offline'), 'Thunderbird is offline');
+    assert.equal(status_text('kept'), 'the server did not delete all messages');
+    assert.equal(status_text(0x80470002), 'error 0x80470002');
+    assert.equal(status_text('some other reason'), 'some other reason');
+});
+
+test('waiting ends with what comes first, once, and cleans up', async () => {
+    const wait_for = value_of('wait_for');
+    let cleaned = 0;
+    const count = () => cleaned++;
+    const ended = start => wait_for(20, (finish, on_finish) => {
+        on_finish(count);
+        start(finish);
+    });
+    assert.equal(await ended(finish => finish(7)), 7);
+    assert.equal(await ended(finish => setTimeout(finish, 1, 8)), 8);
+    assert.equal(await ended(() => {}), 'timeout');
+    assert.equal(await ended(() => {
+        throw Object.assign(new Error('thrown'), { result: 9 });
+    }), 9);
+    assert.equal(await ended(() => {
+        throw new Error('thrown');
+    }), 1);
+    assert.equal(await ended(finish => [1, 2, 3].forEach(finish)), 1);
+    assert.equal(cleaned, 6);
+});
+
+test('a trash two accounts share is listed once', async () => {
+    const trash = create_folder('a://trash', { flags: 8, messages: [1, 2] });
+    const { api } = load_compactor([create_account('1', 'one', [trash]), create_account('2', 'two', [trash])]);
+    const { scan } = await api.scan();
+    assert.deepEqual(data(scan.empty.trash), { folder_count: 1, message_count: 2, bytes: 1000 });
+});
+
+test('a folder that grows has recovered nothing', async () => {
+    const folder = create_folder('a://1', {
+        expungedBytes: 10,
+        compact(listener) {
+            folder.size = 5000;
+            listener.OnStopRunningUrl(null, 0);
+        },
+    });
+    const { state } = await run([create_account('1', 'one', [folder])]);
+    assert.equal(state.result.recovered_bytes, 0);
+    assert.equal(state.result.shrunk_count, 0);
+});
+
+test('a run is stopped only when that left folders out', async () => {
+    const accounts = () => [create_account('1', 'one', [1, 2, 3].map(number => create_folder('a://' + number)))];
+    assert.equal((await run(accounts())).state.result.stopped, false);
+    const { api } = load_compactor(accounts());
+    await api.start({});
+    await api.stop();
+    assert.equal((await wait_until_idle(api)).result.stopped, true);
+});
+
+test('a stop while the last folder is worked on leaves nothing out', async () => {
+    const started = Promise.withResolvers();
+    const folder = create_folder('a://1', {
+        expungedBytes: 10,
+        compact(listener) {
+            started.resolve(listener);
+        },
+    });
+    const { api } = load_compactor([create_account('1', 'one', [folder])]);
+    await api.start({});
+    const listener = await started.promise;
+    assert.equal((await api.stop()).phase, 'stopping');
+    listener.OnStopRunningUrl(null, 0);
+    assert.equal((await wait_until_idle(api)).result.stopped, false);
+});
+
+test('after three failures in a row the rest of the account is skipped, and only that', async () => {
+    const folders = [1, 2, 3, 4, 5].map(number => create_folder('a://' + number, failing(9)));
+    const other = create_folder('b://1', { expungedBytes: 10 });
+    const { state } = await run([create_account('1', 'one', folders), create_account('2', 'two', [other])]);
+    const reasons = Array.from(state.result.failed, failure => failure.reason);
+    const skipped = 'skipped after 3 failures in a row in this account';
+    assert.deepEqual(reasons, ['error 0x9', 'error 0x9', 'error 0x9', skipped, skipped]);
+    assert.equal(state.result.folder_count, 6);
+    assert.equal(state.result.shrunk_count, 1);
+});
+
+test('a success in between starts the count of failures over', async () => {
+    const fine = { expungedBytes: 10 };
+    const folders = [failing(9), failing(9), fine, failing(9), failing(9), fine].map((changes, number) =>
+        create_folder('a://' + number, changes)
+    );
+    const { state } = await run([create_account('1', 'one', folders)]);
+    assert.equal(state.result.failed_count, 4);
+    assert.equal(state.result.shrunk_count, 2);
+});
+
+test('a scan that fails keeps the one before it, and nothing is started', async () => {
+    const accounts = [create_account('1', 'one', [create_folder('a://1')])];
+    const { api } = load_compactor(accounts);
+    await api.scan();
+    accounts.map = () => {
+        throw new Error('no accounts');
+    };
+    const state = await api.scan();
+    assert.equal(state.error, 'no accounts');
+    assert.equal(state.scan.folder_count, 1);
+    assert.equal((await api.start({})).phase, 'ready');
+});
+
+test('nothing is started twice', async () => {
+    const { api } = load_compactor([create_account('1', 'one', [create_folder('a://1')])]);
+    const [first, second] = await Promise.all([api.start({}), api.start({ trigger: 'automatic' })]);
+    assert.equal(first.progress.trigger, 'manual');
+    assert.equal(second.busy, true);
+    assert.equal((await wait_until_idle(api)).result.trigger, 'manual');
+});
+
+test('listeners to folders do not stay behind', async () => {
+    const junk = create_folder('a://junk', {
+        flags: 16,
+        server: { type: 'ews' },
+        messages: [1, 2],
+        QueryInterface() {
+            throw new Error('not a local folder');
+        },
+        getNewMessages: (nothing, listener) => listener.OnStopRunningUrl(null, 0),
+        deleteMessages: (messages, nothing, storage, move, listener) => listener.onStopCopy(0),
+    });
+    const { state, listeners } = await run([create_account('1', 'one', [junk], 'ews')], { empty_junk: true });
+    assert.equal(state.result.emptied_messages, 2);
+    assert.equal(listeners.size, 0);
+});
