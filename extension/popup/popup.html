@@ -10,7 +10,7 @@
     <header>
         <div class="title_row">
             <h1>compact everything</h1>
-            <button id="updated_link" class="update_link" type="button" hidden></button>
+            <button id="update_pill" class="update_pill" type="button" hidden></button>
             <button id="history_button" class="icon_button" type="button" title="history" aria-label="history" aria-pressed="false">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V4"/><path d="M17 16v-8"/></svg>
             </button>
@@ -75,8 +75,8 @@
             <h2 class="group_heading">about</h2>
             <ul class="info_rows">
                 <li id="version_value"></li>
-                <li><button id="check_updates_link" class="text_link" type="button" aria-live="polite">check for updates</button></li>
-                <li><button id="release_notes_link" class="text_link" type="button">release notes</button></li>
+                <li><button id="check_updates_button" class="text_link" type="button" aria-live="polite">check for updates</button></li>
+                <li><button id="release_notes_button" class="text_link" type="button">release notes</button></li>
                 <li><a href="#" id="github_link" class="text_link">GitHub page</a></li>
                 <li class="whole_row muted">&copy; 2026 Stefan Gabos</li>
             </ul>
@@ -117,9 +117,9 @@
         <button id="history_back_button" type="button">back</button>
     </section>
 
-    <section id="view_changelog" hidden>
-        <div id="changelog_content" class="changelog"></div>
-        <button id="back_button" type="button">back</button>
+    <section id="view_release_notes" hidden>
+        <div id="release_notes_content" class="release_notes"></div>
+        <button id="release_notes_back_button" type="button">back</button>
     </section>
 
     <section id="view_scanning" tabindex="-1" aria-labelledby="scanning_label" hidden>

@@ -10,7 +10,7 @@ import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_bo
 import { change_settings, read_storage, settings, store_settings } from '../stored.js';
 
 // the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer
-const history_ranges = {
+const HISTORY_RANGES = {
     '7d': { unit: 'day', count: 7, gap: 6, radius: 3 },
     '14d': { unit: 'day', count: 14, gap: 4, radius: 3 },
     '30d': { unit: 'day', count: 30, gap: 2, radius: 2 },
@@ -154,8 +154,8 @@ function fit_month_labels() {
 async function render_history() {
     const stored = await read_storage('history');
     const now = Date.now();
-    const range_key = history_ranges[settings.history_range] ? settings.history_range : '12m';
-    const range = history_ranges[range_key];
+    const range_key = HISTORY_RANGES[settings.history_range] ? settings.history_range : '12m';
+    const range = HISTORY_RANGES[range_key];
     element('history_range').value = range_key;
     const buckets_now = history_buckets([], range, now);
     const period_start = buckets_now[0].start.getTime();

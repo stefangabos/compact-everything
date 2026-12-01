@@ -1,12 +1,12 @@
 // boxes that scroll long lists, with a thumb in place of the scrollbar of the system
 
-const scroll_thumb_min_height = 28;
+const THUMB_MIN_HEIGHT = 28;
 
 // how far the list in a scroll box and its thumb can move
 function scroll_room(scroll_box) {
     const list_room = scroll_box.scrollHeight - scroll_box.clientHeight;
     const thumb_height = Math.max(
-        scroll_thumb_min_height,
+        THUMB_MIN_HEIGHT,
         (scroll_box.clientHeight * scroll_box.clientHeight) / Math.max(1, scroll_box.scrollHeight)
     );
     return { list_room, thumb_height, thumb_room: scroll_box.clientHeight - thumb_height };

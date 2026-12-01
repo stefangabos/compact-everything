@@ -7,7 +7,7 @@ import { folder_name_parts } from '../lists.js';
 import { show_state } from '../state.js';
 
 // a folder that is worked on for longer than this shows for how long
-const slow_folder_ms = 20 * 1000;
+const SLOW_FOLDER_MS = 20 * 1000;
 
 // the list keeps the room of the most rows the run can have, so the stop button under it stays in place
 function render_current(entries, state) {
@@ -29,7 +29,7 @@ function render_elapsed() {
     let waiting = false;
     for (const item of element('running_current').children) {
         const elapsed = Date.now() - Number(item.dataset.started_at);
-        const slow = Boolean(item.dataset.started_at) && elapsed >= slow_folder_ms;
+        const slow = Boolean(item.dataset.started_at) && elapsed >= SLOW_FOLDER_MS;
         item.querySelector('.elapsed').textContent = slow ? format_duration(elapsed) : '';
         waiting = waiting || (slow && item.classList.contains('on_server'));
     }

@@ -5,19 +5,19 @@ import { current_state } from '../state.js';
 
 let update_check_busy = false;
 
-// the link shows the status of a check in its own place; status text is greyed out, does not react to clicks, is left
+// the button shows the status of a check in its own place; status text is greyed out, does not react to clicks, is left
 // out of the tab order and is marked disabled for screen readers, which read each change out through aria-live
-function set_update_link(text, is_status) {
-    const link = element('check_updates_link');
-    link.textContent = text;
-    link.title = is_status ? text : '';
-    link.classList.toggle('status', is_status);
+function show_check_status(text, is_status) {
+    const button = element('check_updates_button');
+    button.textContent = text;
+    button.title = is_status ? text : '';
+    button.classList.toggle('status', is_status);
     if (is_status) {
-        link.setAttribute('aria-disabled', 'true');
-        link.setAttribute('tabindex', '-1');
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('tabindex', '-1');
     } else {
-        link.removeAttribute('aria-disabled');
-        link.removeAttribute('tabindex');
+        button.removeAttribute('aria-disabled');
+        button.removeAttribute('tabindex');
     }
 }
 
@@ -26,14 +26,14 @@ function wait(milliseconds) {
 }
 
 // the check goes through the background page, which reloads the add-on once a found update is installed; the popup
-// closes with it and opens again on the release notes. every result shows for a moment before the link is back, also
-// an update that waits for the current run to end
-element('check_updates_link').addEventListener('click', guarded(async () => {
+// closes with it and opens again on the release notes. every result shows for a moment before the button is back,
+// also an update that waits for the current run to end
+element('check_updates_button').addEventListener('click', guarded(async () => {
     if (update_check_busy) {
         return;
     }
     update_check_busy = true;
-    set_update_link('checking for updates...', true);
+    show_check_status('checking for updates...', true);
     let result;
     try {
         result = await messenger.runtime.sendMessage({ type: 'check_for_updates' });
@@ -43,11 +43,11 @@ element('check_updates_link').addEventListener('click', guarded(async () => {
     if (result.status === 'updating') {
         const state = current_state();
         const busy = state && state.busy;
-        set_update_link('updating to ' + result.version + (busy ? ' after the current run' : '...'), true);
+        show_check_status('updating to ' + result.version + (busy ? ' after the current run' : '...'), true);
     } else {
-        set_update_link(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
+        show_check_status(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
     }
     await wait(result.status === 'latest' ? 2000 : 4000);
-    set_update_link('check for updates', false);
+    show_check_status('check for updates', false);
     update_check_busy = false;
 }));

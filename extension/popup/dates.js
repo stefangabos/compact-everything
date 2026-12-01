@@ -29,8 +29,8 @@ export function needs_time_dropdowns() {
 }
 
 // the marks around a text that keep its direction apart from the one of the text it is put in
-const isolate_start = '\u2068';
-const isolate_end = '\u2069';
+const ISOLATE_START = '\u2068';
+const ISOLATE_END = '\u2069';
 
 // the year shows only outside the current one
 export function format_date(timestamp, parts = {}) {
@@ -44,7 +44,7 @@ export function format_date(timestamp, parts = {}) {
         minute: '2-digit',
         hourCycle: date_format.hour_cycle,
     });
-    return isolate_start + text + isolate_end;
+    return ISOLATE_START + text + ISOLATE_END;
 }
 
 // a part of a date, such as its month or its day of the week

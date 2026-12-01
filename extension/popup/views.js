@@ -7,7 +7,7 @@ const views = {
     ready: element('view_ready'),
     running: element('view_running'),
     done: element('view_done'),
-    changelog: element('view_changelog'),
+    release_notes: element('view_release_notes'),
     settings: element('view_settings'),
     history: element('view_history'),
 };

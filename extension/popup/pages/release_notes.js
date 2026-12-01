@@ -5,7 +5,7 @@ import { log_error } from '../../shared/log.js';
 import { create, element, guarded } from '../dom.js';
 import { open_only_page, open_page, request_page } from '../pages.js';
 
-const releases_url = HOMEPAGE_URL + '/releases';
+const RELEASES_URL = HOMEPAGE_URL + '/releases';
 
 let update_notice = null;
 
@@ -47,10 +47,10 @@ function plain_text(markdown) {
 
 function releases_link(text) {
     const link = create('a', 'text_link', text);
-    link.href = releases_url;
+    link.href = RELEASES_URL;
     link.addEventListener('click', event => {
         event.preventDefault();
-        messenger.windows.openDefaultBrowser(releases_url).catch(log_error);
+        messenger.windows.openDefaultBrowser(RELEASES_URL).catch(log_error);
     });
     return link;
 }
@@ -77,18 +77,18 @@ function versions_to_show(all_versions, range) {
     );
 }
 
-function render_update_link() {
-    const link = element('updated_link');
-    link.hidden = !update_notice;
+function render_update_pill() {
+    const pill = element('update_pill');
+    pill.hidden = !update_notice;
     if (update_notice) {
-        link.textContent = 'updated to ' + update_notice.to;
-        link.title = link.textContent;
+        pill.textContent = 'updated to ' + update_notice.to;
+        pill.title = pill.textContent;
     }
 }
 
 export function offer_update_notes(notice) {
     update_notice = notice;
-    render_update_link();
+    render_update_pill();
 }
 
 // the notes to show, or where to find them when there are none
@@ -113,14 +113,14 @@ async function show_release_notes(range) {
     if (!is_latest()) {
         return false;
     }
-    element('changelog_content').replaceChildren(...content, releases_link('all release notes'));
+    element('release_notes_content').replaceChildren(...content, releases_link('all release notes'));
     // the notes after an update take the place of the page that is open, as they are not part of it
     if (range) {
-        open_only_page('changelog');
+        open_only_page('release_notes');
     } else {
-        open_page('changelog');
+        open_page('release_notes');
     }
-    element('back_button').focus({ preventScroll: true });
+    element('release_notes_back_button').focus({ preventScroll: true });
     return true;
 }
 
@@ -138,6 +138,6 @@ export async function show_update_notes() {
     }
 }
 
-element('updated_link').addEventListener('click', guarded(show_update_notes));
+element('update_pill').addEventListener('click', guarded(show_update_notes));
 
-element('release_notes_link').addEventListener('click', guarded(() => show_release_notes(null)));
+element('release_notes_button').addEventListener('click', guarded(() => show_release_notes(null)));

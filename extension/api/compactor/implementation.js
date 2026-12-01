@@ -164,7 +164,7 @@ function with_store_rewrite_slot(task) {
     return run;
 }
 
-function folder_label(folder) {
+function label_of(folder) {
     return read_or(folder.URI, () => folder.prettyPath || folder.prettyName || folder.name);
 }
 
@@ -218,7 +218,7 @@ function yield_to_event_loop() {
     return new Promise(resolve => setTimeout(resolve, 0));
 }
 
-function status_to_text(status, timeout_ms) {
+function status_text(status, timeout_ms) {
     if (status === 'timeout') {
         return 'did not finish within ' + Math.round(timeout_ms / 60000) + ' minutes';
     }
@@ -263,7 +263,7 @@ async function compactable_folders(server) {
             await yield_to_event_loop();
         }
         if (is_compactable(folder)) {
-            const entry = { uri: folder.URI, label: folder_label(folder), size_bytes: 0, recoverable_bytes: 0 };
+            const entry = { uri: folder.URI, label: label_of(folder), size_bytes: 0, recoverable_bytes: 0 };
             found.push({ folder, entry });
         }
     }
@@ -274,7 +274,7 @@ async function compactable_folders(server) {
 function empty_target_entry(server, folder) {
     return {
         uri: folder.URI,
-        label: folder_label(folder),
+        label: label_of(folder),
         account_key: server.key,
         account_name: server.prettyName,
         message_count: message_count(folder),
@@ -612,22 +612,22 @@ function is_stopping() {
     return stop_requested || shut_down;
 }
 
-function record_failure(account_name, folder_label_text, reason) {
+function record_failure(account_name, folder_label, reason) {
     progress.failed_count++;
     if (progress.failed.length < MAX_LISTED_FAILURES) {
-        progress.failed.push({ account_name, folder_label: folder_label_text, reason });
+        progress.failed.push({ account_name, folder_label, reason });
     }
 }
 
 // gains are listed once per folder, adding up what emptying and compacting each recovered from it
-function add_saving(account_name, folder_label_text, saved_bytes) {
+function add_saving(account_name, folder_label, saved_bytes) {
     const existing = progress.savings.find(saving =>
-        saving.account_name === account_name && saving.folder_label === folder_label_text
+        saving.account_name === account_name && saving.folder_label === folder_label
     );
     if (existing) {
         existing.saved_bytes += saved_bytes;
     } else {
-        progress.savings.push({ account_name, folder_label: folder_label_text, saved_bytes });
+        progress.savings.push({ account_name, folder_label, saved_bytes });
     }
 }
 
@@ -663,7 +663,7 @@ async function run_emptying() {
             record_failure(
                 target.account_name,
                 target.label,
-                'not emptied: ' + status_to_text(outcome.status, EMPTY_TIMEOUT_MS)
+                'not emptied: ' + status_text(outcome.status, EMPTY_TIMEOUT_MS)
             );
         }
         schedule_update();
@@ -744,7 +744,7 @@ function record_outcome(account_entry, folder_entry, outcome) {
     progress.recovered_bytes += outcome.saved_bytes;
     account_entry.saved_bytes += outcome.saved_bytes;
     if (outcome.status !== Cr.NS_OK) {
-        record_failure(account_entry.name, folder_entry.label, status_to_text(outcome.status, FOLDER_TIMEOUT_MS));
+        record_failure(account_entry.name, folder_entry.label, status_text(outcome.status, FOLDER_TIMEOUT_MS));
     } else if (outcome.saved_bytes > 0) {
         add_saving(account_entry.name, folder_entry.label, outcome.saved_bytes);
     }
@@ -925,7 +925,7 @@ function schedule_update() {
 
 // a failed scan keeps the previous result and reports the error; "ready" is only announced when asked for, so a
 // scan made right before a run goes straight from "scanning" to "running"
-async function do_scan(announce_ready) {
+async function run_scan(announce_ready) {
     phase = 'scanning';
     emit_update();
     try {
@@ -949,7 +949,7 @@ async function rescan() {
     run_result = null;
     progress = null;
     emptying = null;
-    await do_scan(true);
+    await run_scan(true);
 }
 
 function new_progress(trigger) {
@@ -998,7 +998,7 @@ async function start_run(options) {
     }
     // a recent scan is reused; an older one is rebuilt, as folders may have changed since
     if (!scan_result || scan_error || Date.now() - scan_result.scanned_at > SCAN_REUSE_MS) {
-        await do_scan(false);
+        await run_scan(false);
     }
     if (shut_down || scan_error || !scan_result) {
         emit_update();

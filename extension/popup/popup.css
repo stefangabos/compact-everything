@@ -463,7 +463,7 @@ details.failed summary {
 }
 
 /* small pill next to the heading, shown after an update until the release notes have been opened */
-.update_link {
+.update_pill {
     --hover_background: var(--badge_fill);
     flex: 0 1 auto;
     min-width: 0;
@@ -480,28 +480,28 @@ details.failed summary {
     white-space: nowrap;
 }
 
-.update_link:hover:not(:disabled) {
+.update_pill:hover:not(:disabled) {
     filter: brightness(0.96);
 }
 
-.changelog {
+.release_notes {
     display: grid;
     gap: 14px;
 }
 
-.changelog h3 {
+.release_notes h3 {
     margin: 0;
     font-size: 13px;
     font-weight: 600;
 }
 
-.changelog ul {
+.release_notes ul {
     margin: 6px 0 0;
     padding-left: 16px;
     list-style: disc;
 }
 
-.changelog li {
+.release_notes li {
     margin: 4px 0;
     font-size: 12px;
 }
@@ -1022,8 +1022,8 @@ button.text_link:active:not(:disabled) {
     grid-column: 1 / -1;
 }
 
-/* the update link shows the status of a check in its own place, size and line, so nothing around it moves */
-#check_updates_link {
+/* the button that checks for updates shows the status in its own place, size and line, so nothing around it moves */
+#check_updates_button {
     display: inline-block;
     max-width: 100%;
     overflow: hidden;
@@ -1032,7 +1032,7 @@ button.text_link:active:not(:disabled) {
     vertical-align: top;
 }
 
-#check_updates_link.status {
+#check_updates_button.status {
     color: var(--muted);
     cursor: default;
     text-decoration: none;

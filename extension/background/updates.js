@@ -77,7 +77,7 @@ async function open_popup_for_notes() {
     }
 }
 
-// after an update the popup shows an "updated to" link until the release notes have been opened once; when several
+// after an update the popup shows an "updated to" pill until the release notes have been opened once; when several
 // updates happen before that, the notice keeps the oldest version so the notes cover all of them
 messenger.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     const current_version = messenger.runtime.getManifest().version;
