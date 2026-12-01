@@ -2,7 +2,7 @@
 
 import { next_run, WEEK_DAYS } from '../../shared/schedule.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
-import { element, guarded } from '../dom.js';
+import { create, element, guarded } from '../dom.js';
 import { format_count } from '../format.js';
 import { change_settings, settings, store_settings } from '../stored.js';
 
@@ -11,14 +11,11 @@ import { change_settings, settings, store_settings } from '../stored.js';
 function build_schedule_choices() {
     const panel = element('schedule_weekdays_panel');
     for (const day of WEEK_DAYS) {
-        const label = document.createElement('label');
-        label.className = 'setting_row';
-        const checkbox = document.createElement('input');
+        const checkbox = create('input');
         checkbox.type = 'checkbox';
         checkbox.value = String(day);
         checkbox.addEventListener('change', guarded(save_schedule));
-        label.append(checkbox, document.createElement('span'));
-        panel.append(label);
+        panel.append(create('label', 'setting_row', checkbox, create('span')));
     }
     const month_day = element('schedule_month_day');
     for (let day = 1; day <= 28; day++) {

@@ -2,7 +2,7 @@
 
 import { log_error } from '../../shared/log.js';
 import { date_part, format_date } from '../dates.js';
-import { element, guarded } from '../dom.js';
+import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
 import { fill_list } from '../lists.js';
 import { open_only_page, request_page, top_page } from '../pages.js';
@@ -65,59 +65,58 @@ function bucket_label(bucket, range, index) {
     return '';
 }
 
+// the value of a bar shows above it while the bar is pointed at or has the focus; in the sixth of the chart nearest
+// either end it lines up with that edge, so it stays inside the popup
+function chart_value(bucket, range, index) {
+    const edge_count = Math.max(1, Math.round(range.count / 6));
+    const edge = index < edge_count ? ' from_start' : index >= range.count - edge_count ? ' from_end' : '';
+    return create(
+        'span',
+        'chart_value' + edge,
+        create('strong', '', format_bytes(bucket.recovered_bytes)),
+        create('span', '', bucket_name(bucket, range))
+    );
+}
+
+function chart_bar(bucket, range, index, largest) {
+    const bar = create('div', 'chart_bar', chart_value(bucket, range, index));
+    if (bucket.recovered_bytes > 0) {
+        bar.style.height = Math.max(2, Math.round((bucket.recovered_bytes / largest) * 100)) + '%';
+    } else {
+        bar.classList.add('empty');
+    }
+    return bar;
+}
+
+// a bar and its label; of all columns, the latest one is the stop of the Tab key
+function chart_column(bucket, range, index, largest) {
+    const label = create('div', 'chart_label', bucket_label(bucket, range, index));
+    label.classList.toggle('current', bucket.current);
+    if (range.unit === 'month') {
+        label.dataset.letter = date_part(bucket.start, { month: 'narrow' });
+    }
+    const bar_area = create('div', 'chart_bar_area', chart_bar(bucket, range, index, largest));
+    const column = create('div', 'chart_column', bar_area, label);
+    column.tabIndex = bucket.current ? 0 : -1;
+    column.setAttribute('role', 'img');
+    column.setAttribute(
+        'aria-label',
+        bucket_name(bucket, range) + ': ' +
+        format_bytes(bucket.recovered_bytes) + ' in ' + format_count(bucket.run_count, 'run', 'runs')
+    );
+    return column;
+}
+
+// a chart drawn again keeps the focus on the same bar
 function render_history_chart(buckets, range) {
     const chart = element('history_chart');
     const focused_index = [...chart.children].indexOf(document.activeElement);
-    chart.replaceChildren();
+    const largest = Math.max(0, ...buckets.map(bucket => bucket.recovered_bytes));
     chart.style.setProperty('--columns', String(range.count));
     chart.classList.toggle('narrow', range.count > 14);
     chart.style.setProperty('--gap', range.gap + 'px');
     chart.style.setProperty('--radius', range.radius + 'px');
-    const largest = buckets.reduce((maximum, bucket) => Math.max(maximum, bucket.recovered_bytes), 0);
-    const edge_count = Math.max(1, Math.round(buckets.length / 6));
-    buckets.forEach((bucket, index) => {
-        const label_text = bucket_name(bucket, range) + ': ' +
-            format_bytes(bucket.recovered_bytes) + ' in ' + format_count(bucket.run_count, 'run', 'runs');
-        const column = document.createElement('div');
-        column.className = 'chart_column';
-        column.tabIndex = index === buckets.length - 1 ? 0 : -1;
-        column.setAttribute('role', 'img');
-        column.setAttribute('aria-label', label_text);
-        const area = document.createElement('div');
-        area.className = 'chart_bar_area';
-        const bar = document.createElement('div');
-        bar.className = 'chart_bar';
-        if (bucket.recovered_bytes > 0 && largest > 0) {
-            bar.style.height = Math.max(2, Math.round((bucket.recovered_bytes / largest) * 100)) + '%';
-        } else {
-            bar.classList.add('empty');
-        }
-        // the value of a bar shows above it while the bar is pointed at or has the focus; in the sixth of the chart
-        // nearest either end it lines up with that edge, so it stays inside the popup
-        const value = document.createElement('span');
-        value.className = 'chart_value';
-        if (index < edge_count) {
-            value.classList.add('from_start');
-        } else if (index >= buckets.length - edge_count) {
-            value.classList.add('from_end');
-        }
-        const amount = document.createElement('strong');
-        amount.textContent = format_bytes(bucket.recovered_bytes);
-        const period = document.createElement('span');
-        period.textContent = bucket_name(bucket, range);
-        value.append(amount, period);
-        bar.append(value);
-        area.append(bar);
-        const label = document.createElement('div');
-        label.className = 'chart_label' + (bucket.current ? ' current' : '');
-        label.textContent = bucket_label(bucket, range, index);
-        if (range.unit === 'month') {
-            label.dataset.letter = date_part(bucket.start, { month: 'narrow' });
-        }
-        column.append(area, label);
-        chart.append(column);
-    });
-    // a chart drawn again keeps the focus on the same bar
+    chart.replaceChildren(...buckets.map((bucket, index) => chart_column(bucket, range, index, largest)));
     const focused_column = chart.children[focused_index];
     if (focused_column) {
         chart.lastElementChild.tabIndex = -1;

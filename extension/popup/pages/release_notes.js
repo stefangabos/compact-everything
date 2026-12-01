@@ -2,7 +2,7 @@
 
 import { compare_versions, HOMEPAGE_URL } from '../../shared/add_on.js';
 import { log_error } from '../../shared/log.js';
-import { element, guarded } from '../dom.js';
+import { create, element, guarded } from '../dom.js';
 import { open_only_page, open_page, request_page } from '../pages.js';
 
 const releases_url = HOMEPAGE_URL + '/releases';
@@ -46,15 +46,35 @@ function plain_text(markdown) {
 }
 
 function releases_link(text) {
-    const link = document.createElement('a');
+    const link = create('a', 'text_link', text);
     link.href = releases_url;
-    link.className = 'text_link';
-    link.textContent = text;
     link.addEventListener('click', event => {
         event.preventDefault();
         messenger.windows.openDefaultBrowser(releases_url).catch(log_error);
     });
     return link;
+}
+
+// the notes of one version
+function version_notes(entry) {
+    return create(
+        'div',
+        '',
+        create('h3', '', 'version ' + entry.version),
+        create('p', 'muted small', entry.date),
+        create('ul', '', ...entry.items.map(item => create('li', '', plain_text(item))))
+    );
+}
+
+// the versions after the first one of a range up to the last one, or only the installed version when there is no range
+function versions_to_show(all_versions, range) {
+    if (!range) {
+        const installed_version = messenger.runtime.getManifest().version;
+        return all_versions.filter(entry => entry.version === installed_version).slice(0, 1);
+    }
+    return all_versions.filter(entry =>
+        compare_versions(entry.version, range.from) > 0 && compare_versions(entry.version, range.to) <= 0
+    );
 }
 
 function render_update_link() {
@@ -71,51 +91,29 @@ export function offer_update_notes(notice) {
     render_update_link();
 }
 
-// replaces the content with release notes: the versions in the given range, or only the installed version when
-// there is no range; returns whether they were shown
-async function show_release_notes(range) {
-    const is_latest = request_page();
-    const content = document.createDocumentFragment();
+// the notes to show, or where to find them when there are none
+async function notes_content(range) {
     try {
-        const all_versions = await load_changelog();
-        const installed_version = messenger.runtime.getManifest().version;
-        const versions = range
-            ? all_versions.filter(entry =>
-                  compare_versions(entry.version, range.from) > 0 &&
-                  compare_versions(entry.version, range.to) <= 0
-              )
-            : all_versions.filter(entry => entry.version === installed_version).slice(0, 1);
-        for (const entry of versions) {
-            const block = document.createElement('div');
-            const heading = document.createElement('h3');
-            heading.textContent = 'version ' + entry.version;
-            const date = document.createElement('p');
-            date.className = 'muted small';
-            date.textContent = entry.date;
-            const list = document.createElement('ul');
-            for (const item of entry.items) {
-                const list_item = document.createElement('li');
-                list_item.textContent = plain_text(item);
-                list.append(list_item);
-            }
-            block.append(heading, date, list);
-            content.append(block);
-        }
+        const versions = versions_to_show(await load_changelog(), range);
         if (!versions.length) {
             throw new Error('no notes for these versions');
         }
+        return versions.map(version_notes);
     } catch (error) {
-        const message = document.createElement('p');
-        message.className = 'small';
-        message.textContent = range ? 'updated from ' + range.from + ' to ' + range.to + '. ' : '';
-        message.append(releases_link('see the release notes on GitHub'));
-        content.append(message);
+        const updated = range ? ['updated from ' + range.from + ' to ' + range.to + '. '] : [];
+        return [create('p', 'small', ...updated, releases_link('see the release notes on GitHub'))];
     }
+}
+
+// shows the notes of the versions in the given range, or of the installed version when there is no range; returns
+// whether they were shown
+async function show_release_notes(range) {
+    const is_latest = request_page();
+    const content = await notes_content(range);
     if (!is_latest()) {
         return false;
     }
-    content.append(releases_link('all release notes'));
-    element('changelog_content').replaceChildren(content);
+    element('changelog_content').replaceChildren(...content, releases_link('all release notes'));
     // the notes after an update take the place of the page that is open, as they are not part of it
     if (range) {
         open_only_page('changelog');

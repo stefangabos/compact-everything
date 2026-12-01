@@ -38,7 +38,8 @@ const STAT_BATCH_SIZE = 64;
 // server types whose folders cannot be compacted
 const SKIPPED_SERVER_TYPES = new Set(['nntp']);
 
-// folder roles that can be emptied before compacting, named after the folder flags Thunderbird gives them
+// folder roles that can be emptied before compacting, named after the folder flags Thunderbird gives them; the rest of
+// the add-on has the same list in shared/runs.js, as the scripts of APIs and modules cannot import one another
 const EMPTY_KINDS = ['trash', 'junk'];
 
 // mail error codes for a folder index that is out of date, as when it is being rebuilt, and for one that is missing;
@@ -46,7 +47,7 @@ const EMPTY_KINDS = ['trash', 'junk'];
 const SUMMARY_OUT_OF_DATE_ERROR = 0x80550005;
 const SUMMARY_MISSING_ERROR = 0x80550006;
 
-// phases during which no new scan or run is started
+// phases during which no new scan or run is started, and an update of the add-on waits
 const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
 const update_listeners = new Set();
@@ -869,10 +870,12 @@ async function run() {
 function snapshot() {
     return {
         phase,
+        busy: BUSY_PHASES.has(phase),
         error: scan_error,
         scan: scan_result
             ? {
                   account_count: scan_result.account_count,
+                  parallel_accounts: Math.min(MAX_PARALLEL_ACCOUNTS, scan_result.account_count),
                   folder_count: scan_result.folder_count,
                   size_bytes: scan_result.size_bytes,
                   recoverable_bytes: scan_result.recoverable_bytes,

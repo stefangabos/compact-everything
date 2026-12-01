@@ -1,9 +1,7 @@
 // the runs: what they can empty, how far they are and how long their history goes back
 
-// phases of a scan or run, during which an update of the add-on waits
-export const BUSY_PHASES = new Set(['running', 'stopping', 'scanning', 'emptying']);
-
-// folder roles that can be emptied before compacting, in the order they are shown, and how each is named
+// folder roles that can be emptied before compacting, as in the compactor API, in the order they are shown, and how
+// each is named
 export const EMPTY_KINDS = ['trash', 'junk'];
 const EMPTY_KIND_NAMES = { trash: 'trash', junk: 'spam' };
 

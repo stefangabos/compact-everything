@@ -1,13 +1,10 @@
 // the view of a run, while folders are emptied and while they are compacted
 
 import { empty_kinds_text, percent_done } from '../../shared/runs.js';
-import { element, guarded } from '../dom.js';
+import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { folder_name_parts } from '../lists.js';
 import { show_state } from '../state.js';
-
-// the background page compacts the folders of up to this many accounts at once
-const max_parallel_accounts = 3;
 
 // a folder that is worked on for longer than this shows for how long
 const slow_folder_ms = 20 * 1000;
@@ -15,22 +12,14 @@ const slow_folder_ms = 20 * 1000;
 // the list keeps the room of the most rows the run can have, so the stop button under it stays in place
 function render_current(entries, state) {
     const current = element('running_current');
-    const rows = state.scan ? Math.min(max_parallel_accounts, state.scan.account_count) : 1;
-    current.style.setProperty('--rows', String(Math.max(1, rows)));
-    current.replaceChildren();
-    for (const entry of entries) {
-        const item = document.createElement('li');
-        const name = document.createElement('span');
-        name.className = 'name';
-        name.append(...folder_name_parts(entry));
-        const elapsed = document.createElement('span');
-        elapsed.className = 'elapsed muted';
-        item.append(name, elapsed);
+    current.style.setProperty('--rows', String(state.scan ? Math.max(1, state.scan.parallel_accounts) : 1));
+    current.replaceChildren(...entries.map(entry => {
+        const name = create('span', 'name', ...folder_name_parts(entry));
+        const item = create('li', entry.on_server ? 'on_server' : '', name, create('span', 'elapsed muted'));
         item.title = name.textContent;
         item.dataset.started_at = entry.started_at || '';
-        item.classList.toggle('on_server', Boolean(entry.on_server));
-        current.append(item);
-    }
+        return item;
+    }));
     render_elapsed();
 }
 

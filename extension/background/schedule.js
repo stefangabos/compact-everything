@@ -1,7 +1,6 @@
 // the automatic runs
 
 import { log_error } from '../shared/log.js';
-import { BUSY_PHASES } from '../shared/runs.js';
 import { latest_due_slot } from '../shared/schedule.js';
 import { with_defaults } from '../shared/settings.js';
 import { is_update_near } from './updates.js';
@@ -45,10 +44,9 @@ async function start_run(slot, schedule, since) {
         empty_junk: schedule.empty_junk,
         trigger: 'automatic',
     });
-    const busy = BUSY_PHASES.has(started.phase);
     // a run that did not start, while nothing else is running either, waits longer before each new try; a manual run
     // that began meanwhile only delays the slot until it ends
-    if (!busy) {
+    if (!started.busy) {
         const wait = slot === retry.slot
             ? Math.min(retry.wait * 2, SCHEDULE_RETRY_LONGEST_MS)
             : SCHEDULE_RETRY_FIRST_MS;
@@ -94,7 +92,7 @@ async function check_schedule() {
             return;
         }
         const run_state = await messenger.compactor.get_state();
-        if (!BUSY_PHASES.has(run_state.phase)) {
+        if (!run_state.busy) {
             await start_run(slot, schedule, state.since);
         }
     } finally {

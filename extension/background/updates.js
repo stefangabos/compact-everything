@@ -2,7 +2,6 @@
 
 import { compare_versions } from '../shared/add_on.js';
 import { log_error } from '../shared/log.js';
-import { BUSY_PHASES } from '../shared/runs.js';
 
 // an update asked for in the popup opens the release notes only when it is installed within this long, so an update
 // that waits behind a long run does not open the popup at some random later moment
@@ -34,7 +33,7 @@ async function reload_for_update() {
 // before an update check from the popup has reported back; Thunderbird holds the update back for as long as this
 // listener exists and the add-on has not reloaded
 export function install_update_when_idle(state) {
-    if (update_waiting && !update_check_running && !reloading && !BUSY_PHASES.has(state.phase)) {
+    if (update_waiting && !update_check_running && !reloading && !state.busy) {
         reloading = true;
         reload_for_update().catch(log_error);
     }
