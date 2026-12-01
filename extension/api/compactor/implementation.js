@@ -31,7 +31,7 @@ const BUSY_INDEX_RETRY_MS = 1000;
 // minimum delay between two update events sent to the popup and the background page
 const UPDATE_THROTTLE_MS = 150;
 
-// a run reuses a scan younger than this, and walks all accounts again for an older one
+// a run reuses a scan that is younger than this and has no run after it, and walks all accounts again otherwise
 const SCAN_REUSE_MS = 60 * 1000;
 
 // after this many failures in a row the rest of the account is skipped, as its server usually cannot be reached
@@ -377,7 +377,7 @@ async function scan_accounts() {
         folder_count: entries.length,
         size_bytes: sum(entries, entry => entry.size_bytes),
         recoverable_bytes: sum(entries, entry => entry.recoverable_bytes),
-        scanned_at: Date.now(),
+        reusable_until: Date.now() + SCAN_REUSE_MS,
     };
 }
 
@@ -827,8 +827,10 @@ function by_recovered_bytes(first, second) {
     return second.recovered_bytes - first.recovered_bytes;
 }
 
+// ends a run, after which the sizes of the scan are not the ones on disk
 function end_run(result) {
     run_result = result;
+    scan_result.reusable_until = 0;
     phase = 'done';
     stop_requested = false;
     emit_update();
@@ -1037,8 +1039,7 @@ async function start_run(options) {
     if (shut_down || BUSY_PHASES.has(phase)) {
         return snapshot();
     }
-    // a recent scan is reused; an older one is rebuilt, as folders may have changed since
-    if (!scan_result || scan_error || Date.now() - scan_result.scanned_at > SCAN_REUSE_MS) {
+    if (!scan_result || scan_error || Date.now() > scan_result.reusable_until) {
         await run_scan(false);
     }
     if (shut_down || scan_error || !scan_result) {

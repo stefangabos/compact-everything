@@ -53,6 +53,35 @@ test('what emptying and compacting recover from a folder is one gain', async () 
     assert.equal(result.recovered_bytes, 700);
 });
 
+test('a run measures what it empties from the sizes the run before it left', async () => {
+    const trash = create_folder('a://trash', {
+        flags: 8,
+        expungedBytes: 300,
+        messages: [1],
+        emptyTrash: () => {
+            trash.size -= 100;
+        },
+    });
+    const { api } = load_compactor([create_account('1', 'one', [trash])]);
+    await api.scan();
+    await api.start({});
+    assert.equal((await wait_until_idle(api)).result.recovered_bytes, 300);
+    await api.start({ empty_trash: true, trigger: 'automatic' });
+    assert.equal((await wait_until_idle(api)).result.emptied_bytes, 100);
+});
+
+test('a recent scan is reused by one run', async () => {
+    const { api, states } = load_compactor([create_account('1', 'one', [create_folder('a://1')])]);
+    const scans = () => states.filter(state => state.phase === 'scanning').length;
+    await api.scan();
+    await api.start({});
+    await wait_until_idle(api);
+    assert.equal(scans(), 1);
+    await api.start({});
+    await wait_until_idle(api);
+    assert.equal(scans(), 2);
+});
+
 test('a folder that fails and gets smaller all the same has recovered something', async () => {
     const folder = create_folder('a://1', {
         expungedBytes: 10,
