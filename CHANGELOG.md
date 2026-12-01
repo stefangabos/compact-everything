@@ -1,6 +1,6 @@
 ## version 1.7 (TBA)
 
-- fixed trash of IMAP accounts being reported as emptied when the server does not delete the messages
+- fixed trash of IMAP accounts being reported as emptied when the server refuses to delete the messages
 
 ## version 1.6 (November 30, 2026)
 

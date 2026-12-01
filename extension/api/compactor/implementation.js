@@ -232,6 +232,9 @@ function status_text(status, timeout_ms) {
     if (status === 'delete_failed') {
         return 'the messages could not be deleted';
     }
+    if (status === 'kept') {
+        return 'the server did not delete all messages';
+    }
     if (status === SUMMARY_OUT_OF_DATE_ERROR || status === SUMMARY_MISSING_ERROR) {
         return 'the folder index could not be rebuilt';
     }
@@ -513,8 +516,8 @@ function sync_server_folder(folder) {
     });
 }
 
-// the number of messages an IMAP folder itself holds on the server, from a status request that fetches none of them. a
-// request that fails or does not answer in time leaves the local count
+// the number of messages an IMAP folder itself holds on the server, from a status request that fetches none of them, or
+// the latest one known when the request fails
 async function imap_own_message_count(folder) {
     await wait_for(SYNC_IDLE_TIMEOUT_MS, finish => {
         // the second parameter is a message window in older versions, newer ones take only the listener
@@ -529,34 +532,44 @@ function emptying_outcome(status, count) {
     return { status, message_count: status === Cr.NS_OK ? count : 0 };
 }
 
-// empties a trash through the account's own routine
+// empties a trash with the routine of its account and resolves with the status
+function run_empty_trash(folder) {
+    return run_emptying_operation(folder, listener => {
+        folder.emptyTrash(listener);
+        return true;
+    });
+}
+
+// empties a trash of an account that is not on IMAP
 async function empty_trash(folder) {
     if (!is_local_mail_folder(folder)) {
         await sync_server_folder(folder);
     }
     const count = message_count(folder);
-    const status = await run_emptying_operation(folder, listener => {
-        folder.emptyTrash(listener);
-        return true;
-    });
-    return emptying_outcome(status, count);
+    return emptying_outcome(await run_empty_trash(folder), count);
+}
+
+// the messages an IMAP trash still lists after it was emptied, of the ones before the given UID; none when the list
+// cannot be fetched. the counters of a folder that was emptied are not reliable, its list is
+async function kept_message_count(folder, next_uid) {
+    if (await sync_server_folder(folder) !== Cr.NS_OK) {
+        return 0;
+    }
+    return read_or(0, () => [...folder.messages].filter(message => message.messageKey < next_uid).length);
 }
 
 // empties an IMAP trash, which is emptied on the server as a whole, so only its count is asked for first. Thunderbird
-// reports success and forgets the messages even when the server keeps them, so its list is read again after
+// reports success even when the server refuses to delete the messages, so what it keeps is looked for
 async function empty_imap_trash(folder) {
     const own_count = await imap_own_message_count(folder);
+    const next_uid = read_or(0, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverNextUID);
     const count = message_count(folder) - own_message_count(folder) + own_count;
-    const status = await run_emptying_operation(folder, listener => {
-        folder.emptyTrash(listener);
-        return true;
-    });
+    const status = await run_empty_trash(folder);
     if (status !== Cr.NS_OK || own_count === 0) {
         return emptying_outcome(status, count);
     }
-    await sync_server_folder(folder);
-    const left = own_message_count(folder);
-    return left < own_count ? emptying_outcome(Cr.NS_OK, count - left) : emptying_outcome('delete_failed', 0);
+    const kept = await kept_message_count(folder, next_uid);
+    return { status: kept ? 'kept' : Cr.NS_OK, message_count: Math.max(0, count - kept) };
 }
 
 // empties a spam folder by deleting its subfolders and then all its messages, without moving them to the trash
@@ -631,7 +644,8 @@ function add_saving(account_name, folder_label, saved_bytes) {
     }
 }
 
-// empties the chosen trash and spam folders one after the other and resolves with the ones that were emptied
+// empties the chosen trash and spam folders one after the other and resolves with the ones that were emptied, also in
+// part
 async function run_emptying() {
     const work = emptying.kinds.flatMap(kind => scan_result.empty_targets[kind].map(target => ({ kind, target })));
     const emptied_targets = [];
@@ -655,10 +669,11 @@ async function run_emptying() {
         }
         emptying.current.splice(emptying.current.indexOf(current), 1);
         emptying.done++;
-        if (outcome.status === Cr.NS_OK) {
-            emptying.emptied_messages += outcome.message_count;
+        emptying.emptied_messages += outcome.message_count;
+        if (outcome.status === Cr.NS_OK || outcome.status === 'kept') {
             emptied_targets.push(target);
-        } else {
+        }
+        if (outcome.status !== Cr.NS_OK) {
             progress.empty_failed_count++;
             record_failure(
                 target.account_name,

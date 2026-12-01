@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { create_account, create_folder, load_compactor, wait_until_idle } from './compactor.js';
+
+// an IMAP trash with the messages of the given UIDs, on a server that empties it in the given way; as in Thunderbird,
+// its counter is of no use after it was emptied
+function create_imap_trash(uids, empty, changes = {}) {
+    const on_server = [...uids];
+    let counter = uids.length;
+    const list = uid => ({ messageKey: uid });
+    const trash = create_folder('imap://trash', {
+        flags: 1 | 8,
+        server: { type: 'imap' },
+        expungedBytes: 0,
+        serverTotal: uids.length,
+        serverNextUID: Math.max(0, ...uids) + 1,
+        messages: uids.map(list),
+        getTotalMessages: () => counter,
+        QueryInterface(type) {
+            if (type === 'local') {
+                throw new Error('not a local folder');
+            }
+            return trash;
+        },
+        updateStatus: listener => listener.OnStopRunningUrl(null, 0),
+        emptyTrash(listener) {
+            empty(on_server);
+            trash.messages = [];
+            setTimeout(() => listener.OnStopRunningUrl(null, 0));
+        },
+        updateFolderWithListener(nothing, listener) {
+            trash.messages = on_server.map(list);
+            counter = uids.length + on_server.length;
+            setTimeout(() => listener.OnStopRunningUrl(null, 0));
+        },
+        ...changes,
+    });
+    return trash;
+}
+
+async function empty(trash) {
+    const { api } = load_compactor([create_account('1', 'one', [trash], 'imap')]);
+    await api.start({ empty_trash: true });
+    const { result } = await wait_until_idle(api);
+    return [result.emptied_messages, Array.from(result.failed, failure => failure.reason)];
+}
+
+const refusal = ['not emptied: the server did not delete all messages'];
+
+test('a trash the server empties is emptied', async () => {
+    const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0));
+    assert.deepEqual(await empty(trash), [3, []]);
+});
+
+test('a trash the server does not empty is a failure', async () => {
+    const trash = create_imap_trash([1, 2, 3], () => {});
+    assert.deepEqual(await empty(trash), [0, refusal]);
+});
+
+test('a trash the server empties in part is a failure, with the messages that are gone counted', async () => {
+    const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0, 2));
+    assert.deepEqual(await empty(trash), [2, refusal]);
+});
+
+test('messages that arrive while a trash is emptied are not kept ones', async () => {
+    for (const arrived of [[4], [4, 5, 6, 7]]) {
+        const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0, 3, ...arrived));
+        assert.deepEqual(await empty(trash), [3, []]);
+    }
+});
+
+test('a list that cannot be fetched tells nothing', async () => {
+    const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0), {
+        updateFolderWithListener(nothing, listener) {
+            trash.messages = [{ messageKey: 1 }];
+            listener.OnStopRunningUrl(null, 1);
+        },
+    });
+    assert.deepEqual(await empty(trash), [3, []]);
+});
+
+test('an emptying that Thunderbird reports as failed empties nothing', async () => {
+    const trash = create_imap_trash([1, 2, 3], () => {}, {
+        emptyTrash: listener => listener.OnStopRunningUrl(null, 9),
+    });
+    assert.deepEqual(await empty(trash), [0, ['not emptied: error 0x9']]);
+});
