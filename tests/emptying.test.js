@@ -22,6 +22,7 @@ function create_imap_trash(uids, empty, changes = {}) {
             }
             return trash;
         },
+        arrive: (...arrived) => on_server.push(...arrived),
         updateStatus: listener => listener.OnStopRunningUrl(null, 0),
         emptyTrash(listener) {
             empty(on_server);
@@ -38,8 +39,9 @@ function create_imap_trash(uids, empty, changes = {}) {
     return trash;
 }
 
-async function empty(trash) {
-    const { api } = load_compactor([create_account('1', 'one', [trash], 'imap')]);
+const load = trash => load_compactor([create_account('1', 'one', [trash], 'imap')]).api;
+
+async function empty(trash, api = load(trash)) {
     await api.start({ empty_trash: true });
     const { result } = await wait_until_idle(api);
     return [result.emptied_messages, Array.from(result.failed, failure => failure.reason)];
@@ -84,4 +86,20 @@ test('an emptying that Thunderbird reports as failed empties nothing', async () 
         emptyTrash: listener => listener.OnStopRunningUrl(null, 9),
     });
     assert.deepEqual(await empty(trash), [0, ['not emptied: error 0x9']]);
+});
+
+test('a trash that is empty already empties nothing, though the count of the server is not lowered', async () => {
+    const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0));
+    const api = load(trash);
+    assert.deepEqual(await empty(trash, api), [3, []]);
+    assert.equal(trash.serverTotal, 3);
+    assert.deepEqual(await empty(trash, api), [0, []]);
+});
+
+test('as many messages as were emptied before are emptied again', async () => {
+    const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0));
+    const api = load(trash);
+    await empty(trash, api);
+    trash.arrive(4, 5, 6);
+    assert.deepEqual(await empty(trash, api), [3, []]);
 });

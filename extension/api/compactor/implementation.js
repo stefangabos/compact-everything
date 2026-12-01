@@ -63,6 +63,9 @@ let stop_requested = false;
 let shut_down = false;
 let update_timer = null;
 
+// the message count of the server Thunderbird had for each IMAP trash when it was last emptied, by its URI
+const counts_when_emptied = new Map();
+
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
 let store_rewrite_queue = Promise.resolve();
 
@@ -516,15 +519,27 @@ function sync_server_folder(folder) {
     });
 }
 
-// the number of messages an IMAP folder itself holds on the server, from a status request that fetches none of them, or
-// the latest one known when the request fails
+// the messages on the server of an IMAP folder itself, as far as Thunderbird knows
+function server_message_count(folder) {
+    return read_or(-1, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal);
+}
+
+function listed_uids(folder) {
+    return read_or([], () => [...folder.messages].map(message => message.messageKey));
+}
+
+// the number of messages an IMAP trash itself holds on the server, from a status request that fetches none of them. the
+// count Thunderbird has is not lowered by an emptying, so when it is still the same the messages are listed
 async function imap_own_message_count(folder) {
     await wait_for(SYNC_IDLE_TIMEOUT_MS, finish => {
         // the second parameter is a message window in older versions, newer ones take only the listener
         folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), null);
     });
-    const server_total = read_or(-1, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal);
-    return server_total >= 0 ? server_total : own_message_count(folder);
+    const count = server_message_count(folder);
+    if (count === counts_when_emptied.get(folder.URI) && await sync_server_folder(folder) === Cr.NS_OK) {
+        return listed_uids(folder).length;
+    }
+    return count >= 0 ? count : own_message_count(folder);
 }
 
 // what emptying a folder has come to; only an emptying that succeeds has emptied messages
@@ -551,24 +566,23 @@ async function empty_trash(folder) {
 
 // the messages an IMAP trash still lists after it was emptied, of the ones before the given UID; none when the list
 // cannot be fetched. the counters of a folder that was emptied are not reliable, its list is
-async function kept_message_count(folder, next_uid) {
-    if (await sync_server_folder(folder) !== Cr.NS_OK) {
-        return 0;
-    }
-    return read_or(0, () => [...folder.messages].filter(message => message.messageKey < next_uid).length);
+async function kept_message_count(folder, first_new_uid) {
+    const status = await sync_server_folder(folder);
+    counts_when_emptied.set(folder.URI, server_message_count(folder));
+    return status === Cr.NS_OK ? listed_uids(folder).filter(uid => uid < first_new_uid).length : 0;
 }
 
 // empties an IMAP trash, which is emptied on the server as a whole, so only its count is asked for first. Thunderbird
 // reports success even when the server refuses to delete the messages, so what it keeps is looked for
 async function empty_imap_trash(folder) {
     const own_count = await imap_own_message_count(folder);
-    const next_uid = read_or(0, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverNextUID);
+    const first_new_uid = read_or(0, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverNextUID);
     const count = message_count(folder) - own_message_count(folder) + own_count;
     const status = await run_empty_trash(folder);
     if (status !== Cr.NS_OK || own_count === 0) {
         return emptying_outcome(status, count);
     }
-    const kept = await kept_message_count(folder, next_uid);
+    const kept = await kept_message_count(folder, first_new_uid);
     return { status: kept ? 'kept' : Cr.NS_OK, message_count: Math.max(0, count - kept) };
 }
 
