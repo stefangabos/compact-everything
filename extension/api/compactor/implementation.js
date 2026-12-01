@@ -448,8 +448,8 @@ function run_emptying_operation(folder, operation) {
 
 // one attempt at opening the index of a local folder: resolves with NS_OK when it is valid, with the status of the
 // rebuild Thunderbird starts when it is missing or out of date, or with 'busy' when a rebuild is already going
-function open_local_index(local_folder) {
-    return wait_for(EMPTY_TIMEOUT_MS, finish => {
+function open_local_index(local_folder, time_limit_ms) {
+    return wait_for(time_limit_ms, finish => {
         try {
             // the second parameter is a message window in older versions, newer ones take only the listener
             local_folder.getDatabaseWithReparse(url_listener(finish), null);
@@ -478,15 +478,17 @@ function open_local_index(local_folder) {
 // is waited for
 async function reindex_local_folder(folder) {
     const local_folder = folder.QueryInterface(Ci.nsIMsgLocalMailFolder);
-    const started_at = Date.now();
-    while (Date.now() - started_at < EMPTY_TIMEOUT_MS) {
-        const status = await open_local_index(local_folder);
+    const given_up_at = Date.now() + EMPTY_TIMEOUT_MS;
+    for (;;) {
+        const status = await open_local_index(local_folder, given_up_at - Date.now());
         if (status !== 'busy') {
             return status;
         }
+        if (Date.now() >= given_up_at) {
+            return 'timeout';
+        }
         await new Promise(resolve => setTimeout(resolve, 1000));
     }
-    return 'timeout';
 }
 
 // a folder on a server can hold messages Thunderbird has not fetched yet, which an emptying that works from the local
