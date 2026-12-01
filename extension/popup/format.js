@@ -5,11 +5,13 @@ export function format_bytes(bytes) {
     const negative = bytes < 0;
     let value = Math.abs(bytes || 0);
     let index = 0;
-    while (value >= 1024 && index < units.length - 1) {
+    // what is rounded up to the next unit is shown in it
+    while (Math.round(value) >= 1024 && index < units.length - 1) {
         value /= 1024;
         index++;
     }
-    const digits = index === 0 ? 0 : value < 10 ? 2 : value < 100 ? 1 : 0;
+    // bytes are whole, and other units have the decimals that make three digits once they are rounded
+    const digits = index === 0 ? 0 : [2, 1].find(count => value.toFixed(count).length <= 4) || 0;
     return (negative ? '-' : '') + value.toFixed(digits) + ' ' + units[index];
 }
 

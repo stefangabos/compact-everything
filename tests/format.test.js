@@ -28,6 +28,13 @@ test('sizes have the decimals that make three digits, and bytes none', () => {
     assert.equal(format_bytes(10 * 1024), '10.0 KB');
     assert.equal(format_bytes(12.34 * 1024), '12.3 KB');
     assert.equal(format_bytes(100 * 1024), '100 KB');
+    assert.equal(format_bytes(9.994 * 1024), '9.99 KB');
+    assert.equal(format_bytes(9.996 * 1024), '10.0 KB');
+    assert.equal(format_bytes(99.94 * 1024), '99.9 KB');
+    assert.equal(format_bytes(99.96 * 1024), '100 KB');
+    assert.equal(format_bytes(1023.4 * 1024), '1023 KB');
+    assert.equal(format_bytes(1023.6 * 1024), '1.00 MB');
+    assert.equal(format_bytes(1024 ** 4 - 1), '1.00 TB');
     assert.equal(format_bytes(123.4 * 1024 ** 2), '123 MB');
     assert.equal(format_bytes(5 * 1024 ** 5), '5120 TB');
     assert.equal(format_bytes(-2048), '-2.00 KB');
