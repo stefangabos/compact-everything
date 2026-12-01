@@ -2,11 +2,30 @@
   {
     "namespace": "date_format",
     "description": "the way Thunderbird shows dates",
+    "types": [
+      {
+        "id": "DateFormat",
+        "type": "object",
+        "description": "what dates are shown with to look like the ones of Thunderbird",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "the locale, as a language tag"
+          },
+          "hour_cycle": {
+            "type": "string",
+            "optional": true,
+            "enum": ["h11", "h12", "h23", "h24"],
+            "description": "the hour cycle, left to the locale when it is not known"
+          }
+        }
+      }
+    ],
     "functions": [
       {
         "name": "get",
         "type": "function",
-        "description": "returns the locale and the hour cycle that show dates the way Thunderbird shows them",
+        "description": "resolves with the DateFormat",
         "async": true,
         "parameters": []
       }

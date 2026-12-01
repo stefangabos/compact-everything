@@ -4,6 +4,12 @@
     "description": "compacts every folder of every account and reports the disk space recovered",
     "types": [
       {
+        "id": "Kind",
+        "type": "string",
+        "enum": ["trash", "junk"],
+        "description": "what can be emptied: the trash or the spam folders"
+      },
+      {
         "id": "State",
         "type": "object",
         "description": "where scans and runs are",
@@ -11,7 +17,7 @@
           "phase": {
             "type": "string",
             "enum": ["idle", "scanning", "ready", "emptying", "running", "stopping", "done"],
-            "description": "idle until the first scan, ready after one and done after a run"
+            "description": "idle until the first scan, scanning, and ready after a scan; emptying trash and spam folders, running while folders are compacted, and stopping from the moment a stop is asked for; done after a run"
           },
           "busy": {
             "type": "boolean",
@@ -81,8 +87,54 @@
           },
           "empty": {
             "type": "object",
-            "additionalProperties": { "type": "any" },
-            "description": "for trash and for junk, what can be emptied: folder_count, message_count and the bytes it recovers on top"
+            "description": "what can be emptied of each Kind",
+            "properties": {
+              "trash": { "$ref": "Emptiable" },
+              "junk": { "$ref": "Emptiable" }
+            }
+          }
+        }
+      },
+      {
+        "id": "Emptiable",
+        "type": "object",
+        "description": "the folders that are emptied together",
+        "properties": {
+          "folder_count": {
+            "type": "integer",
+            "description": "folders"
+          },
+          "message_count": {
+            "type": "integer",
+            "description": "messages in them and in the folders below them"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "what emptying them is expected to recover on top of compacting"
+          }
+        }
+      },
+      {
+        "id": "CurrentFolder",
+        "type": "object",
+        "description": "a folder that is being emptied or compacted",
+        "properties": {
+          "account_name": {
+            "type": "string",
+            "description": "the name of its account"
+          },
+          "folder_label": {
+            "type": "string",
+            "description": "its path in the account"
+          },
+          "started_at": {
+            "type": "number",
+            "description": "in milliseconds since 1970"
+          },
+          "on_server": {
+            "type": "boolean",
+            "optional": true,
+            "description": "whether a folder that is being emptied is on a server"
           }
         }
       },
@@ -93,8 +145,8 @@
         "properties": {
           "kinds": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "what is emptied: trash, junk or both"
+            "items": { "$ref": "Kind" },
+            "description": "what is emptied"
           },
           "total": {
             "type": "integer",
@@ -110,8 +162,8 @@
           },
           "current": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "folders being emptied: account_name, folder_label, started_at and whether it is on_server"
+            "items": { "$ref": "CurrentFolder" },
+            "description": "folders being emptied"
           },
           "active": {
             "type": "boolean",
@@ -138,8 +190,8 @@
           },
           "current": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "folders being compacted: account_name, folder_label and started_at"
+            "items": { "$ref": "CurrentFolder" },
+            "description": "folders being compacted"
           },
           "trigger": {
             "type": "string",
@@ -163,8 +215,8 @@
           },
           "emptied_kinds": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "what was emptied: trash, junk or both"
+            "items": { "$ref": "Kind" },
+            "description": "what was emptied"
           },
           "emptied_messages": {
             "type": "integer",
@@ -180,18 +232,18 @@
           },
           "accounts": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "accounts that got smaller, the largest gain first: name and recovered_bytes"
+            "items": { "$ref": "AccountGain" },
+            "description": "accounts that got smaller, the largest gain first"
           },
           "top_folders": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "the largest gains by folder: account_name, folder_label and recovered_bytes"
+            "items": { "$ref": "FolderGain" },
+            "description": "folders that got smaller, the largest gain first, up to a limit"
           },
           "failed": {
             "type": "array",
-            "items": { "type": "any" },
-            "description": "folders that failed, up to a limit: account_name, folder_label and reason"
+            "items": { "$ref": "Failure" },
+            "description": "folders that failed, up to a limit"
           },
           "failed_count": {
             "type": "integer",
@@ -212,15 +264,68 @@
           },
           "started_at": {
             "type": "number",
-            "description": "a timestamp"
+            "description": "in milliseconds since 1970"
           },
           "finished_at": {
             "type": "number",
-            "description": "a timestamp"
+            "description": "in milliseconds since 1970"
           },
           "stopped": {
             "type": "boolean",
             "description": "whether it was stopped before all folders were processed"
+          }
+        }
+      },
+      {
+        "id": "AccountGain",
+        "type": "object",
+        "description": "what a run recovered from an account",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "the name of the account"
+          },
+          "recovered_bytes": {
+            "type": "integer",
+            "description": "what emptying and compacting recovered"
+          }
+        }
+      },
+      {
+        "id": "FolderGain",
+        "type": "object",
+        "description": "what a run recovered from a folder",
+        "properties": {
+          "account_name": {
+            "type": "string",
+            "description": "the name of its account"
+          },
+          "folder_label": {
+            "type": "string",
+            "description": "its path in the account"
+          },
+          "recovered_bytes": {
+            "type": "integer",
+            "description": "what emptying and compacting recovered"
+          }
+        }
+      },
+      {
+        "id": "Failure",
+        "type": "object",
+        "description": "a folder that could not be emptied or compacted",
+        "properties": {
+          "account_name": {
+            "type": "string",
+            "description": "the name of its account"
+          },
+          "folder_label": {
+            "type": "string",
+            "description": "its path in the account"
+          },
+          "reason": {
+            "type": "string",
+            "description": "why"
           }
         }
       }

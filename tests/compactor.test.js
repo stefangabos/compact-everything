@@ -23,18 +23,53 @@ test('what can be emptied is the same in the API and in the rest of the add-on',
     assert.deepEqual(data(value_of('EMPTY_KINDS')), EMPTY_KINDS);
 });
 
-test('the state has the fields the schema describes', async () => {
-    const trash = create_folder('a://trash', { flags: 8, messages: [1], emptyTrash() {} });
-    const { state, states } = await run([create_account('1', 'one', [trash])], { empty_trash: true });
-    const parts = [['Scan', 'scan'], ['Emptying', 'emptying'], ['Progress', 'progress'], ['Result', 'result']];
-    const described = id => Object.keys(types.find(type => type.id === id).properties).sort();
-    for (const reported of [state, ...states]) {
-        assert.deepEqual(Object.keys(reported).sort(), described('State'));
-        for (const [id, part] of parts) {
-            if (reported[part]) {
-                assert.deepEqual(Object.keys(reported[part]).sort(), described(id), id);
+// whether a value is what a part of the schema describes, and so is all that is in it
+function check_value(value, described, path) {
+    const { type, enum: values, choices, items, properties } = described.$ref
+        ? types.find(candidate => candidate.id === described.$ref)
+        : described;
+    if (choices) {
+        check_value(value, choices.find(choice => (choice.type === 'null') === (value === null)), path);
+    } else if (type === 'null') {
+        assert.equal(value, null, path);
+    } else if (type === 'array') {
+        assert.ok(Array.isArray(value), path);
+        value.forEach((item, index) => check_value(item, items, path + '[' + index + ']'));
+    } else if (type === 'object') {
+        for (const [name, part] of Object.entries(properties)) {
+            if (name in value || !part.optional) {
+                check_value(value[name], part, path + '.' + name);
             }
         }
+        assert.deepEqual(Object.keys(value).filter(name => !(name in properties)), [], path);
+    } else {
+        assert.equal(typeof value, type === 'integer' ? 'number' : type, path);
+        assert.ok(!values || values.includes(value), path + ' is ' + value);
+    }
+}
+
+test('the state is what the schema describes', async () => {
+    const seen = [];
+    const look = () => seen.push(api.get_state());
+    const trash = create_folder('a://trash', { flags: 8, messages: [1], emptyTrash: look });
+    const inbox = create_folder('b://inbox', { expungedBytes: 400 });
+    const compact = inbox.compact;
+    inbox.compact = listener => look() && compact(listener);
+    const { api, states } = load_compactor([
+        create_account('1', 'one', [trash]),
+        create_account('2', 'two', [inbox, create_folder('b://broken', failing(5))]),
+    ]);
+    look();
+    await api.start({ empty_trash: true });
+    const { result } = await wait_until_idle(api);
+    const [idle, emptying, running] = await Promise.all(seen);
+    assert.equal(emptying.emptying.current.length, 1);
+    assert.equal(running.progress.current.length, 1);
+    assert.equal(result.accounts.length, 1);
+    assert.equal(result.top_folders.length, 1);
+    assert.equal(result.failed.length, 1);
+    for (const state of [idle, emptying, running, ...states]) {
+        check_value(data(state), { $ref: 'State' }, 'state');
     }
 });
 
