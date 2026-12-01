@@ -30,8 +30,8 @@ export function render_done(state) {
         element('done_accounts'),
         result.accounts.map(account => ({
             name: account.name,
-            value: format_bytes(account.saved_bytes),
-            amount: account.saved_bytes,
+            value: format_bytes(account.recovered_bytes),
+            amount: account.recovered_bytes,
         })),
         true
     );
@@ -41,8 +41,8 @@ export function render_done(state) {
         element('done_folders'),
         result.top_folders.map(folder => ({
             folder,
-            value: format_bytes(folder.saved_bytes),
-            amount: folder.saved_bytes,
+            value: format_bytes(folder.recovered_bytes),
+            amount: folder.recovered_bytes,
         })),
         true
     );

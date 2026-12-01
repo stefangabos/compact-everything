@@ -181,12 +181,12 @@
           "accounts": {
             "type": "array",
             "items": { "type": "any" },
-            "description": "accounts that got smaller, the largest gain first: name and saved_bytes"
+            "description": "accounts that got smaller, the largest gain first: name and recovered_bytes"
           },
           "top_folders": {
             "type": "array",
             "items": { "type": "any" },
-            "description": "the largest gains by folder: account_name, folder_label and saved_bytes"
+            "description": "the largest gains by folder: account_name, folder_label and recovered_bytes"
           },
           "failed": {
             "type": "array",

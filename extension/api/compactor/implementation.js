@@ -260,6 +260,16 @@ function account_servers() {
         .filter(server => server && !SKIPPED_SERVER_TYPES.has(server.type));
 }
 
+// what tells a folder apart and how it is shown, for everything that is recorded of it
+function folder_identity(server, folder) {
+    return {
+        uri: folder.URI,
+        label: label_of(folder),
+        account_key: server.key,
+        account_name: server.prettyName,
+    };
+}
+
 // the folders of a server that can be compacted, each with the entry it has in the scan; other work gets its turn while
 // a long list is walked
 async function compactable_folders(server) {
@@ -270,7 +280,7 @@ async function compactable_folders(server) {
             await yield_to_event_loop();
         }
         if (is_compactable(folder)) {
-            const entry = { uri: folder.URI, label: label_of(folder), size_bytes: 0, recoverable_bytes: 0 };
+            const entry = { ...folder_identity(server, folder), size_bytes: 0, recoverable_bytes: 0 };
             found.push({ folder, entry });
         }
     }
@@ -280,10 +290,7 @@ async function compactable_folders(server) {
 // a trash or spam folder that can be emptied, as the scan lists it
 function empty_target_entry(server, folder) {
     return {
-        uri: folder.URI,
-        label: label_of(folder),
-        account_key: server.key,
-        account_name: server.prettyName,
+        ...folder_identity(server, folder),
         message_count: message_count(folder),
         tree_uris: folder_tree_uris(folder),
         on_server: !is_local_mail_folder(folder),
@@ -315,16 +322,12 @@ function emptying_totals(targets, sizes) {
 
 // walks every account, collects the folders that can be compacted and the ones that can be emptied, and adds them up
 async function scan_accounts() {
-    const accounts = [];
     const found_by_account = [];
     const empty_targets = { trash: [], junk: [] };
     const seen_targets = new Set();
     for (const server of account_servers()) {
-        const account_entry = { key: server.key, name: server.prettyName, folders: [], saved_bytes: 0 };
         const account_found = await compactable_folders(server);
         if (account_found.length) {
-            account_entry.folders = account_found.map(({ entry }) => entry);
-            accounts.push(account_entry);
             found_by_account.push(account_found);
         }
         // accounts that share the folders of another account, like POP accounts using Local Folders, list them once
@@ -342,11 +345,11 @@ async function scan_accounts() {
     const sizes = await measure_folders(found);
     const entries = found.map(({ entry }) => entry);
     return {
-        accounts,
+        entries_by_account: found_by_account.map(account_found => account_found.map(({ entry }) => entry)),
         sizes,
         empty_targets,
         empty: Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(empty_targets[kind], sizes)])),
-        account_count: accounts.length,
+        account_count: found_by_account.length,
         folder_count: entries.length,
         size_bytes: sum(entries, entry => entry.size_bytes),
         recoverable_bytes: sum(entries, entry => entry.recoverable_bytes),
@@ -641,18 +644,34 @@ function is_stopping() {
     return stop_requested || shut_down;
 }
 
-function record_failure(account_name, folder_label, reason) {
+function record_failure({ account_name, label }, reason) {
     progress.failed_count++;
     if (progress.failed.length < MAX_LISTED_FAILURES) {
-        progress.failed.push({ account_name, folder_label, reason });
+        progress.failed.push({ account_name, folder_label: label, reason });
     }
 }
 
-// gains are listed once per folder, adding up what emptying and compacting each recovered from it
-function add_saving(uri, account_name, folder_label, saved_bytes) {
-    const saving = progress.savings.get(uri) || { account_name, folder_label, saved_bytes: 0 };
-    saving.saved_bytes += saved_bytes;
-    progress.savings.set(uri, saving);
+// the gain of a folder adds up what emptying and compacting each recovered from it
+function add_gain({ uri, label, account_key, account_name }, recovered_bytes) {
+    const gain = progress.gains.get(uri) ||
+        { account_key, account_name, folder_label: label, recovered_bytes: 0 };
+    gain.recovered_bytes += recovered_bytes;
+    progress.gains.set(uri, gain);
+}
+
+function recovered_so_far() {
+    return sum([...progress.gains.values()], gain => gain.recovered_bytes);
+}
+
+// what each account gained
+function gains_by_account() {
+    const accounts = new Map();
+    for (const { account_key, account_name, recovered_bytes } of progress.gains.values()) {
+        const account = accounts.get(account_key) || { name: account_name, recovered_bytes: 0 };
+        account.recovered_bytes += recovered_bytes;
+        accounts.set(account_key, account);
+    }
+    return [...accounts.values()];
 }
 
 // empties the chosen trash and spam folders one after the other and resolves with the ones that were emptied, also in
@@ -685,54 +704,38 @@ async function run_emptying() {
             emptied_targets.push(target);
         }
         if (outcome.status !== Cr.NS_OK) {
-            progress.empty_failed_count++;
-            record_failure(
-                target.account_name,
-                target.label,
-                'not emptied: ' + status_text(outcome.status, EMPTY_TIMEOUT_MS)
-            );
+            emptying.failed_count++;
+            record_failure(target, 'not emptied: ' + status_text(outcome.status, EMPTY_TIMEOUT_MS));
         }
         schedule_update();
     }
     return emptied_targets;
 }
 
-// what emptying freed: the size of each emptied folder tree before and after, a folder in two trees counted once
+// what emptying recovered: the size of each emptied folder tree before and after, a folder in two trees counted once
 function record_emptying_gains(before, after, emptied_targets) {
+    const total = (sizes, uri) => sizes.has(uri) ? sizes.get(uri).total : 0;
     const counted = new Set();
     for (const target of emptied_targets) {
-        let freed = 0;
-        for (const uri of target.tree_uris) {
-            if (counted.has(uri)) {
-                continue;
-            }
-            counted.add(uri);
-            const size_before = before.sizes.get(uri);
-            const size_after = after.sizes.get(uri);
-            freed += (size_before ? size_before.total : 0) - (size_after ? size_after.total : 0);
+        const uris = target.tree_uris.filter(uri => !counted.has(uri));
+        uris.forEach(uri => counted.add(uri));
+        const recovered_bytes = sum(uris, uri => total(before.sizes, uri) - total(after.sizes, uri));
+        if (recovered_bytes > 0) {
+            emptying.recovered_bytes += recovered_bytes;
+            add_gain(target, recovered_bytes);
         }
-        if (freed <= 0) {
-            continue;
-        }
-        progress.recovered_bytes += freed;
-        progress.emptied_bytes += freed;
-        const account_entry = after.accounts.find(entry => entry.key === target.account_key);
-        if (account_entry) {
-            account_entry.saved_bytes += freed;
-        }
-        add_saving(target.uri, target.account_name, target.label, freed);
     }
 }
 
-// compacts one folder and resolves with { status, saved_bytes }, or { skipped: true } when the run was stopped
+// compacts one folder and resolves with { status, recovered_bytes }, or { skipped: true } when the run was stopped
 // before the folder started
-async function compact_entry(account_entry, folder_entry) {
-    const folder = MailServices.folderLookup.getFolderForURL(folder_entry.uri);
+async function compact_entry(entry) {
+    const folder = MailServices.folderLookup.getFolderForURL(entry.uri);
     if (!folder) {
-        return { status: 'missing', saved_bytes: 0 };
+        return { status: 'missing', recovered_bytes: 0 };
     }
     if (has_nothing_to_compact(folder)) {
-        return { status: Cr.NS_OK, saved_bytes: 0 };
+        return { status: Cr.NS_OK, recovered_bytes: 0 };
     }
 
     const task = async () => {
@@ -740,8 +743,8 @@ async function compact_entry(account_entry, folder_entry) {
             return { skipped: true };
         }
         const current = {
-            account_name: account_entry.name,
-            folder_label: folder_entry.label,
+            account_name: entry.account_name,
+            folder_label: entry.label,
             started_at: Date.now(),
         };
         progress.current.push(current);
@@ -751,12 +754,12 @@ async function compact_entry(account_entry, folder_entry) {
             const status = await compact_folder(folder);
             // after a timeout the compaction may still be running, so the size is not measured
             if (status === 'timeout') {
-                return { status, saved_bytes: 0 };
+                return { status, recovered_bytes: 0 };
             }
             const after = await folder_disk_size(folder);
             // only shrinkage counts as recovered: a folder with nothing to compact can still grow by a few bytes
             // while it is processed, as Thunderbird writes bookkeeping to its .msf index or new mail arrives
-            return { status, saved_bytes: Math.max(0, before.total - after.total) };
+            return { status, recovered_bytes: Math.max(0, before.total - after.total) };
         } finally {
             progress.current.splice(progress.current.indexOf(current), 1);
         }
@@ -765,35 +768,34 @@ async function compact_entry(account_entry, folder_entry) {
     return rewrites_store(folder) ? with_store_rewrite_slot(task) : task();
 }
 
-function record_outcome(account_entry, folder_entry, outcome) {
+function record_outcome(entry, outcome) {
     progress.done++;
-    progress.recovered_bytes += outcome.saved_bytes;
-    account_entry.saved_bytes += outcome.saved_bytes;
+    if (outcome.recovered_bytes > 0) {
+        add_gain(entry, outcome.recovered_bytes);
+    }
     if (outcome.status !== Cr.NS_OK) {
-        record_failure(account_entry.name, folder_entry.label, status_text(outcome.status, FOLDER_TIMEOUT_MS));
-    } else if (outcome.saved_bytes > 0) {
-        add_saving(folder_entry.uri, account_entry.name, folder_entry.label, outcome.saved_bytes);
+        record_failure(entry, status_text(outcome.status, FOLDER_TIMEOUT_MS));
     }
     schedule_update();
 }
 
-async function process_account(account_entry) {
+async function process_account(entries) {
     let consecutive_failures = 0;
-    for (let index = 0; index < account_entry.folders.length; index++) {
+    for (let index = 0; index < entries.length; index++) {
         if (is_stopping()) {
             return;
         }
-        const folder_entry = account_entry.folders[index];
+        const entry = entries[index];
         let outcome;
         try {
-            outcome = await compact_entry(account_entry, folder_entry);
+            outcome = await compact_entry(entry);
         } catch (error) {
-            outcome = { status: error_text(error), saved_bytes: 0 };
+            outcome = { status: error_text(error), recovered_bytes: 0 };
         }
         if (outcome.skipped) {
             return;
         }
-        record_outcome(account_entry, folder_entry, outcome);
+        record_outcome(entry, outcome);
         consecutive_failures = outcome.status === Cr.NS_OK ? 0 : consecutive_failures + 1;
 
         // a timeout, or several failures in a row, usually means the server cannot be reached
@@ -801,8 +803,8 @@ async function process_account(account_entry) {
             const reason = outcome.status === 'timeout'
                 ? 'skipped after a folder of this account timed out'
                 : 'skipped after ' + consecutive_failures + ' failures in a row in this account';
-            for (const skipped_entry of account_entry.folders.slice(index + 1)) {
-                record_outcome(account_entry, skipped_entry, { status: reason, saved_bytes: 0 });
+            for (const skipped_entry of entries.slice(index + 1)) {
+                record_outcome(skipped_entry, { status: reason, recovered_bytes: 0 });
             }
             return;
         }
@@ -810,31 +812,27 @@ async function process_account(account_entry) {
 }
 
 // the largest first
-function by_saved_bytes(first, second) {
-    return second.saved_bytes - first.saved_bytes;
+function by_recovered_bytes(first, second) {
+    return second.recovered_bytes - first.recovered_bytes;
 }
 
 function finish_run() {
-    const accounts = scan_result.accounts
-        .map(account_entry => ({ name: account_entry.name, saved_bytes: account_entry.saved_bytes }))
-        .filter(account_entry => account_entry.saved_bytes > 0)
-        .sort(by_saved_bytes);
-
-    const top_folders = [...progress.savings.values()].sort(by_saved_bytes).slice(0, 10);
-
+    const gains = [...progress.gains.values()].sort(by_recovered_bytes);
     run_result = {
-        recovered_bytes: progress.recovered_bytes,
-        emptied_bytes: progress.emptied_bytes,
+        recovered_bytes: recovered_so_far(),
+        emptied_bytes: emptying ? emptying.recovered_bytes : 0,
         emptied_kinds: emptying ? emptying.kinds.slice() : [],
         emptied_messages: emptying ? emptying.emptied_messages : 0,
         folder_count: progress.done,
-        shrunk_count: progress.savings.size,
-        accounts,
-        top_folders,
+        shrunk_count: gains.length,
+        accounts: gains_by_account().sort(by_recovered_bytes),
+        top_folders: gains.slice(0, 10).map(({ account_name, folder_label, recovered_bytes }) =>
+            ({ account_name, folder_label, recovered_bytes })
+        ),
         failed: progress.failed.slice(),
         failed_count: progress.failed_count,
-        empty_failed_count: progress.empty_failed_count,
-        rescan_failed: progress.rescan_failed,
+        empty_failed_count: emptying ? emptying.failed_count : 0,
+        rescan_failed: Boolean(emptying && emptying.rescan_failed),
         trigger: progress.trigger,
         started_at: progress.started_at,
         finished_at: Date.now(),
@@ -847,7 +845,7 @@ function finish_run() {
 }
 
 async function run_compaction() {
-    const queue = scan_result.accounts.slice();
+    const queue = scan_result.entries_by_account.slice();
     const worker = async () => {
         while (queue.length && !is_stopping()) {
             await process_account(queue.shift());
@@ -857,7 +855,7 @@ async function run_compaction() {
     finish_run();
 }
 
-// empties the chosen folders, rescans to measure what that freed and to compact current folders, then compacts; a
+// empties the chosen folders, rescans to measure what that recovered and to compact current folders, then compacts; a
 // stop during the emptying leaves the compacting out
 async function run() {
     if (emptying) {
@@ -875,9 +873,12 @@ async function run() {
             progress.total = scan_result.folder_count;
         } catch (error) {
             rescan_failed = true;
-            progress.rescan_failed = true;
+            emptying.rescan_failed = true;
             console.error('compact everything: scan after emptying failed', error);
-            record_failure('all accounts', 'all folders', 'could not be read after emptying: ' + error_text(error));
+            record_failure(
+                { account_name: 'all accounts', label: 'all folders' },
+                'could not be read after emptying: ' + error_text(error)
+            );
         }
         emptying.active = false;
         if (stop_requested || rescan_failed) {
@@ -920,7 +921,7 @@ function snapshot() {
             ? {
                   total: progress.total,
                   done: progress.done,
-                  recovered_bytes: progress.recovered_bytes,
+                  recovered_bytes: recovered_so_far(),
                   current: progress.current.slice(),
                   trigger: progress.trigger,
               }
@@ -980,14 +981,10 @@ function new_progress(trigger) {
     return {
         total: scan_result.folder_count,
         done: 0,
-        recovered_bytes: 0,
-        emptied_bytes: 0,
         current: [],
         failed: [],
         failed_count: 0,
-        empty_failed_count: 0,
-        rescan_failed: false,
-        savings: new Map(),
+        gains: new Map(),
         trigger,
         started_at: Date.now(),
     };
@@ -999,6 +996,9 @@ function new_emptying(kinds) {
         total: sum(kinds, kind => scan_result.empty_targets[kind].length),
         done: 0,
         emptied_messages: 0,
+        recovered_bytes: 0,
+        failed_count: 0,
+        rescan_failed: false,
         current: [],
         active: true,
     };
@@ -1033,9 +1033,6 @@ async function start_run(options) {
     run_result = null;
     progress = new_progress(options.trigger === 'automatic' ? 'automatic' : 'manual');
     emptying = kinds.length ? new_emptying(kinds) : null;
-    for (const account_entry of scan_result.accounts) {
-        account_entry.saved_bytes = 0;
-    }
     phase = emptying ? 'emptying' : 'running';
     emit_update();
     // the run begins in a task of its own, so its end is never reported before its start has been answered

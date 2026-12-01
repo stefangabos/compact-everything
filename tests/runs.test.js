@@ -31,7 +31,7 @@ test('folders of two accounts with the same name are two folders', async () => {
     await api.start({});
     const { result } = await wait_until_idle(api);
     assert.equal(result.shrunk_count, 2);
-    assert.deepEqual(Array.from(result.top_folders, folder => folder.saved_bytes), [400, 400]);
+    assert.deepEqual(Array.from(result.top_folders, folder => folder.recovered_bytes), [400, 400]);
 });
 
 test('what emptying and compacting recover from a folder is one gain', async () => {
@@ -48,7 +48,24 @@ test('what emptying and compacting recover from a folder is one gain', async () 
     await api.start({ empty_trash: true });
     const { result } = await wait_until_idle(api);
     assert.equal(result.shrunk_count, 1);
-    assert.equal(result.top_folders[0].saved_bytes, 700);
+    assert.equal(result.top_folders[0].recovered_bytes, 700);
     assert.equal(result.emptied_bytes, 400);
     assert.equal(result.recovered_bytes, 700);
+});
+
+test('a folder that fails and gets smaller all the same has recovered something', async () => {
+    const folder = create_folder('a://1', {
+        expungedBytes: 10,
+        compact(listener) {
+            folder.size = 600;
+            listener.OnStopRunningUrl(null, 9);
+        },
+    });
+    const { api } = load_compactor([create_account('1', 'one', [folder])]);
+    await api.start({});
+    const { result } = await wait_until_idle(api);
+    assert.equal(result.failed_count, 1);
+    assert.equal(result.recovered_bytes, 400);
+    assert.equal(result.accounts[0].recovered_bytes, 400);
+    assert.equal(result.top_folders[0].recovered_bytes, 400);
 });
