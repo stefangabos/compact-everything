@@ -52,9 +52,9 @@ export function date_part(date, parts) {
     return date.toLocaleString(date_format.locale, parts);
 }
 
-// localized day names, from a week that starts on a Monday (January 1, 2024)
+// localized day names, from a week that starts on a Sunday (December 31, 2023)
 export function week_day_name(day, style) {
-    return date_part(new Date(2024, 0, day === 0 ? 7 : day), { weekday: style });
+    return date_part(new Date(2023, 11, 31 + day), { weekday: style });
 }
 
 // an hour of the day as Thunderbird shows it: two digits, or the hour with am or pm in the order of the language

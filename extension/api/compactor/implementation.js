@@ -754,9 +754,7 @@ async function compact_and_measure(folder) {
         return { status, recovered_bytes: 0 };
     }
     const after = await folder_disk_size(folder);
-    // only shrinkage counts as recovered: a folder with nothing to compact can still grow by a few bytes while it is
-    // processed, as Thunderbird writes bookkeeping to its .msf index or new mail arrives
-    return { status, recovered_bytes: Math.max(0, before.total - after.total) };
+    return { status, recovered_bytes: before.total - after.total };
 }
 
 // compacts the folder of an entry, or resolves with { skipped: true } when the run was stopped before it started
@@ -776,6 +774,8 @@ async function compact_entry(entry) {
 
 function record_outcome(entry, outcome) {
     progress.done++;
+    // only shrinkage counts as recovered: a folder with nothing to compact can still grow by a few bytes while it is
+    // processed, as Thunderbird writes bookkeeping to its .msf index or new mail arrives
     if (outcome.recovered_bytes > 0) {
         add_gain(entry, outcome.recovered_bytes);
     }
