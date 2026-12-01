@@ -220,7 +220,7 @@
           "emptied_kinds": {
             "type": "array",
             "items": { "$ref": "Kind" },
-            "description": "what was emptied"
+            "description": "the Kinds of which a folder was emptied, also in part"
           },
           "emptied_messages": {
             "type": "integer",

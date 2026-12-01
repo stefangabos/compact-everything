@@ -724,6 +724,9 @@ async function run_emptying() {
             .catch(error => ({ status: error_text(error), message_count: 0 }));
         emptying.done++;
         emptying.emptied_messages += outcome.message_count;
+        if (outcome.status === Cr.NS_OK || outcome.message_count > 0) {
+            emptying.emptied_kinds.add(kind);
+        }
         // a folder below one that was emptied is gone with it
         const is_below_emptied = emptied_targets.some(({ tree_uris }) => tree_uris.includes(target.uri));
         if (outcome.status === Cr.NS_OK || outcome.status === 'kept') {
@@ -842,7 +845,7 @@ function finish_run() {
     end_run({
         recovered_bytes: recovered_so_far(),
         emptied_bytes: emptying ? emptying.recovered_bytes : 0,
-        emptied_kinds: emptying ? emptying.kinds.slice() : [],
+        emptied_kinds: emptying ? [...emptying.emptied_kinds] : [],
         emptied_messages: emptying ? emptying.emptied_messages : 0,
         folder_count: progress.done,
         shrunk_count: gains.length,
@@ -1014,6 +1017,7 @@ function new_progress(trigger) {
 function new_emptying(kinds) {
     return {
         kinds,
+        emptied_kinds: new Set(),
         total: sum(kinds, kind => scan_result.emptying_targets[kind].length),
         done: 0,
         emptied_messages: 0,

@@ -70,6 +70,29 @@ test('a run measures what it empties from the sizes the run before it left', asy
     assert.equal((await wait_until_idle(api)).result.emptied_bytes, 100);
 });
 
+test('a kind of which nothing could be emptied is not among the emptied ones', async () => {
+    const trash = create_folder('a://trash', {
+        flags: 8,
+        messages: [1],
+        emptyTrash() {
+            throw new Error('no');
+        },
+    });
+    const junk = create_folder('a://junk', {
+        flags: 16,
+        messages: [1, 2],
+        deleteMessages: (messages, nothing, storage, move, listener) => listener.onStopCopy(0),
+    });
+    const emptied = async (...folders) => {
+        const { api } = load_compactor([create_account('1', 'one', folders)]);
+        await api.start({ empty_trash: true, empty_junk: true });
+        const { result } = await wait_until_idle(api);
+        return [Array.from(result.emptied_kinds), result.emptied_messages, result.failed_count];
+    };
+    assert.deepEqual(await emptied(trash, junk), [['junk'], 2, 1]);
+    assert.deepEqual(await emptied(trash), [[], 0, 1]);
+});
+
 test('a recent scan is reused by one run', async () => {
     const { api, states } = load_compactor([create_account('1', 'one', [create_folder('a://1')])]);
     const scans = () => states.filter(state => state.phase === 'scanning').length;

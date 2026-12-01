@@ -3,6 +3,7 @@
 - fixed trash of IMAP accounts being reported as emptied when the server refuses to delete the messages
 - fixed a spam folder inside the trash being reported as not emptied, and counted twice in the estimate
 - fixed what emptying recovered being wrong for a run right after another one
+- fixed "emptied 0 messages" being shown when nothing could be emptied
 
 ## version 1.6 (November 30, 2026)
 
