@@ -92,7 +92,14 @@ export function load_compactor(accounts) {
             nsMsgFolderFlags: folder_flags,
             nsIFolderListener: {},
         },
-        Cr: { NS_OK: 0, NS_ERROR_FAILURE: 1, NS_ERROR_NOT_INITIALIZED: 2, NS_ERROR_NULL_POINTER: 3 },
+        Cr: {
+            NS_OK: 0,
+            NS_ERROR_FAILURE: 1,
+            NS_ERROR_NOT_INITIALIZED: 2,
+            NS_ERROR_NULL_POINTER: 3,
+            NS_ERROR_NOT_IMPLEMENTED: 0x80004001,
+            NS_ERROR_FILE_NO_DEVICE_SPACE: 0x80520010,
+        },
         IOUtils: {
             stat: async path => ({ type: 'regular', size: folders.has(path) ? folders.get(path).size : 0 }),
         },

@@ -1,4 +1,4 @@
-import './messenger.js';
+import './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { latest_due_slot, next_run } from '../extension/shared/schedule.js';
@@ -32,6 +32,14 @@ test('a daily run is due from its minute on', () => {
 test('a slot before the schedule was set is not due', () => {
     assert.equal(latest_due_slot(daily, since(at(9, 3, 1)), at(9, 12)), null);
     assert.equal(next_run(daily, since(at(9, 3, 1)), at(9, 12)), at(10, 3));
+});
+
+test('a slot at the moment the schedule was set is due', () => {
+    assert.equal(latest_due_slot(daily, since(at(9, 3)), at(9, 12)), at(9, 3));
+});
+
+test('at the moment of a slot that was run, the next one is ahead', () => {
+    assert.equal(next_run(daily, since(at(1, 0), at(9, 3)), at(9, 3)), at(10, 3));
 });
 
 test('a slot that was run is not due again', () => {
@@ -79,7 +87,7 @@ test('summer time keeps the clock time', () => {
     }
 });
 
-test('every schedule has a next run within a year', () => {
+test('a monthly schedule has a run every month', () => {
     for (const month_day of [1, 15, 28, 'last']) {
         for (let month = 1; month <= 12; month++) {
             const now = at(28, 12, 0, month);

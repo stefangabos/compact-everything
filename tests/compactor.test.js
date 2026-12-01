@@ -1,4 +1,4 @@
-import './messenger.js';
+import './environment.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -19,7 +19,7 @@ async function run(accounts, options = {}) {
 
 const failing = status => ({ expungedBytes: 10, compact: listener => listener.OnStopRunningUrl(null, status) });
 
-test('what can be emptied is the same in the API and in the rest of the add-on', () => {
+test('the kinds that can be emptied are the same in the API and in the rest of the add-on', () => {
     assert.deepEqual(data(value_of('EMPTY_KINDS')), EMPTY_KINDS);
 });
 
@@ -103,7 +103,12 @@ test('every status has a text', () => {
     assert.equal(status_text('timeout', 600000), 'did not finish within 10 minutes');
     assert.equal(status_text('missing'), 'folder no longer exists');
     assert.equal(status_text('offline'), 'Thunderbird is offline');
+    assert.equal(status_text('delete_failed'), 'the messages could not be deleted');
     assert.equal(status_text('kept'), 'the server did not delete all messages');
+    assert.equal(status_text(0x80550005), 'the folder index could not be rebuilt');
+    assert.equal(status_text(0x80550006), 'the folder index could not be rebuilt');
+    assert.equal(status_text(0x80520010), 'not enough free disk space');
+    assert.equal(status_text(0x80004001), 'not supported for this account type');
     assert.equal(status_text(0x80470002), 'error 0x80470002');
     assert.equal(status_text('some other reason'), 'some other reason');
 });
@@ -216,7 +221,7 @@ test('nothing is started twice', async () => {
     assert.equal((await wait_until_idle(api)).result.trigger, 'manual');
 });
 
-test('listeners to folders do not stay behind', async () => {
+test('no listener to folders stays behind after a spam folder of Exchange was emptied', async () => {
     const junk = create_folder('a://junk', {
         flags: 16,
         server: { type: 'ews' },

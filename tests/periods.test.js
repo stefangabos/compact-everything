@@ -1,4 +1,4 @@
-import './messenger.js';
+import './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load_date_format } from '../extension/popup/dates.js';

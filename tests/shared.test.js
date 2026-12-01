@@ -1,4 +1,4 @@
-import './messenger.js';
+import './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compare_versions, HOMEPAGE_URL } from '../extension/shared/add_on.js';
@@ -32,8 +32,20 @@ test('a share of the work is rounded down, so only all of it is 100', () => {
 
 test('settings that are missing get their defaults', () => {
     const defaults = with_defaults();
-    assert.equal(defaults.schedule.frequency, 'off');
-    assert.equal(defaults.empty_trash, false);
+    assert.deepEqual(defaults, {
+        show_label: true,
+        history_range: '12m',
+        empty_trash: false,
+        empty_junk: false,
+        schedule: {
+            frequency: 'off',
+            time: '03:00',
+            weekdays: [1],
+            month_day: 1,
+            empty_trash: false,
+            empty_junk: false,
+        },
+    });
     assert.deepEqual(with_defaults(null), defaults);
     assert.deepEqual(with_defaults({ schedule: null }), defaults);
 });

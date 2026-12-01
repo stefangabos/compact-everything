@@ -1,4 +1,4 @@
-import './messenger.js';
+import './environment.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -42,11 +42,16 @@ test('a range leaves out the version it starts from', () => {
     assert.deepEqual(shown('3.0'), []);
 });
 
+test('a version that is in the changelog twice shows once', () => {
+    const versions = [{ version: '1.9', items: ['first'] }, { version: '1.9', items: ['second'] }];
+    assert.deepEqual(versions_to_show(versions, '1.9'), [versions[0]]);
+});
+
 test('links and code show as plain text', () => {
     assert.equal(plain_text('see [the page](https://example.org) and `code`'), 'see the page and code');
 });
 
-test('the changelog of the add-on has notes for its version, and for every version', () => {
+test('every version in the changelog of the add-on has notes, and its own version is there', () => {
     const versions = parse_changelog(read('CHANGELOG.md'));
     const { version } = JSON.parse(read('extension/manifest.json'));
     assert.equal(versions_to_show(versions, version).length, 1);
