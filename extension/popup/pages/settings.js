@@ -1,0 +1,30 @@
+/* global shared */
+
+// the page of the settings
+
+import { element, guarded, log_error } from '../dom.js';
+import { open_only_page, request_page } from '../pages.js';
+import { change_settings, settings, settings_known, store_settings } from '../stored.js';
+import { render_schedule_controls, render_schedule_status } from './schedule.js';
+
+export function open_settings() {
+    request_page();
+    element('settings_error').hidden = settings_known;
+    element('show_label_setting').checked = settings.show_label;
+    render_schedule_controls();
+    render_schedule_status().catch(log_error);
+    element('version_value').textContent = 'version ' + messenger.runtime.getManifest().version;
+    open_only_page('settings');
+}
+
+// the background page watches this setting and updates the toolbar button
+element('show_label_setting').addEventListener('change', guarded(async event => {
+    change_settings({ show_label: event.target.checked });
+    await store_settings();
+}));
+
+element('github_link').href = shared.homepage_url;
+element('github_link').addEventListener('click', guarded(async event => {
+    event.preventDefault();
+    await messenger.windows.openDefaultBrowser(shared.homepage_url);
+}));
