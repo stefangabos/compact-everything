@@ -6,7 +6,7 @@ import { latest_first, stored_runs } from '../../shared/stored.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { top_page } from '../pages.js';
-import { change_settings, current_settings, read_storage, store_settings } from '../stored.js';
+import { change_settings, current_settings, is_schedule_moved, read_storage, store_settings } from '../stored.js';
 import { WEEK_DAYS, weekdays_summary } from '../week_days.js';
 
 // the checkboxes of the days of the week and the days of the month are built once: days 1 to 28, as later days do not
@@ -97,7 +97,7 @@ async function render_schedule_status() {
     }
     const now = Date.now();
     const parts = [];
-    const state = stored.schedule_state && stored.schedule_state.since
+    const state = stored.schedule_state && stored.schedule_state.since && !is_schedule_moved()
         ? stored.schedule_state
         : { since: now, anchor: null };
     // automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
@@ -115,9 +115,7 @@ async function render_schedule_status() {
     element('schedule_status').textContent = parts.join('\n');
 }
 
-// a change to when runs happen starts the schedule over from the moment of the change, so the first run is the next
-// time that comes; changing only what to empty keeps the schedule as it is. a cleared time field keeps the stored time,
-// and the last ticked day of the week cannot be unticked
+// a cleared time field keeps the time there was, and the last ticked day of the week cannot be unticked
 async function save_schedule() {
     const previous = current_settings().schedule;
     const time = /^\d{2}:\d{2}$/.test(element('schedule_time').value) ? element('schedule_time').value : previous.time;
@@ -132,12 +130,7 @@ async function save_schedule() {
         empty_junk: element('schedule_empty_junk').checked,
     };
     change_settings({ schedule });
-    const others = {};
-    const timing = value => [value.frequency, value.time, value.weekdays.join(','), value.month_day].join('|');
-    if (timing(schedule) !== timing(previous)) {
-        others.schedule_state = { since: Date.now(), anchor: null };
-    }
-    await store_settings(others);
+    await store_settings();
     render_schedule_controls();
     await render_schedule_status();
 }

@@ -1,10 +1,14 @@
 // what the popup has read from storage, and the settings it stores
 
 import { log_error } from '../shared/log.js';
+import { has_same_slots } from '../shared/schedule.js';
 import { with_defaults } from '../shared/settings.js';
 
 let last_result = null;
+
+// the settings with the changes made to them, and as they are in storage
 let settings = with_defaults();
+let settings_in_storage = settings;
 
 // settings are stored only over ones that could be read
 let settings_read = false;
@@ -38,6 +42,7 @@ export async function load_stored() {
     settings_read = Boolean(found);
     last_result = stored.last_result || null;
     settings = with_defaults(stored.settings);
+    settings_in_storage = settings;
     return stored;
 }
 
@@ -53,10 +58,21 @@ export function change_settings(changes) {
     settings = { ...settings, ...changes };
 }
 
-// stores the settings, together with anything else that has to change with them
-export async function store_settings(others = {}) {
+// whether the schedule runs at other times than the one in storage
+export function is_schedule_moved() {
+    return !has_same_slots(settings.schedule, settings_in_storage.schedule);
+}
+
+// stores the settings. a change to when runs happen starts the schedule over from the moment it is stored, so the first
+// run is the next time that comes; changing only what to empty keeps the schedule as it is
+export async function store_settings() {
     if (!settings_read) {
         throw new Error('the stored settings could not be read, so they are left as they are');
     }
-    await messenger.storage.local.set({ settings, ...others });
+    const values = { settings };
+    if (is_schedule_moved()) {
+        values.schedule_state = { since: Date.now(), anchor: null };
+    }
+    await messenger.storage.local.set(values);
+    settings_in_storage = values.settings;
 }

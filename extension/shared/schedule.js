@@ -16,6 +16,12 @@ function runs_on(schedule, date) {
     return false;
 }
 
+// whether two schedules run at the same times
+export function has_same_slots(first, second) {
+    const timing = ({ frequency, time, weekdays, month_day }) => [frequency, time, weekdays, month_day].join('|');
+    return timing(first) === timing(second);
+}
+
 // the slot of a schedule on a day, at the chosen time; built from local date parts, so a change to or from summer time
 // keeps the clock time
 function slot_on(schedule, year, month, day) {
