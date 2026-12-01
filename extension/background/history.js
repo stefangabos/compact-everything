@@ -1,18 +1,17 @@
 // the results of the runs that have ended, kept in storage
 
+import { log_error } from '../shared/log.js';
 import { history_start } from '../shared/runs.js';
 
-let last_saved_finish = null;
+// a result that cannot be stored, as when the disk is full, is tried again this often, up to this many times
+const RETRY_MS = 60 * 1000;
+const RETRY_COUNT = 60;
 
-// the result of the last finished run is kept in storage so it survives a restart of Thunderbird, and added to the
-// history, which drops runs older than the months it keeps; a history that does not exist yet starts with the last
-// result stored before it
-export async function remember_result(state) {
-    if (state.phase !== 'done' || !state.result || state.result.finished_at === last_saved_finish) {
-        return;
-    }
-    const result = state.result;
-    last_saved_finish = result.finished_at;
+let last_remembered_at = null;
+
+// the result of a run is kept as the last one, so it survives a restart of Thunderbird, and added to the history, which
+// drops runs older than the months it keeps; a history that does not exist yet starts with the last result before it
+async function store_result(result) {
     const stored = await messenger.storage.local.get(['history', 'last_result']);
     let history = stored.history;
     if (!Array.isArray(history)) {
@@ -31,14 +30,35 @@ export async function remember_result(state) {
         stopped: result.stopped,
     });
     const oldest = history_start(Date.now());
-    await messenger.storage.local.set({
-        last_result: {
+    const values = { history: history.filter(entry => entry.finished_at >= oldest) };
+    // a result that was tried again can come after the one of a later run
+    if (!stored.last_result || stored.last_result.finished_at < result.finished_at) {
+        values.last_result = {
             recovered_bytes: result.recovered_bytes,
             emptied_messages: result.emptied_messages,
             folder_count: result.folder_count,
             finished_at: result.finished_at,
             stopped: result.stopped,
-        },
-        history: history.filter(entry => entry.finished_at >= oldest),
-    });
+        };
+    }
+    await messenger.storage.local.set(values);
+}
+
+async function store_or_retry(result, retries_left) {
+    try {
+        await store_result(result);
+    } catch (error) {
+        log_error(error);
+        if (retries_left > 0) {
+            setTimeout(store_or_retry, RETRY_MS, result, retries_left - 1);
+        }
+    }
+}
+
+// keeps the result of a run that has ended, once
+export async function remember_result(state) {
+    if (state.phase === 'done' && state.result && state.result.finished_at !== last_remembered_at) {
+        last_remembered_at = state.result.finished_at;
+        await store_or_retry(state.result, RETRY_COUNT);
+    }
 }
