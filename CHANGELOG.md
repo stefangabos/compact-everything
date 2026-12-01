@@ -6,6 +6,7 @@
 - fixed "emptied 0 messages" being shown when nothing could be emptied
 - the settings page says when changes could not be saved
 - "try again" keeps the focus when reading the accounts fails again, and screen readers read out why
+- fixed the header of the popup jumping on its first opening
 - fixed the popup staying on "looking at your accounts" after an update in rare cases
 - fixed automatic runs starting right away after a schedule that could not be saved at first was saved later
 

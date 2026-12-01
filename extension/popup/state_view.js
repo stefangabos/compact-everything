@@ -33,7 +33,8 @@ function view_for(state) {
 function render_summary(state) {
     const scan = state.scan;
     if (!scan) {
-        element('summary').textContent = ' ';
+        // a space that keeps the height of the line, as a plain one does not
+        element('summary').textContent = '\u00a0';
         return;
     }
     // after a run the size on disk is the scanned size minus what compacting recovered; the scan made after emptying
