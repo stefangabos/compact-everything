@@ -1,0 +1,77 @@
+/* the title, the update pill, the buttons of the pages and the summary */
+
+/* the title and the icons keep their size, the update pill gives way */
+.title_row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.title_row h1,
+.title_row .icon_button {
+    flex: none;
+    white-space: nowrap;
+}
+
+/* small pill next to the heading, shown after an update until the release notes have been opened */
+.update_pill {
+    --hover_background: var(--badge_fill);
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 2px 7px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--badge_fill);
+    color: var(--pill_text);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.update_pill:hover:not(:disabled) {
+    filter: brightness(0.96);
+}
+
+/* the margins keep the header as high as its title and the icons as close as their size, whatever the buttons take */
+.icon_button {
+    width: auto;
+    margin: -2px 0 -2px auto;
+    padding: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    line-height: 0;
+}
+
+.icon_button:hover:not(:disabled) {
+    background: var(--track);
+    color: var(--text);
+}
+
+.icon_button:focus-visible {
+    outline-offset: 0;
+}
+
+/* the page that is open, with the same look when pointed at, as the pointer is still there after the click */
+.icon_button[aria-pressed="true"],
+.icon_button[aria-pressed="true"]:hover {
+    background: var(--badge_fill);
+    color: var(--accent);
+}
+
+/* the first icon button takes the free space of the title row, the one after it sits right next to it, with its icon
+   at the edge of the content */
+.icon_button + .icon_button {
+    margin-right: -7px;
+    margin-left: -2px;
+}
+
+#summary {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

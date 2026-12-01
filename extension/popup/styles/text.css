@@ -1,0 +1,64 @@
+/* kinds of text */
+
+.muted {
+    color: var(--muted);
+}
+
+/* text for screen readers only */
+.visually_hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.small {
+    font-size: 12px;
+}
+
+.figure {
+    display: grid;
+    gap: 2px;
+}
+
+.label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.big,
+.total {
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+.big {
+    font-size: 32px;
+    font-variant-numeric: tabular-nums;
+}
+
+.total {
+    font-size: 24px;
+}
+
+.accent {
+    color: var(--good);
+}
+
+/* a text with line breaks of its own */
+.lines {
+    white-space: pre-line;
+}
+
+.error {
+    color: var(--error);
+}
+
+/* same weight and size as the headings of the settings page */
+.label.error {
+    font-size: 13px;
+    font-weight: 600;
+}

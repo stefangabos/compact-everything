@@ -21,7 +21,7 @@
         <p id="summary" class="muted small">&nbsp;</p>
     </header>
 
-    <section id="view_settings" class="settings_view" hidden>
+    <section id="view_settings" class="page" hidden>
         <p id="settings_error" class="error small" hidden>your settings could not be read, changes to them are not kept</p>
         <div>
             <h2 class="group_heading">toolbar button</h2>
@@ -73,7 +73,7 @@
         </div>
         <div>
             <h2 class="group_heading">about</h2>
-            <ul class="info_rows">
+            <ul class="about_rows">
                 <li id="version_value"></li>
                 <li><button id="check_updates_button" class="text_link" type="button" aria-live="polite">check for updates</button></li>
                 <li><button id="release_notes_button" class="text_link" type="button">release notes</button></li>
@@ -84,7 +84,7 @@
         <button id="settings_back_button" type="button">back</button>
     </section>
 
-    <section id="view_history" class="settings_view" hidden>
+    <section id="view_history" class="page" hidden>
         <div>
             <h2 class="group_heading history_heading">
                 <label for="history_range">last</label>
@@ -163,7 +163,7 @@
             <span id="running_count"></span>
             <span id="running_percent" class="muted"></span>
         </div>
-        <ul id="running_current" class="current small"></ul>
+        <ul id="running_current" class="current_folders small"></ul>
         <button id="stop_button" type="button">stop</button>
         <p id="running_hint" class="muted small"></p>
     </section>

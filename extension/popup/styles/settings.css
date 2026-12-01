@@ -1,0 +1,137 @@
+/* the page of the settings */
+
+/* a line between the groups of the settings page */
+#view_settings {
+    gap: 16px;
+}
+
+#view_settings > div + div {
+    padding-top: 16px;
+    border-top: 1px solid var(--separator);
+}
+
+/* the automatic runs group keeps its rows close together, like the lists of the other groups */
+.schedule_group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+/* a minimum font size that leaves no room for the chosen days is the only one that breaks the line */
+.schedule_group {
+    container-type: inline-size;
+}
+
+.schedule_group h2 {
+    margin-bottom: -2px;
+}
+
+/* frequency, day and time read as one sentence, on one line; chosen days that do not fit are cut short */
+.schedule_row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+}
+
+.schedule_part {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+#schedule_weekdays_part,
+.day_picker {
+    min-width: 0;
+}
+
+@container (width < 12lh) {
+    .schedule_row {
+        flex-wrap: wrap;
+    }
+}
+
+/* hour and minute, for when the time field of the system cannot show the hours the way Thunderbird does */
+.time_dropdowns {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.time_dropdowns[hidden],
+#schedule_time[hidden] {
+    display: none;
+}
+
+.schedule_part[hidden] {
+    display: none;
+}
+
+/* the days of the week open as a list of checkboxes under a field that shows the chosen ones */
+.day_picker {
+    position: relative;
+}
+
+.day_picker summary {
+    margin: 0;
+    overflow: hidden;
+    line-height: max(22px, 1lh);
+    list-style: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.day_picker summary::-webkit-details-marker {
+    display: none;
+}
+
+.day_picker[open] summary {
+    margin-bottom: 0;
+}
+
+.day_picker_panel {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 4px);
+    left: 0;
+    display: grid;
+    gap: 8px;
+    min-width: 150px;
+    padding: 8px 10px;
+    border: 1px solid var(--raised_border);
+    border-radius: 6px;
+    background: var(--raised);
+    box-shadow: var(--raised_shadow);
+}
+
+/* two rows of two, the version and the check for updates first, and the copyright under them; the second column has
+   room for the status of a check */
+.about_rows {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+}
+
+.about_rows li {
+    font-size: 12px;
+}
+
+.about_rows .whole_row {
+    grid-column: 1 / -1;
+}
+
+/* the button that checks for updates shows the status in its own place, size and line, so nothing around it moves */
+#check_updates_button {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: top;
+}
+
+#check_updates_button.status {
+    color: var(--muted);
+    cursor: default;
+    text-decoration: none;
+}

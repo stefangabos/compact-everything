@@ -1,0 +1,49 @@
+/* every color, for the light and for the dark theme */
+:root {
+    color-scheme: light dark;
+
+    /* the page */
+    --background: light-dark(#ffffff, #1f1e25);
+    --text: light-dark(#1c1b22, #f4f4f6);
+    --muted: light-dark(#6b6b76, #a3a3ad);
+    --line: light-dark(#e4e4ea, #35343c);
+    --line_strong: light-dark(#d0d0d8, #46454e);
+    --separator: light-dark(#f0f0f0, #2c2b33);
+
+    /* controls */
+    --accent: light-dark(#2a6ad9, #5b93f0);
+    --accent_bright: light-dark(#307afa, #69a9ff);
+    --accent_text: light-dark(#ffffff, #0d1b33);
+    --field_border: light-dark(#8f8f9d, #74737f);
+    --pill_text: light-dark(#1f56b8, #a9c7ff);
+
+    /* bars, badges and scroll boxes */
+    --track: light-dark(#ececf1, #35343c);
+    --stub: light-dark(#c9c9d3, #4a4952);
+    --badge_background: light-dark(#eef0f4, #2c2b33);
+    --badge_fill: light-dark(#d4e2fb, #2b3f66);
+    --share_fill: light-dark(#c3d6f8, #34518a);
+    --scroll_thumb: light-dark(#8f8f9d, #74737f);
+
+    /* what lies on top of the page */
+    --raised: light-dark(#ffffff, #2a2930);
+    --raised_border: light-dark(#e4e4ea, #46454e);
+
+    /* what went well and what did not */
+    --good: light-dark(#16794a, #5dd39e);
+    --bad: light-dark(#c4314b, #ff8a9b);
+    --error: light-dark(#c40000, #ff6b6b);
+}
+
+/* an image and a shadow that is not only darker, which light-dark() is not for */
+:root {
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b6b76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --raised_shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a3ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        --raised_shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+}

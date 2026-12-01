@@ -1,0 +1,72 @@
+/* the page and the elements in it, whatever they are used for */
+
+* {
+    box-sizing: border-box;
+}
+
+/* the scrollbars that are left to the system, sideways in lists and of the whole popup, have the same color */
+:root {
+    scrollbar-color: var(--scroll_thumb) transparent;
+    scrollbar-width: thin;
+}
+
+/* the ring around what has the focus, when it got there with the keyboard */
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* a view has the focus only until the next press of Tab, and no use for a ring */
+section:focus-visible {
+    outline: none;
+}
+
+body {
+    margin: 0;
+    overflow-x: hidden;
+    background: var(--background);
+    color: var(--text);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* 340px sets the popup width, max-width lets it shrink when a vertical scrollbar takes part of the popup */
+main {
+    width: 340px;
+    max-width: 100%;
+    padding: 16px;
+}
+
+/* minmax(0, 1fr) keeps the column at the popup width, however long the names in it */
+section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+}
+
+section[hidden] {
+    display: none;
+}
+
+h1 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+h2 {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+p {
+    margin: 0;
+}
+
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

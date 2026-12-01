@@ -1,0 +1,26 @@
+/* the view before a run */
+
+/* the emptying options sit between the estimate and the button, each message count aligned to the right; the extra
+   margin makes the space around them look the same as the space between the summary and the estimate */
+.empty_options {
+    display: grid;
+    gap: 8px;
+    margin: 6px 0;
+}
+
+.option_count {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+/* a rescan dims the numbers it is about to replace; one that ends within the delay leaves them as they are */
+.refreshing #ready_estimate,
+.refreshing .option_count,
+.refreshing #start_button {
+    transition: opacity 0.15s ease 0.2s;
+}
+
+.refreshing #ready_estimate,
+.refreshing .option_count {
+    opacity: 0.45;
+}

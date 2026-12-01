@@ -1,0 +1,191 @@
+/* lists of rows with a name and a value, and the boxes long ones scroll in */
+
+.account,
+.separator {
+    color: var(--muted);
+}
+
+/* result lists scroll sideways on their own, the byte badges stay pinned to the right edge above the text */
+.list {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    isolation: isolate;
+}
+
+.list ul {
+    width: max-content;
+    min-width: 100%;
+}
+
+.list li {
+    display: flex;
+    align-items: center;
+    padding: 5px 0 6px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+}
+
+.list li:last-child {
+    border-bottom: 0;
+}
+
+.list .name {
+    flex: 1 0 auto;
+    padding-right: 14px;
+    white-space: nowrap;
+}
+
+.list .value {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    padding-left: 4px;
+    background: var(--background);
+}
+
+.list .value::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    width: 18px;
+    background: linear-gradient(to right, transparent, var(--background));
+    pointer-events: none;
+}
+
+.badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--badge_background);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* the pills of a list with shares have the same width, so the fills of its rows compare; a small share keeps a fill
+   that can be seen, and no share has none */
+.badge.share {
+    position: relative;
+    isolation: isolate;
+    min-width: 72px;
+    overflow: hidden;
+    text-align: center;
+}
+
+.badge.share::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 auto 0 0;
+    width: var(--share, 0);
+    border-radius: inherit;
+    background: var(--share_fill);
+}
+
+/* a second, smaller line under the name of a list row */
+.list .detail {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* long lists scroll inside a box of their own, so what is above and below them stays in place, and rows fade out at the
+   end that has more to scroll to. a thumb that looks the same on every system replaces the scrollbar, in the padding of
+   the popup, where it does not cover the list */
+.scroll_frame {
+    position: relative;
+    container-type: inline-size;
+}
+
+.scroll_thumb {
+    position: absolute;
+    top: 0;
+    right: -13px;
+    width: 10px;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    background: var(--scroll_thumb) padding-box;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    touch-action: none;
+}
+
+.scroll_frame:hover .scroll_thumb,
+.scroll_thumb.active {
+    opacity: 1;
+}
+
+.scroll_box {
+    --fade_top: 0px;
+    --fade_bottom: 0px;
+    max-height: 206px;
+    margin-right: -14px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--fade_top),
+        #000 calc(100% - var(--fade_bottom)),
+        transparent
+    );
+}
+
+/* the box clips and fades what is around it, so its ring is around its frame */
+.scroll_box:focus-visible {
+    outline: none;
+}
+
+.scroll_frame:has(.scroll_box:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.list:focus-visible {
+    outline-offset: -2px;
+}
+
+.scroll_box.more_above {
+    --fade_top: 26px;
+}
+
+.scroll_box.more_below {
+    --fade_bottom: 26px;
+}
+
+.scroll_box .list {
+    width: 100cqi;
+}
+
+/* the rows of long lists wrap, so all of their text can be read, and end before the fade at the pills */
+.scroll_box .list ul {
+    width: auto;
+}
+
+.scroll_box .list .name {
+    flex: 1;
+    min-width: 0;
+    padding-right: 18px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+details.failed summary {
+    color: var(--bad);
+}
+
+/* the folders that failed have no pills */
+.failed .list .name {
+    padding-right: 0;
+}
+
+.failed .list .detail {
+    color: var(--bad);
+}

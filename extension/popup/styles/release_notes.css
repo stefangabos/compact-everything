@@ -1,0 +1,23 @@
+/* the page of the release notes */
+
+.release_notes {
+    display: grid;
+    gap: 14px;
+}
+
+.release_notes h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.release_notes ul {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    list-style: disc;
+}
+
+.release_notes li {
+    margin: 4px 0;
+    font-size: 12px;
+}

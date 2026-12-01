@@ -1,0 +1,126 @@
+/* buttons, links, fields, rows with a checkbox and what opens */
+
+button {
+    --hover_background: color-mix(in srgb, var(--text) 5%, transparent);
+    --hover_border: var(--muted);
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--line_strong);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    border-color: var(--hover_border);
+    background: var(--hover_background);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+button.primary {
+    --hover_background: var(--accent);
+    --hover_border: var(--accent);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent_text);
+}
+
+button.primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.text_link {
+    color: var(--accent);
+    font-size: 12px;
+    text-decoration: none;
+}
+
+/* a button that acts in the popup, with the look of a link */
+button.text_link {
+    --hover_background: transparent;
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-weight: 400;
+    line-height: inherit;
+    text-align: left;
+}
+
+button.text_link:active:not(:disabled) {
+    transform: none;
+}
+
+.text_link:hover {
+    text-decoration: underline;
+}
+
+details summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+summary h2 {
+    display: inline;
+    margin: 0;
+    color: inherit;
+}
+
+details[open] summary {
+    margin-bottom: 4px;
+}
+
+/* every field has the same height, border and corners, and takes the font of the text it sits in; it grows with the
+   minimum font size of Thunderbird, which only the height of a line follows */
+.field {
+    min-height: 24px;
+    padding: 0 5px;
+    border: 1px solid var(--field_border);
+    border-radius: 5px;
+    background-color: var(--background);
+    color: var(--text);
+    font: inherit;
+}
+
+/* the same arrow for the native dropdowns and for the picker of the days of the week */
+.dropdown {
+    appearance: none;
+    padding-right: 20px;
+    background-image: var(--chevron);
+    background-position: right 6px center;
+    background-repeat: no-repeat;
+    background-size: 8px 5px;
+}
+
+.setting_row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.setting_row[hidden] {
+    display: none;
+}
+
+.setting_row:has(input:disabled) {
+    cursor: default;
+}
+
+.setting_row input {
+    margin: 0;
+    accent-color: var(--accent);
+}

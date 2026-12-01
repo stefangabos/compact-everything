@@ -1,0 +1,100 @@
+/* the view of a run, and the bar it shares with the one of a scan */
+
+.bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--track);
+    overflow: hidden;
+}
+
+.bar_fill {
+    width: 0;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+}
+
+/* a part of the bar moves along it while there is no share of the work to show */
+.indeterminate .bar_fill {
+    width: 30%;
+    border-radius: inherit;
+    animation: sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes sweep {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(334%);
+    }
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.current_folders {
+    min-height: calc(var(--rows, 1) * 1lh);
+}
+
+.current_folders li {
+    display: flex;
+    align-items: center;
+}
+
+/* with no room for all of it, the account of a folder is cut short before the folder, and keeps its beginning */
+.current_folders .name {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    white-space: pre;
+}
+
+.current_folders .account,
+.current_folders .folder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.current_folders .separator,
+.current_folders .folder {
+    flex: none;
+}
+
+.current_folders .folder {
+    max-width: calc(100% - 6em);
+}
+
+.current_folders .elapsed {
+    flex: none;
+    padding-left: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.current_folders li::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.3;
+    }
+}
+
+/* while a run stops, the button shows its status, which stays as readable as any other text */
+#stop_button:disabled {
+    opacity: 1;
+    color: var(--muted);
+}

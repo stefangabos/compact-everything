@@ -1,0 +1,175 @@
+/* the page of the history */
+
+/* the period of the history is picked in its heading, in the heading's own type */
+.history_heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* the total of the period leads the page, smaller than the figure of the other views and on one line with its label */
+.history_totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+}
+
+.history_totals[hidden] {
+    display: none;
+}
+
+/* why the chart is empty, in the room of the bars, above where their value bubbles show */
+.chart_frame {
+    position: relative;
+}
+
+.history_empty {
+    position: absolute;
+    inset: 0 0 50px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.history_empty[hidden] {
+    display: none;
+}
+
+/* one bar per day or per month, oldest on the left; heights follow the largest bar and an empty one keeps a thin
+   stub. the number of columns and the space between them come from the chosen period */
+.chart {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 12), minmax(0, 1fr));
+    gap: var(--gap, 4px);
+    height: 110px;
+}
+
+.chart_column {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.chart_bar_area {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+}
+
+.chart_bar {
+    position: relative;
+    width: 100%;
+    min-height: 2px;
+    border-radius: var(--radius, 3px) var(--radius, 3px) 0 0;
+    background: var(--accent);
+}
+
+.chart_bar.empty {
+    background: var(--stub);
+}
+
+.chart_column:focus {
+    outline: none;
+}
+
+/* the bar pointed at sits above its neighbours, so its value bubble is not covered by the bars after it */
+.chart_column:hover,
+.chart_column:focus {
+    position: relative;
+    z-index: 2;
+}
+
+.chart_column:hover .chart_bar,
+.chart_column:focus-visible .chart_bar {
+    background: var(--accent_bright);
+}
+
+.chart_column:focus-visible .chart_bar {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.chart_column:focus-visible .chart_label {
+    color: var(--text);
+}
+
+.chart_column:hover .chart_bar.empty,
+.chart_column:focus-visible .chart_bar.empty {
+    background: var(--field_border);
+}
+
+/* the value of a bar, in a small bubble above it, centered or lined up with the chart's edge near its ends */
+.chart_value {
+    display: none;
+    position: absolute;
+    z-index: 3;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 7px;
+    border: 1px solid var(--raised_border);
+    border-radius: 6px;
+    background: var(--raised);
+    box-shadow: var(--raised_shadow);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.chart_value.from_start {
+    left: 0;
+    transform: none;
+    text-align: left;
+}
+
+.chart_value.from_end {
+    right: 0;
+    left: auto;
+    transform: none;
+    text-align: right;
+}
+
+.chart_value strong {
+    display: block;
+}
+
+.chart_value span {
+    color: var(--muted);
+}
+
+.chart_column:hover .chart_value,
+.chart_column:focus .chart_value {
+    display: block;
+}
+
+/* a label wider than its bar stays centered under it */
+.chart_label {
+    display: flex;
+    justify-content: center;
+    min-height: 10px;
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+/* with bars narrower than their labels, the first and the last label line up with the edges of the chart */
+.chart.narrow .chart_column:first-child .chart_label {
+    justify-content: flex-start;
+}
+
+.chart.narrow .chart_column:last-child .chart_label {
+    justify-content: flex-end;
+}
+
+.chart_label.current {
+    color: var(--text);
+    font-weight: 600;
+}
