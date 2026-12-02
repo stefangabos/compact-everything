@@ -18,9 +18,12 @@ function render_current(entries, parallel_accounts) {
     current.style.setProperty('--rows', String(Math.max(1, parallel_accounts)));
     current.replaceChildren(...entries.map(entry => {
         const name = create('span', 'name', ...folder_name_parts(entry));
-        const item = create('li', entry.on_server ? 'on_server' : '', name, create('span', 'elapsed muted'));
+        const item = create('li', '', name, create('span', 'elapsed muted'));
         item.title = name.textContent;
         item.dataset.started_at = entry.started_at;
+        if (entry.on_server) {
+            item.dataset.on_server = 'true';
+        }
         return item;
     }));
     render_elapsed();
@@ -34,7 +37,7 @@ function render_elapsed() {
         const elapsed = Date.now() - Number(item.dataset.started_at);
         const slow = elapsed >= SLOW_FOLDER_MS;
         item.querySelector('.elapsed').textContent = slow ? format_duration(elapsed) : '';
-        waiting = waiting || (slow && item.classList.contains('on_server'));
+        waiting = waiting || (slow && 'on_server' in item.dataset);
     }
     element('running_hint').textContent = waiting
         ? 'waiting for the server, which can take a few minutes; safe to close this popup'
@@ -54,38 +57,31 @@ function render_stop_button(state) {
 }
 
 // the share of the work that is done, on the bar and for screen readers
-function render_progress(percent) {
+function render_progress(percent, count) {
     element('running_bar').style.width = percent + '%';
     element('running_percent').textContent = percent + '%';
     element('running_progress').setAttribute('aria-valuenow', String(percent));
-    element('running_progress').setAttribute('aria-valuetext', percent + '%, ' + element('running_count').textContent);
+    element('running_progress').setAttribute('aria-valuetext', percent + '%, ' + count);
 }
 
-function count_of(work) {
-    return work.done.toLocaleString() + ' of ' + format_count(work.total, 'folder');
-}
-
-function render_emptying(emptying) {
-    element('running_label').textContent = 'emptied so far';
-    element('running_recovered').textContent = format_count(emptying.emptied_messages, 'message');
-    element('running_count').textContent = 'emptying ' + empty_kinds_text(emptying.kinds) + ': ' + count_of(emptying);
-}
-
-function render_compacting(progress) {
-    element('running_label').textContent = 'recovered so far';
-    element('running_recovered').textContent = format_bytes(progress.recovered_bytes);
-    element('running_count').textContent = count_of(progress);
+// what the emptying has emptied so far and the compacting has recovered, and how many of their folders are done
+function work_texts({ is_emptying, work }) {
+    const count = work.done.toLocaleString() + ' of ' + format_count(work.total, 'folder');
+    if (is_emptying) {
+        const figure = format_count(work.emptied_messages, 'message');
+        return { label: 'emptied so far', figure, count: 'emptying ' + empty_kinds_text(work.kinds) + ': ' + count };
+    }
+    return { label: 'recovered so far', figure: format_bytes(work.recovered_bytes), count };
 }
 
 export function render_running(state) {
-    const { is_emptying, work } = running_part(state);
-    if (is_emptying) {
-        render_emptying(work);
-    } else {
-        render_compacting(work);
-    }
-    render_progress(percent_done(work));
-    render_current(work.current, state.scan.parallel_accounts);
+    const part = running_part(state);
+    const { label, figure, count } = work_texts(part);
+    element('running_label').textContent = label;
+    element('running_recovered').textContent = figure;
+    element('running_count').textContent = count;
+    render_progress(percent_done(part.work), count);
+    render_current(part.work.current, state.scan.parallel_accounts);
     render_stop_button(state);
 }
 

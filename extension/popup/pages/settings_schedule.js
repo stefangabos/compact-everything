@@ -12,9 +12,8 @@ import { WEEK_DAYS, weekdays_summary } from '../week_days.js';
 // the days of the month that are in every month
 const MONTH_DAYS = 28;
 
-// the checkboxes of the days of the week and the days of the month are built once: the days that are in every month,
-// and the month's last day
-function build_schedule_choices() {
+// the checkboxes of the days of the week, which get their names later
+function build_weekday_boxes() {
     const panel = element('schedule_weekdays_panel');
     for (const day of WEEK_DAYS) {
         const checkbox = create('input');
@@ -23,11 +22,19 @@ function build_schedule_choices() {
         checkbox.addEventListener('change', guarded(save_schedule));
         panel.append(create('label', 'setting_row', checkbox, create('span')));
     }
+}
+
+// the days that are in every month, and the month's last day
+function build_month_days() {
     const month_day = element('schedule_month_day');
     for (let day = 1; day <= MONTH_DAYS; day++) {
         month_day.append(new Option(String(day), String(day)));
     }
     month_day.append(new Option('last', 'last'));
+}
+
+// the hours and minutes of the dropdowns that can take the place of the time field
+function build_time_dropdowns() {
     for (const [id, count] of [['schedule_hour', 24], ['schedule_minute', 60]]) {
         for (let number = 0; number < count; number++) {
             const text = String(number).padStart(2, '0');
@@ -148,7 +155,9 @@ export function show_schedule() {
     render_schedule_status().catch(log_error);
 }
 
-build_schedule_choices();
+build_weekday_boxes();
+build_month_days();
+build_time_dropdowns();
 
 for (const id of [
     'schedule_frequency',
