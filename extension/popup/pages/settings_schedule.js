@@ -93,6 +93,16 @@ function render_schedule_controls() {
     element('schedule_empty_junk').checked = schedule.empty_junk;
 }
 
+// automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
+function next_run_text(schedule, state) {
+    const now = Date.now();
+    const run_at = next_run(schedule, state && state.since ? state : new_schedule_state(now), now);
+    if (run_at > now) {
+        return 'next run: ' + format_date(run_at, { weekday: 'short' });
+    }
+    return navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again';
+}
+
 // the next automatic run comes from the same schedule maths the background page uses, the last one from the history;
 // the line stays hidden while runs are off
 async function render_schedule_status() {
@@ -105,23 +115,16 @@ async function render_schedule_status() {
     if (!stored) {
         return;
     }
-    const now = Date.now();
     const parts = [];
-    const state = stored.schedule_state && stored.schedule_state.since && !is_schedule_moved()
-        ? stored.schedule_state
-        : new_schedule_state(now);
-    // automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
-    const run_at = next_run(schedule, state, now);
-    if (run_at > now) {
-        parts.push('next run: ' + format_date(run_at, { weekday: 'short' }));
-    } else {
-        parts.push(navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again');
+    // a schedule that could not be saved has no next run, as automatic runs follow the saved one
+    if (!is_schedule_moved()) {
+        parts.push(next_run_text(schedule, stored.schedule_state));
     }
     const automatic_runs = stored_runs(stored).filter(entry => entry.trigger === 'automatic').sort(latest_first);
     if (automatic_runs.length) {
         parts.push('last automatic run: ' + format_date(automatic_runs[0].finished_at));
     }
-    element('schedule_status').hidden = false;
+    element('schedule_status').hidden = parts.length === 0;
     element('schedule_status').textContent = parts.join('\n');
 }
 
