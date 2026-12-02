@@ -33,9 +33,9 @@ function thunderbird_date_format() {
     if (language === 'en') {
         locales.push('en-GB');
     }
-    const with_dates = locales.filter(locale => day_first === null || is_day_first(locale) === day_first);
-    const locale = with_dates.find(candidate => locale_hour_cycle(candidate) === hour_cycle);
-    return { locale: locale || with_dates[0] || locales[0], hour_cycle };
+    const in_date_order = locales.filter(locale => day_first === null || is_day_first(locale) === day_first);
+    const locale = in_date_order.find(candidate => locale_hour_cycle(candidate) === hour_cycle);
+    return { locale: locale || in_date_order[0] || locales[0], hour_cycle };
 }
 
 this.date_format = class extends ExtensionCommon.ExtensionAPI {

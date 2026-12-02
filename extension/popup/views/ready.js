@@ -33,7 +33,7 @@ function render_options(scan, chosen) {
     // what both kinds count is recovered once
     let estimate = scan.recoverable_bytes - (chosen.length > 1 ? scan.overlap_bytes : 0);
     for (const kind of EMPTY_KINDS) {
-        const { message_count, bytes } = scan.empty[kind];
+        const { message_count, bytes } = scan.emptiable[kind];
         const checkbox = element('empty_' + kind + '_option');
         checkbox.checked = chosen.includes(kind);
         // a run is started with what is chosen at the click

@@ -186,13 +186,13 @@ function is_imap_folder(folder) {
     return Boolean(folder.flags & Ci.nsMsgFolderFlags.ImapBox) || folder.server.type === 'imap';
 }
 
-function is_offline_imap_folder(folder) {
+function is_set_for_offline_use(folder) {
     return Boolean(folder.flags & Ci.nsMsgFolderFlags.Offline);
 }
 
 // local folders keep their messages on disk, IMAP folders only when they are set for offline use
 function keeps_messages_on_disk(folder) {
-    return !is_imap_folder(folder) || is_offline_imap_folder(folder);
+    return !is_imap_folder(folder) || is_set_for_offline_use(folder);
 }
 
 // whether a folder is a local, POP or RSS one, which finishes emptying before the call returns, without a listener
@@ -235,9 +235,9 @@ function rewrites_store(folder) {
 }
 
 function with_store_rewrite_slot(task) {
-    const run = store_rewrite_queue.then(task);
-    store_rewrite_queue = run.catch(() => {});
-    return run;
+    const turn = store_rewrite_queue.then(task);
+    store_rewrite_queue = turn.catch(() => {});
+    return turn;
 }
 
 function folder_label(folder) {
@@ -378,14 +378,14 @@ async function scan_accounts() {
     const found = found_by_account.flat();
     const sizes = await measure_folders(found);
     const entries = found.map(({ entry }) => entry);
-    const empty = Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(emptying_targets[kind], sizes)]));
+    const emptiable = Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(emptying_targets[kind], sizes)]));
     const emptying_bytes = emptying_estimate(EMPTY_KINDS.flatMap(kind => emptying_targets[kind]), sizes);
     return {
         entries_by_account: found_by_account.map(account_folders => account_folders.map(({ entry }) => entry)),
         sizes,
         emptying_targets,
-        empty,
-        overlap_bytes: sum(Object.values(empty), ({ bytes }) => bytes) - emptying_bytes,
+        emptiable,
+        overlap_bytes: sum(Object.values(emptiable), ({ bytes }) => bytes) - emptying_bytes,
         account_count: found_by_account.length,
         folder_count: entries.length,
         size_bytes: sum(entries, entry => entry.size_bytes),
@@ -953,7 +953,7 @@ function snapshot() {
             folder_count: scan_result.folder_count,
             size_bytes: scan_result.size_bytes,
             recoverable_bytes: scan_result.recoverable_bytes,
-            empty: scan_result.empty,
+            emptiable: scan_result.emptiable,
             overlap_bytes: scan_result.overlap_bytes,
         },
         emptying: emptying && {
@@ -1016,7 +1016,7 @@ async function run_scan(announce_ready) {
 }
 
 // scans for the popup, unless a scan or run is going
-async function rescan() {
+async function start_scan() {
     if (shut_down || BUSY_PHASES.has(phase)) {
         return;
     }
@@ -1116,7 +1116,7 @@ this.compactor = class extends ExtensionCommon.ExtensionAPI {
                 },
 
                 async scan() {
-                    await rescan();
+                    await start_scan();
                     return snapshot();
                 },
 

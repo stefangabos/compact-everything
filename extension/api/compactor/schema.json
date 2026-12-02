@@ -85,7 +85,7 @@
             "type": "integer",
             "description": "what compacting them is expected to recover"
           },
-          "empty": {
+          "emptiable": {
             "type": "object",
             "description": "what can be emptied of each Kind",
             "properties": {

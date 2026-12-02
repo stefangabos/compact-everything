@@ -141,7 +141,7 @@ test('a trash two accounts share is listed once', async () => {
     const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1, 2] });
     const { api } = load_compactor([create_account('1', 'one', [trash]), create_account('2', 'two', [trash])]);
     const { scan } = await api.scan();
-    assert.deepEqual(data(scan.empty.trash), { folder_count: 1, message_count: 2, bytes: 1000 });
+    assert.deepEqual(data(scan.emptiable.trash), { folder_count: 1, message_count: 2, bytes: 1000 });
 });
 
 test('a spam folder in the trash is emptied with it, and counted once', async () => {
@@ -158,8 +158,8 @@ test('a spam folder in the trash is emptied with it, and counted once', async ()
     });
     const { api, remove_folder } = load_compactor([create_account('1', 'one', [trash, junk])]);
     const { scan } = await api.scan();
-    assert.equal(scan.empty.trash.bytes, 6000);
-    assert.equal(scan.empty.junk.bytes, 5000);
+    assert.equal(scan.emptiable.trash.bytes, 6000);
+    assert.equal(scan.emptiable.junk.bytes, 5000);
     assert.equal(scan.overlap_bytes, 5000);
     await api.start({ empty_trash: true, empty_junk: true });
     const { result } = await wait_until_idle(api);

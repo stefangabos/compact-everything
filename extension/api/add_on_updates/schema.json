@@ -4,7 +4,7 @@
     "description": "updates of the add-on",
     "types": [
       {
-        "id": "Check",
+        "id": "CheckResult",
         "type": "object",
         "description": "the answer to a check for an update",
         "properties": {
@@ -30,7 +30,7 @@
       {
         "name": "check",
         "type": "function",
-        "description": "checks the add-on for an update and installs one that is found; resolves with a Check",
+        "description": "checks the add-on for an update and installs one that is found; resolves with a CheckResult",
         "async": true,
         "parameters": []
       }
