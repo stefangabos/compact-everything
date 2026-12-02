@@ -3,11 +3,11 @@
 import { log_error } from '../../shared/log.js';
 import { new_schedule_state, next_run } from '../../shared/schedule.js';
 import { latest_first, on_stored_change, stored_runs } from '../../shared/storage.js';
-import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
+import { format_date, hour_name, needs_time_dropdowns, weekday_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { top_page } from '../pages.js';
 import { change_settings, current_settings, is_schedule_moved, read_storage, store_settings } from '../stored.js';
-import { WEEK_DAYS, weekdays_summary } from '../week_days.js';
+import { WEEKDAYS, weekdays_summary } from '../weekdays.js';
 
 // the days of the month that are in every month
 const MONTH_DAYS = 28;
@@ -15,7 +15,7 @@ const MONTH_DAYS = 28;
 // the checkboxes of the days of the week, which get their names later
 function build_weekday_boxes() {
     const panel = element('schedule_weekdays_panel');
-    for (const day of WEEK_DAYS) {
+    for (const day of WEEKDAYS) {
         const checkbox = create('input');
         checkbox.type = 'checkbox';
         checkbox.value = String(day);
@@ -50,7 +50,7 @@ function build_time_dropdowns() {
 // the names of the days of the week and the hours, which depend on how Thunderbird shows dates
 function name_schedule_choices() {
     for (const box of schedule_weekday_boxes()) {
-        box.nextElementSibling.textContent = week_day_name(Number(box.value), 'long');
+        box.nextElementSibling.textContent = weekday_name(Number(box.value), 'long');
     }
     for (const option of element('schedule_hour').options) {
         option.textContent = hour_name(Number(option.value));
@@ -84,9 +84,9 @@ function render_schedule_controls() {
     const summary = element('schedule_weekdays_summary');
     summary.textContent = weekdays_summary(schedule.weekdays);
     summary.setAttribute('aria-label', 'days of the week: ' + summary.textContent);
-    summary.title = WEEK_DAYS
+    summary.title = WEEKDAYS
         .filter(day => schedule.weekdays.includes(day))
-        .map(day => week_day_name(day, 'long'))
+        .map(day => weekday_name(day, 'long'))
         .join(', ');
     element('schedule_month_day').value = String(schedule.month_day);
     element('schedule_empty_trash').checked = schedule.empty_trash;

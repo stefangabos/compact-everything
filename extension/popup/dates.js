@@ -53,7 +53,7 @@ export function date_part(date, parts) {
 }
 
 // localized day names, from a week that starts on a Sunday (December 31, 2023)
-export function week_day_name(day, style) {
+export function weekday_name(day, style) {
     return date_part(new Date(2023, 11, 31 + day), { weekday: style });
 }
 

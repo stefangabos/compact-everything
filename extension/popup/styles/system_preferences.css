@@ -22,7 +22,7 @@
     }
 }
 
-/* with the colors of the system forced on pages, backgrounds show only in system colors. the shares in the pills have
+/* with the colors of the system forced on pages, backgrounds show only in system colors. the shares in the badges have
    none, as the text over them could not be read */
 @media (forced-colors: active) {
     .bar {

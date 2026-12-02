@@ -66,7 +66,7 @@
     width: 100cqi;
 }
 
-/* the rows of long lists wrap, so all of their text can be read, and end before the fade at the pills */
+/* the rows of long lists wrap, so all of their text can be read, and end before the fade at the badges */
 .scroll_box .list ul {
     width: auto;
 }

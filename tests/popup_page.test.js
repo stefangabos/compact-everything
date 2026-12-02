@@ -2,7 +2,7 @@ import './environment.js';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { HISTORY_RANGES } from '../extension/popup/periods.js';
+import { HISTORY_PERIODS } from '../extension/popup/periods.js';
 import { EMPTY_KINDS } from '../extension/shared/runs.js';
 
 const popup = new URL('../extension/popup/', import.meta.url);
@@ -47,7 +47,7 @@ test('labels and descriptions are of elements on the page', () => {
 });
 
 test('the periods that can be picked are the ones there are', () => {
-    assert.deepEqual(options_of('history_range'), Object.keys(HISTORY_RANGES));
+    assert.deepEqual(options_of('history_range'), Object.keys(HISTORY_PERIODS));
 });
 
 test('the badge of the toolbar button has the accent color of the popup', () => {

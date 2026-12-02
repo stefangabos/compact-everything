@@ -4,7 +4,7 @@
     color: var(--bad);
 }
 
-/* the folders that failed have no pills */
+/* the folders that failed have no badges */
 .failed .list .name {
     padding-right: 0;
 }

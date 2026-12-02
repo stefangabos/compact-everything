@@ -4,7 +4,7 @@ import { date_part } from './dates.js';
 
 // the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer; what
 // the labels under the bars are, and whether bars are narrower than their labels
-export const HISTORY_RANGES = {
+export const HISTORY_PERIODS = {
     '7d': { unit: 'day', count: 7, gap: 6, radius: 3, labels: 'weekday', narrow: false },
     '14d': { unit: 'day', count: 14, gap: 4, radius: 3, labels: 'day', narrow: false },
     '30d': { unit: 'day', count: 30, gap: 2, radius: 2, labels: 'fifth_day', narrow: true },
@@ -19,9 +19,9 @@ const LABELS = {
     day: bucket => String(bucket.start.getDate()),
     // today and every fifth day of the month, except the two days before today, whose label would run into the one of
     // today
-    fifth_day: (bucket, range, index) => {
+    fifth_day: (bucket, period, index) => {
         const day = bucket.start.getDate();
-        return bucket.current || (day % 5 === 0 && index < range.count - 3) ? String(day) : '';
+        return bucket.current || (day % 5 === 0 && index < period.count - 3) ? String(day) : '';
     },
 };
 
@@ -31,14 +31,14 @@ export function recovered_total(runs) {
 }
 
 // one entry per day or calendar month of the period, oldest first, with what its runs recovered
-export function history_buckets(history, range, now) {
+export function history_buckets(history, period, now) {
     const today = new Date(now);
     const buckets = [];
-    for (let back = range.count - 1; back >= 0; back--) {
-        const start = range.unit === 'day'
+    for (let back = period.count - 1; back >= 0; back--) {
+        const start = period.unit === 'day'
             ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - back)
             : new Date(today.getFullYear(), today.getMonth() - back, 1);
-        const end = range.unit === 'day'
+        const end = period.unit === 'day'
             ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - back + 1)
             : new Date(today.getFullYear(), today.getMonth() - back + 1, 1);
         const runs = history.filter(entry =>
@@ -54,12 +54,12 @@ export function history_buckets(history, range, now) {
     return buckets;
 }
 
-export function bucket_name(bucket, range) {
-    return range.unit === 'day'
+export function bucket_name(bucket, period) {
+    return period.unit === 'day'
         ? date_part(bucket.start, { weekday: 'short', month: 'short', day: 'numeric' })
         : date_part(bucket.start, { month: 'long', year: 'numeric' });
 }
 
-export function bucket_label(bucket, range, index) {
-    return LABELS[range.labels](bucket, range, index);
+export function bucket_label(bucket, period, index) {
+    return LABELS[period.labels](bucket, period, index);
 }

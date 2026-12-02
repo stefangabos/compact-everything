@@ -29,7 +29,7 @@ export function parse_changelog(text) {
     return versions;
 }
 
-// the versions after the first one of a range, up to the last one, or only the given version
+// the versions of an update, after the one it is from and up to the one it is to, or only the given version
 export function versions_to_show(all_versions, wanted) {
     if (typeof wanted === 'string') {
         return all_versions.filter(entry => entry.version === wanted).slice(0, 1);

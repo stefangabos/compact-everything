@@ -7,10 +7,10 @@ import {
     hour_name,
     load_date_format,
     needs_time_dropdowns,
-    week_day_name,
+    weekday_name,
 } from '../extension/popup/dates.js';
 import { format_bytes, format_count, format_duration } from '../extension/popup/format.js';
-import { weekdays_summary } from '../extension/popup/week_days.js';
+import { weekdays_summary } from '../extension/popup/weekdays.js';
 
 const show_dates_as = async (locale, hour_cycle) => {
     messenger.date_format.get = async () => ({ locale, hour_cycle });
@@ -122,7 +122,7 @@ test('the time field gives way only where it would show hours in another way', a
 
 test('the days of the week are numbered as in JavaScript', async () => {
     await show_dates_as('en-GB', 'h23');
-    assert.deepEqual([1, 6, 0].map(day => week_day_name(day, 'long')), ['Monday', 'Saturday', 'Sunday']);
+    assert.deepEqual([1, 6, 0].map(day => weekday_name(day, 'long')), ['Monday', 'Saturday', 'Sunday']);
 });
 
 test('the days of a schedule have a short text', async () => {

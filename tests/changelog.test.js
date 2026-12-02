@@ -33,7 +33,7 @@ test('line breaks of any system are the same', () => {
     assert.deepEqual(parse_changelog(example.replaceAll('\n', '\r\n')), parse_changelog(example));
 });
 
-test('a range leaves out the version it starts from', () => {
+test('an update leaves out the version it is from', () => {
     const shown = wanted => versions_to_show(parse_changelog(example), wanted).map(entry => entry.version);
     assert.deepEqual(shown({ from: '1.2', to: '1.9' }), ['1.9']);
     assert.deepEqual(shown({ from: '1.2', to: '1.10' }), ['1.10', '1.9']);

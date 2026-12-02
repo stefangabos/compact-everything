@@ -55,31 +55,31 @@ export function offer_update_notes(notice) {
 }
 
 // the notes to show, or where to find them when there are none
-async function notes_content(range) {
+async function notes_content(notice) {
     let versions = [];
     try {
-        versions = versions_to_show(await load_changelog(), range || messenger.runtime.getManifest().version);
+        versions = versions_to_show(await load_changelog(), notice || messenger.runtime.getManifest().version);
     } catch (error) {
         log_error(error);
     }
     if (versions.length) {
         return versions.map(version_notes);
     }
-    const updated = range ? ['updated from ' + range.from + ' to ' + range.to + '. '] : [];
+    const updated = notice ? ['updated from ' + notice.from + ' to ' + notice.to + '. '] : [];
     return [create('p', 'small', ...updated, releases_link('see the release notes on GitHub'))];
 }
 
-// shows the notes of the versions in the given range, or of the installed version when there is no range; returns
+// shows the notes of the versions of an update notice, or of the installed version when there is no notice; returns
 // whether they were shown
-async function show_release_notes(range) {
+async function show_release_notes(notice) {
     const is_latest = request_page();
-    const content = await notes_content(range);
+    const content = await notes_content(notice);
     if (!is_latest()) {
         return false;
     }
     element('release_notes_content').replaceChildren(...content, releases_link('all release notes'));
     // the notes after an update take the place of the page that is open, as they are not part of it
-    if (range) {
+    if (notice) {
         open_only_page('release_notes');
     } else {
         open_page('release_notes');

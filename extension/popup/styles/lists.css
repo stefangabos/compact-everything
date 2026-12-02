@@ -57,7 +57,7 @@
     pointer-events: none;
 }
 
-/* the pills of a list have the same width, so the fills of its rows compare; a small share keeps a fill that can be
+/* the badges of a list have the same width, so the fills of its rows compare; a small share keeps a fill that can be
    seen, and no share has none */
 .badge {
     position: relative;
