@@ -11,6 +11,9 @@ const RETRY_COUNT = 60;
 
 let last_remembered_at = null;
 
+// results are stored one after the other, as each reads the history, adds to it and writes it back
+let storing = Promise.resolve();
+
 // the start of the oldest month the history keeps
 function history_start() {
     const now = new Date();
@@ -53,8 +56,10 @@ async function store_result(result) {
 }
 
 async function store_or_retry(result, retries_left) {
+    const stored = storing.then(() => store_result(result));
+    storing = stored.catch(() => {});
     try {
-        await store_result(result);
+        await stored;
     } catch (error) {
         log_error(error);
         if (retries_left > 0) {

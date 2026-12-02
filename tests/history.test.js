@@ -64,6 +64,13 @@ test('a history that does not exist yet starts with the last result', async () =
     assert.equal(local.stored.history[0].trigger, 'manual');
 });
 
+test('results that come at the same time are both kept', async () => {
+    local.stored = {};
+    const now = Date.now();
+    await Promise.all([remember_result(done(now + 20)), remember_result(done(now + 21))]);
+    assert.deepEqual(finishes(), [now + 20, now + 21]);
+});
+
 test('a result that can never be stored is tried for an hour', async t => {
     t.mock.method(console, 'error', () => {});
     t.mock.timers.enable({ apis: ['setTimeout'] });
