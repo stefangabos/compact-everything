@@ -255,7 +255,7 @@
           },
           "empty_failed_count": {
             "type": "integer",
-            "description": "the part of them that are folders that could not be emptied"
+            "description": "how many of them are folders that could not be emptied"
           },
           "rescan_failed": {
             "type": "boolean",

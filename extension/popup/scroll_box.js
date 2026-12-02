@@ -1,9 +1,10 @@
 // boxes that scroll long lists, with a thumb in place of the scrollbar of the system
 
+// the shortest the thumb gets, in pixels, and how long it shows after the list moved
 const THUMB_MIN_HEIGHT = 28;
 const THUMB_SHOWN_MS = 900;
 
-// what a line is when a wheel counts in lines
+// the pixels of a line, when a wheel counts in lines
 const LINE_HEIGHT = 16;
 
 // how far the list in a scroll box and its thumb can move

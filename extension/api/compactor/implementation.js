@@ -96,11 +96,11 @@ let run_result = null;
 let stop_requested = false;
 let shut_down = false;
 
-// who is told of every change, and the timer of the next time
+// who is told of every change, and the timer of the next time they are told
 const update_listeners = new Set();
 let update_timer = null;
 
-// the message count of the server Thunderbird had for each IMAP trash when it was last emptied, by its URI
+// by URI, the message count Thunderbird knew of the server of an IMAP trash after it was last emptied
 const counts_when_emptied = new Map();
 
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
@@ -195,7 +195,7 @@ function keeps_messages_on_disk(folder) {
     return !is_imap_folder(folder) || is_offline_imap_folder(folder);
 }
 
-// local, POP and RSS folders finish emptying before the call returns, without reporting to a listener
+// whether a folder is a local, POP or RSS one, which finishes emptying before the call returns, without a listener
 function is_local_mail_folder(folder) {
     return read_or(false, () => Boolean(folder.QueryInterface(Ci.nsIMsgLocalMailFolder)));
 }
@@ -420,7 +420,7 @@ function wait_for(time_limit_ms, start) {
     });
 }
 
-// a listener for an operation that reports its end as a url
+// a listener for an operation that reports its end through a url listener
 function url_listener(on_stop) {
     return {
         QueryInterface: ChromeUtils.generateQI(['nsIUrlListener']),
@@ -446,9 +446,8 @@ function compact_folder(folder) {
 }
 
 // runs an emptying operation, which returns whether there was anything to empty, and resolves with the status
-// Thunderbird reports: at once for a local folder, to the url listener for IMAP, and to any listener for the rest. a
-// delete that Exchange refuses is reported only as a folder event; success is not read from events, as a delete made by
-// hand sends the same ones
+// Thunderbird reports: at once for a local folder, through the url listener for IMAP, and through any listener for the
+// rest. Exchange reports a refused delete only as a folder event, which tells nothing of success
 function run_emptying_operation(folder, operation) {
     const reports_through_url = read_or(false, () => is_imap_folder(folder));
     return wait_for(EMPTY_TIMEOUT_MS, (finish, on_finish) => {

@@ -15,11 +15,11 @@
     gap: 0 6px;
 }
 
-/* why the chart is empty, in the room of the bars, above where their value bubbles show */
 .chart_frame {
     position: relative;
 }
 
+/* why the chart is empty, in the room of the bars, above where their value bubbles show */
 .history_empty {
     position: absolute;
     inset: 0 0 50px;

@@ -19,7 +19,7 @@ const RENDERERS = {
 
 let state_view = null;
 
-// the ready view stays during a rescan, with the numbers it has until the new ones are in; any other scan has none
+// the ready view stays during a rescan, with its numbers until the new ones are in; any other scan shows no numbers
 function view_for(state) {
     if (state.phase === 'emptying' || state.phase === 'running' || state.phase === 'stopping') {
         return 'running';

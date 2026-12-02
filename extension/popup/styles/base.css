@@ -4,7 +4,7 @@
     box-sizing: border-box;
 }
 
-/* whatever an element is displayed as, hidden ones are not */
+/* an element with the hidden attribute is not shown, whatever the rules for its display say */
 [hidden] {
     display: none !important;
 }

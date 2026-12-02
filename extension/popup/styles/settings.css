@@ -1,10 +1,10 @@
 /* the page of the settings */
 
-/* a line between the groups of the settings page */
 #view_settings {
     gap: 16px;
 }
 
+/* a line between the groups of the settings page */
 #view_settings > div + div {
     padding-top: 16px;
     border-top: 1px solid var(--group_line);

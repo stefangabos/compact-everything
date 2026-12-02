@@ -1,4 +1,4 @@
-// the view of a scan that has no numbers yet, or that failed
+// the view of a scan whose numbers are not shown yet, or that failed
 
 import { element, guarded } from '../dom.js';
 import { scan } from '../state.js';

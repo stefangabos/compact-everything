@@ -6,7 +6,7 @@
       {
         "id": "Check",
         "type": "object",
-        "description": "what a check for an update has come to",
+        "description": "the answer to a check for an update",
         "properties": {
           "status": {
             "type": "string",

@@ -25,8 +25,8 @@ document.addEventListener('focusin', event => {
     last_focused = event.target;
 });
 
-// the focus goes along to the view that takes the place of the one it was in; on a button of that view, the next press
-// of a key would set it off
+// the focus goes along to the view that takes the place of the one it was in, and to the view itself, not a button of
+// it, which the next press of a key would set off
 export function show_state_view(name) {
     const shown = Object.values(VIEWS).find(view => !view.hidden);
     const focused = document.activeElement && document.activeElement !== document.body
