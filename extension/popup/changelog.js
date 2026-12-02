@@ -39,10 +39,10 @@ export function versions_to_show(all_versions, wanted) {
     );
 }
 
-// markdown links, emphasis and code spans in changelog lines are shown as plain text
+// markdown code spans, links and emphasis in changelog lines are shown as plain text; what is inside a code span stays
+// as it is, and only asterisks that are not next to letters or digits mark emphasis
+const MARKDOWN = /`([^`]+)`|\[([^\]]+)\]\([^)]+\)|(?<![\w*])(\*{1,2})(\S|\S[^*]*?\S)\3(?![\w*])/g;
+
 export function plain_text(markdown) {
-    return markdown
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/(\*{1,2})(\S|\S[^*]*\S)\1/g, '$2')
-        .replace(/`([^`]+)`/g, '$1');
+    return markdown.replace(MARKDOWN, (whole, code, link, marks, emphasis) => code || plain_text(link || emphasis));
 }

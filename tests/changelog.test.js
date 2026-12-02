@@ -51,6 +51,8 @@ test('links, emphasis and code show as plain text', () => {
     assert.equal(plain_text('see [the page](https://example.org) and `code`'), 'see the page and code');
     assert.equal(plain_text('the *role* of a **whole folder**, [*b*](c)'), 'the role of a whole folder, b');
     assert.equal(plain_text('2 * 3 * 4, and 5*'), '2 * 3 * 4, and 5*');
+    assert.equal(plain_text('2*3*4, a_b*c*d and `*not* emphasis`'), '2*3*4, a_b*c*d and *not* emphasis');
+    assert.equal(plain_text('x*y* and *y*z'), 'x*y* and *y*z');
 });
 
 test('every version in the changelog of the add-on has notes, and its own version is there', () => {
