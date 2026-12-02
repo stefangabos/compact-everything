@@ -1,18 +1,19 @@
 // sizes, counts and durations as text
 
+const UNITS = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+
 export function format_bytes(bytes) {
-    const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
     const negative = bytes < 0;
     let value = Math.abs(bytes || 0);
     let index = 0;
     // what is rounded up to the next unit is shown in it
-    while (Math.round(value) >= 1024 && index < units.length - 1) {
+    while (Math.round(value) >= 1024 && index < UNITS.length - 1) {
         value /= 1024;
         index++;
     }
     // bytes are whole, and other units have the decimals that make three digits once they are rounded
     const digits = index === 0 ? 0 : [2, 1].find(count => value.toFixed(count).length <= 4) || 0;
-    return (negative ? '-' : '') + value.toFixed(digits) + ' ' + units[index];
+    return (negative ? '-' : '') + value.toFixed(digits) + ' ' + UNITS[index];
 }
 
 // a count and the thing counted, which takes an s for any count but one

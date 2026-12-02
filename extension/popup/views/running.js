@@ -9,6 +9,9 @@ import { show_state } from '../state.js';
 // a folder that is worked on for longer than this shows for how long
 const SLOW_FOLDER_MS = 20 * 1000;
 
+// how often the time on the rows of slow folders goes on
+const ELAPSED_TICK_MS = 1000;
+
 // the list keeps the room of the most rows the run can have, so the stop button under it stays in place
 function render_current(entries, parallel_accounts) {
     const current = element('running_current');
@@ -42,7 +45,7 @@ setInterval(() => {
     if (!element('view_running').hidden) {
         render_elapsed();
     }
-}, 1000);
+}, ELAPSED_TICK_MS);
 
 function render_stop_button(state) {
     const stop_button = element('stop_button');

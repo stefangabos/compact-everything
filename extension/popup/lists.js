@@ -2,6 +2,9 @@
 
 import { create } from './dom.js';
 
+// a share in a badge is never narrower than this, so a small one can still be seen
+const MIN_SHARE_WIDTH = '8px';
+
 // the account and the folder of a row, the account set apart from a folder path that has slashes of its own
 export function folder_name_parts(entry) {
     return [
@@ -28,7 +31,8 @@ function row_name(row) {
 function row_value(row, largest) {
     const badge = create('span', 'badge', row.value);
     if (row.amount > 0) {
-        badge.style.setProperty('--share', 'max(8px, ' + Math.round((row.amount / largest) * 100) + '%)');
+        const percent = Math.round((row.amount / largest) * 100);
+        badge.style.setProperty('--share', 'max(' + MIN_SHARE_WIDTH + ', ' + percent + '%)');
     }
     return create('span', 'value', badge);
 }

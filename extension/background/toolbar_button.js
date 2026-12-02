@@ -6,6 +6,9 @@ import { with_defaults } from '../shared/settings.js';
 
 const BUTTON_LABEL = 'compact everything';
 
+// the accent color of the popup, in its light colors
+const BADGE_COLOR = '#2a6ad9';
+
 let last_badge_text = null;
 let last_title = null;
 
@@ -46,5 +49,4 @@ messenger.storage.onChanged.addListener((changes, area) => {
 
 apply_label().catch(log_error);
 
-// the accent color of the popup
-messenger.browserAction.setBadgeBackgroundColor({ color: '#2a6ad9' }).catch(log_error);
+messenger.browserAction.setBadgeBackgroundColor({ color: BADGE_COLOR }).catch(log_error);

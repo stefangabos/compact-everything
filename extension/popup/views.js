@@ -2,7 +2,7 @@
 
 import { element } from './dom.js';
 
-const views = {
+const VIEWS = {
     scanning: element('view_scanning'),
     ready: element('view_ready'),
     running: element('view_running'),
@@ -13,7 +13,7 @@ const views = {
 };
 
 export function show_view(name) {
-    for (const [key, view] of Object.entries(views)) {
+    for (const [key, view] of Object.entries(VIEWS)) {
         view.hidden = key !== name;
     }
 }
@@ -28,12 +28,12 @@ document.addEventListener('focusin', event => {
 // the focus goes along to the view that takes the place of the one it was in; on a button of that view, the next press
 // of a key would set it off
 export function show_state_view(name) {
-    const shown = Object.values(views).find(view => !view.hidden);
+    const shown = Object.values(VIEWS).find(view => !view.hidden);
     const focused = document.activeElement && document.activeElement !== document.body
         ? document.activeElement
         : last_focused;
     show_view(name);
-    if (shown && shown !== views[name] && shown.contains(focused)) {
-        views[name].focus({ preventScroll: true });
+    if (shown && shown !== VIEWS[name] && shown.contains(focused)) {
+        VIEWS[name].focus({ preventScroll: true });
     }
 }

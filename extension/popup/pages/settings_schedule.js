@@ -9,8 +9,11 @@ import { top_page } from '../pages.js';
 import { change_settings, current_settings, is_schedule_moved, read_storage, store_settings } from '../stored.js';
 import { WEEK_DAYS, weekdays_summary } from '../week_days.js';
 
-// the checkboxes of the days of the week and the days of the month are built once: days 1 to 28, as later days do not
-// exist in every month, and the month's last day
+// the days of the month that are in every month
+const MONTH_DAYS = 28;
+
+// the checkboxes of the days of the week and the days of the month are built once: the days that are in every month,
+// and the month's last day
 function build_schedule_choices() {
     const panel = element('schedule_weekdays_panel');
     for (const day of WEEK_DAYS) {
@@ -21,7 +24,7 @@ function build_schedule_choices() {
         panel.append(create('label', 'setting_row', checkbox, create('span')));
     }
     const month_day = element('schedule_month_day');
-    for (let day = 1; day <= 28; day++) {
+    for (let day = 1; day <= MONTH_DAYS; day++) {
         month_day.append(new Option(String(day), String(day)));
     }
     month_day.append(new Option('last', 'last'));

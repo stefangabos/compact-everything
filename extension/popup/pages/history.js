@@ -14,10 +14,19 @@ import { change_settings, current_settings, read_storage, store_settings } from 
 // the latest runs that are listed
 const LISTED_RUNS = 10;
 
-// the value of a bar shows above it while the bar is pointed at or has the focus; in the sixth of the chart nearest
-// either end it lines up with that edge, so it stays inside the popup
+// the share of the chart nearest either end where the value of a bar lines up with that edge
+const EDGE_SHARE = 1 / 6;
+
+// a bar of a period with something recovered is never lower than this share of the chart
+const MIN_BAR_PERCENT = 2;
+
+// labels of months nearer to each other, or past the edge of the chart, than this many pixels are crowded
+const LABEL_GAP = 2;
+
+// the value of a bar shows above it while the bar is pointed at or has the focus; near either end it lines up with that
+// edge, so it stays inside the popup
 function chart_value(bucket, range, index) {
-    const edge_count = Math.max(1, Math.round(range.count / 6));
+    const edge_count = Math.max(1, Math.round(range.count * EDGE_SHARE));
     const edge = index < edge_count ? ' from_start' : index >= range.count - edge_count ? ' from_end' : '';
     return create(
         'span',
@@ -30,7 +39,7 @@ function chart_value(bucket, range, index) {
 function chart_bar(bucket, range, index, largest) {
     const bar = create('div', 'chart_bar', chart_value(bucket, range, index));
     if (bucket.recovered_bytes > 0) {
-        bar.style.height = Math.max(2, Math.round((bucket.recovered_bytes / largest) * 100)) + '%';
+        bar.style.height = Math.max(MIN_BAR_PERCENT, Math.round((bucket.recovered_bytes / largest) * 100)) + '%';
     } else {
         bar.classList.add('empty');
     }
@@ -88,8 +97,8 @@ function fit_month_labels() {
         return range.getBoundingClientRect();
     });
     const crowded = texts.some((text, index) =>
-        text.left < chart.left - 2 || text.right > chart.right + 2 ||
-        (index > 0 && text.left - texts[index - 1].right < 2)
+        text.left < chart.left - LABEL_GAP || text.right > chart.right + LABEL_GAP ||
+        (index > 0 && text.left - texts[index - 1].right < LABEL_GAP)
     );
     if (crowded) {
         for (const label of labels) {

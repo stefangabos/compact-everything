@@ -50,6 +50,13 @@ test('the periods that can be picked are the ones there are', () => {
     assert.deepEqual(options_of('history_range'), Object.keys(HISTORY_RANGES));
 });
 
+test('the badge of the toolbar button has the accent color of the popup', () => {
+    const toolbar_button = readFileSync(new URL('../background/toolbar_button.js', popup), 'utf8');
+    const colors = readFileSync(new URL('styles/colors.css', popup), 'utf8');
+    const [, badge_color] = toolbar_button.match(/const BADGE_COLOR = '(#\w+)';/);
+    assert.match(colors, new RegExp('--accent: light-dark\\(' + badge_color + ','));
+});
+
 test('a schedule can be off, daily, weekly or monthly', () => {
     assert.deepEqual(options_of('schedule_frequency'), ['off', 'daily', 'weekly', 'monthly']);
 });
