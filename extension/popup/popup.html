@@ -7,6 +7,7 @@
 </head>
 <body>
 <main>
+    <!-- what screen readers are told when a run ends -->
     <p id="run_status" class="visually_hidden" role="status"></p>
     <header>
         <div class="title_row">
@@ -22,6 +23,7 @@
         <p id="summary" class="muted small one_line">&nbsp;</p>
     </header>
 
+    <!-- the pages, which open on top of the view of the state -->
     <section id="view_settings" class="page" hidden>
         <p id="settings_error" class="error small" hidden>your settings could not be read, changes to them are not kept</p>
         <p id="settings_unsaved" class="error small" role="alert" hidden>your last changes could not be saved, they are kept until you close this popup</p>
@@ -124,6 +126,7 @@
         <button id="release_notes_back_button" type="button">back</button>
     </section>
 
+    <!-- the views, one for each state of the scans and runs -->
     <section id="view_scanning" tabindex="-1" aria-labelledby="scanning_label" hidden>
         <div class="figure">
             <span id="scanning_label" class="label">looking at your accounts</span>
