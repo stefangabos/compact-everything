@@ -2,7 +2,7 @@ import './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compare_versions, HOMEPAGE_URL } from '../extension/shared/add_on.js';
-import { EMPTY_KINDS, empty_kinds_text, percent_done } from '../extension/shared/runs.js';
+import { EMPTY_KINDS, empty_kinds_text, percent_done, running_part } from '../extension/shared/runs.js';
 import { with_defaults } from '../extension/shared/settings.js';
 
 test('versions compare part by part, as numbers', () => {
@@ -28,6 +28,20 @@ test('a share of the work is rounded down, so only all of it is 100', () => {
     assert.equal(percent_done({ done: 0, total: 0 }), 0);
     assert.equal(percent_done({ done: 199, total: 200 }), 99);
     assert.equal(percent_done({ done: 200, total: 200 }), 100);
+});
+
+test('a run is emptying while its emptying is active, then compacting until it ends', () => {
+    const emptying = active => ({ active, done: 1, total: 2 });
+    const progress = { done: 3, total: 4 };
+    const part = (phase, active) =>
+        running_part({ phase, emptying: active === null ? null : emptying(active), progress });
+    assert.deepEqual(part('emptying', true), { is_emptying: true, work: emptying(true) });
+    assert.deepEqual(part('stopping', true), { is_emptying: true, work: emptying(true) });
+    assert.deepEqual(part('running', false), { is_emptying: false, work: progress });
+    assert.deepEqual(part('stopping', null), { is_emptying: false, work: progress });
+    assert.equal(part('done', false), null);
+    assert.equal(part('ready', null), null);
+    assert.equal(running_part({ phase: 'scanning', emptying: null, progress: null }), null);
 });
 
 test('settings that are missing get their defaults', () => {

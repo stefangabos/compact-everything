@@ -1,6 +1,6 @@
 // the view of a run, while folders are emptied and while they are compacted
 
-import { empty_kinds_text, percent_done } from '../../shared/runs.js';
+import { empty_kinds_text, percent_done, running_part } from '../../shared/runs.js';
 import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { folder_name_parts } from '../lists.js';
@@ -75,8 +75,7 @@ function render_compacting(progress) {
 }
 
 export function render_running(state) {
-    const is_emptying = state.emptying && state.emptying.active;
-    const work = is_emptying ? state.emptying : state.progress;
+    const { is_emptying, work } = running_part(state);
     if (is_emptying) {
         render_emptying(work);
     } else {

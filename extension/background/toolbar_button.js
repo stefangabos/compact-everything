@@ -1,7 +1,7 @@
 // the toolbar button: its badge and title while a run is going, and its label
 
 import { log_error } from '../shared/log.js';
-import { empty_kinds_text, percent_done } from '../shared/runs.js';
+import { empty_kinds_text, percent_done, running_part } from '../shared/runs.js';
 import { with_defaults } from '../shared/settings.js';
 
 const BUTTON_LABEL = 'compact everything';
@@ -9,20 +9,17 @@ const BUTTON_LABEL = 'compact everything';
 let last_badge_text = null;
 let last_title = null;
 
+function progress_title({ is_emptying, work }) {
+    const doing = is_emptying ? 'emptying ' + empty_kinds_text(work.kinds) : 'compacting folders';
+    return doing + ': ' + work.done + ' of ' + work.total;
+}
+
 // the badge shows the percentage while a run is going, first of the emptying and then of the compacting, so progress
 // stays visible with the popup closed; the button is only touched when the text changes
 export function show_progress(state) {
-    const emptying = state.busy && state.emptying && state.emptying.active ? state.emptying : null;
-    const running = !emptying && (state.phase === 'running' || state.phase === 'stopping') && state.progress;
-    let badge_text = '';
-    let title = BUTTON_LABEL;
-    if (emptying) {
-        badge_text = percent_done(emptying) + '%';
-        title = 'emptying ' + empty_kinds_text(emptying.kinds) + ': ' + emptying.done + ' of ' + emptying.total;
-    } else if (running) {
-        badge_text = percent_done(state.progress) + '%';
-        title = 'compacting folders: ' + state.progress.done + ' of ' + state.progress.total;
-    }
+    const part = running_part(state);
+    const badge_text = part ? percent_done(part.work) + '%' : '';
+    const title = part ? progress_title(part) : BUTTON_LABEL;
     if (badge_text !== last_badge_text) {
         last_badge_text = badge_text;
         messenger.browserAction.setBadgeText({ text: badge_text }).catch(log_error);
