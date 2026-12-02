@@ -75,6 +75,10 @@ const STATUS_TEXTS = new Map([
     [Cr.NS_ERROR_NOT_IMPLEMENTED, 'not supported for this account type'],
 ]);
 
+// in place of a message window: no status bar text and no modal alerts, as failures arrive through the listeners. the
+// calls that took a window in older versions of Thunderbird take a boolean or nothing there in newer ones
+const NO_WINDOW = null;
+
 // phases during which no new scan or run is started, and an update of the add-on waits
 const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
@@ -437,8 +441,7 @@ function listen_to_folders(events, handlers, on_finish) {
 // compacts a folder and resolves with the status Thunderbird reports
 function compact_folder(folder) {
     return wait_for(FOLDER_TIMEOUT_MS, finish => {
-        // no message window: no status bar text and no modal alerts, failures arrive through the listener
-        folder.compact(url_listener(finish), null);
+        folder.compact(url_listener(finish), NO_WINDOW);
     });
 }
 
@@ -484,8 +487,7 @@ function run_emptying_operation(folder, operation) {
 function open_local_index(local_folder, time_limit_ms) {
     return wait_for(time_limit_ms, finish => {
         try {
-            // the second parameter is a message window in older versions, newer ones take only the listener
-            local_folder.getDatabaseWithReparse(url_listener(finish), null);
+            local_folder.getDatabaseWithReparse(url_listener(finish), NO_WINDOW);
             finish(Cr.NS_OK);
         } catch (error) {
             // the rebuild that has started reports to the listener
@@ -545,11 +547,10 @@ function sync_server_folder(folder) {
                 }
             },
         }, on_finish);
-        // the first parameter is a message window in older versions and a boolean in newer ones, null fits both
         if (is_imap_folder(folder)) {
-            folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateFolderWithListener(null, url_listener(finish));
+            folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateFolderWithListener(NO_WINDOW, url_listener(finish));
         } else {
-            folder.getNewMessages(null, url_listener(finish));
+            folder.getNewMessages(NO_WINDOW, url_listener(finish));
         }
     });
 }
@@ -569,14 +570,21 @@ function listed_uids(folder) {
 // count Thunderbird has is not lowered by an emptying, so when it is still the same the messages are listed
 async function imap_own_message_count(folder) {
     await wait_for(STATUS_TIMEOUT_MS, finish => {
-        // the second parameter is a message window in older versions, newer ones take only the listener
-        folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), null);
+        folder.QueryInterface(Ci.nsIMsgImapMailFolder).updateStatus(url_listener(finish), NO_WINDOW);
     });
     const count = server_message_count(folder);
     if (count === counts_when_emptied.get(folder.URI) && await sync_server_folder(folder) === Cr.NS_OK) {
         return listed_uids(folder).length;
     }
     return count >= 0 ? count : own_message_count(folder);
+}
+
+// the messages of a folder and the folders below it, once the list of a folder on a server is up to date
+async function synced_message_count(folder) {
+    if (!is_local_mail_folder(folder)) {
+        await sync_server_folder(folder);
+    }
+    return message_count(folder);
 }
 
 // what emptying a folder has come to; only an emptying that succeeds has emptied messages
@@ -594,10 +602,7 @@ function run_empty_trash(folder) {
 
 // empties a trash of an account that is not on IMAP
 async function empty_trash(folder) {
-    if (!is_local_mail_folder(folder)) {
-        await sync_server_folder(folder);
-    }
-    const count = message_count(folder);
+    const count = await synced_message_count(folder);
     return emptying_outcome(await run_empty_trash(folder), count);
 }
 
@@ -625,10 +630,7 @@ async function empty_imap_trash(folder) {
 
 // empties a spam folder by deleting its subfolders and then all its messages, without moving them to the trash
 async function empty_junk(folder) {
-    if (!is_local_mail_folder(folder)) {
-        await sync_server_folder(folder);
-    }
-    const count = message_count(folder);
+    const count = await synced_message_count(folder);
     let deleted_messages = false;
     const status = await run_emptying_operation(folder, listener => {
         for (const subfolder of folder.subFolders) {
@@ -638,8 +640,7 @@ async function empty_junk(folder) {
         if (!messages.length) {
             return false;
         }
-        // the second parameter is a message window in older versions and a boolean in newer ones, null fits both
-        folder.deleteMessages(messages, null, true, false, listener, false);
+        folder.deleteMessages(messages, NO_WINDOW, true, false, listener, false);
         deleted_messages = true;
         return true;
     });
