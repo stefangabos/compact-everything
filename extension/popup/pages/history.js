@@ -73,8 +73,8 @@ function render_history_chart(buckets, period) {
     const largest = Math.max(0, ...buckets.map(bucket => bucket.recovered_bytes));
     chart.style.setProperty('--columns', String(period.count));
     chart.classList.toggle('narrow', period.narrow);
-    chart.style.setProperty('--gap', period.gap + 'px');
-    chart.style.setProperty('--radius', period.radius + 'px');
+    chart.style.setProperty('--bar_gap', period.gap + 'px');
+    chart.style.setProperty('--bar_radius', period.radius + 'px');
     chart.replaceChildren(...buckets.map((bucket, index) => chart_column(bucket, period, index, largest)));
     const focused_column = chart.children[focused_index];
     if (focused_column) {

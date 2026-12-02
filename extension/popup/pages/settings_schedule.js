@@ -103,8 +103,8 @@ function next_run_text(schedule, state) {
     return navigator.onLine ? 'next run: within a few minutes' : 'next run: once Thunderbird is online again';
 }
 
-// the next automatic run comes from the same schedule maths the background page uses, the last one from the history;
-// the line stays hidden while runs are off
+// the next automatic run comes from the same schedule math the background page uses, the last one from the history; the
+// line stays hidden while runs are off
 async function render_schedule_status() {
     const { schedule } = current_settings();
     if (schedule.frequency === 'off') {

@@ -66,6 +66,6 @@
 
 /* same weight and size as the headings of the settings page */
 .label.error {
-    font-size: 13px;
+    font-size: var(--body_text);
     font-weight: 600;
 }

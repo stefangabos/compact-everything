@@ -8,6 +8,6 @@
 /* the heading of a group on a page, between the title of the popup and the headings of lists */
 .group_heading {
     margin-bottom: 6px;
-    font-size: 13px;
+    font-size: var(--body_text);
     color: var(--text);
 }

@@ -35,7 +35,7 @@
 .chart {
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    gap: var(--gap);
+    gap: var(--bar_gap);
     height: 110px;
 }
 
@@ -56,7 +56,7 @@
     position: relative;
     width: 100%;
     min-height: 2px;
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--bar_radius) var(--bar_radius) 0 0;
     background: var(--accent);
 }
 
@@ -68,7 +68,7 @@
     outline: none;
 }
 
-/* the bar pointed at sits above its neighbours, so its value bubble is not covered by the bars after it */
+/* the bar pointed at sits above its neighbors, so its value bubble is not covered by the bars after it */
 .chart_column:hover,
 .chart_column:focus {
     position: relative;

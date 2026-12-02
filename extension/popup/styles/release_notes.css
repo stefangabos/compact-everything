@@ -7,7 +7,7 @@
 
 .release_notes h3 {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--body_text);
     font-weight: 600;
 }
 

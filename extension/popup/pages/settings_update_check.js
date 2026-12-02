@@ -10,7 +10,7 @@ const OTHER_SHOWN_MS = 4 * 1000;
 
 let update_check_running = false;
 
-// the button shows the status of a check in its own place; status text is greyed out, does not react to clicks, is left
+// the button shows the status of a check in its own place; status text is grayed out, does not react to clicks, is left
 // out of the tab order and is marked disabled for screen readers, which read each change out through aria-live
 function show_check_status(text, is_status) {
     const button = element('check_updates_button');

@@ -65,7 +65,7 @@
     min-width: 72px;
     padding: 1px 8px;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: var(--pill_radius);
     background: var(--badge_background);
     font-size: var(--tiny_text);
     font-weight: 600;

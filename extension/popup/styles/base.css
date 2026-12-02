@@ -11,9 +11,11 @@
 
 /* sizes that are used in many places */
 :root {
+    --body_text: 13px;
     --small_text: 12px;
     --tiny_text: 11px;
     --corner_radius: 6px;
+    --pill_radius: 999px;
 }
 
 /* the scrollbars that are left to the system, sideways in lists and of the whole popup, have the same color */
@@ -38,7 +40,7 @@ body {
     overflow-x: hidden;
     background: var(--background);
     color: var(--text);
-    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: var(--body_text)/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 /* 340px sets the popup width, max-width lets it shrink when a vertical scrollbar takes part of the popup */

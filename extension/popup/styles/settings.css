@@ -1,5 +1,6 @@
 /* the page of the settings */
 
+/* the groups of the settings page have lines between them, so they sit closer than the ones of other pages */
 #view_settings {
     gap: 16px;
 }
