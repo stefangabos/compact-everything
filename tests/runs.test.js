@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { create_account, create_folder, load_compactor, wait_until_idle } from './compactor.js';
+import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor.js';
 
 // the popup shows whatever comes last, and stayed on the running view when that was the answer to the start
 test('the start of a run is answered before its end is reported, also when there is nothing to do', async () => {
@@ -36,7 +36,7 @@ test('folders of two accounts with the same name are two folders', async () => {
 
 test('what emptying and compacting recover from a folder is one gain', async () => {
     const trash = create_folder('a://trash', {
-        flags: 8,
+        flags: folder_flags.Trash,
         size: 1000,
         expungedBytes: 300,
         messages: [1, 2],
@@ -55,7 +55,7 @@ test('what emptying and compacting recover from a folder is one gain', async () 
 
 test('a run measures what it empties from the sizes the run before it left', async () => {
     const trash = create_folder('a://trash', {
-        flags: 8,
+        flags: folder_flags.Trash,
         expungedBytes: 300,
         messages: [1],
         emptyTrash: () => {
@@ -72,14 +72,14 @@ test('a run measures what it empties from the sizes the run before it left', asy
 
 test('a kind of which nothing could be emptied is not among the emptied ones', async () => {
     const trash = create_folder('a://trash', {
-        flags: 8,
+        flags: folder_flags.Trash,
         messages: [1],
         emptyTrash() {
             throw new Error('no');
         },
     });
     const junk = create_folder('a://junk', {
-        flags: 16,
+        flags: folder_flags.Junk,
         messages: [1, 2],
         deleteMessages: (messages, nothing, storage, move, listener) => listener.onStopCopy(0),
     });
@@ -113,7 +113,7 @@ test('a folder that cannot be worked on is a failure, and the others go on', asy
 });
 
 test('a folder that cannot be looked up is a failure, both when it is emptied and when it is compacted', async () => {
-    const trash = create_folder('a://trash', { flags: 8, messages: [1] });
+    const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1] });
     const { api, value_of } = load_compactor([create_account('1', 'one', [trash])]);
     value_of('MailServices').folderLookup.getFolderForURL = () => {
         throw new Error('no lookup');
@@ -124,7 +124,11 @@ test('a folder that cannot be looked up is a failure, both when it is emptied an
 });
 
 test('a scan that fails after emptying ends the run, with what was emptied', async () => {
-    const trash = create_folder('a://trash', { flags: 8, messages: [1, 2], emptyTrash: () => accounts.break() });
+    const trash = create_folder('a://trash', {
+        flags: folder_flags.Trash,
+        messages: [1, 2],
+        emptyTrash: () => accounts.break(),
+    });
     const accounts = [create_account('1', 'one', [trash])];
     accounts.break = () => {
         accounts.map = () => {

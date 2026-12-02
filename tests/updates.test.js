@@ -1,11 +1,10 @@
-import './environment.js';
+import { settle } from './environment.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { compare_versions } from '../extension/shared/add_on.js';
 
 const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
-const settle = () => new Promise(resolve => setImmediate(resolve));
 let count = 0;
 
 // the module as it is after a start of Thunderbird, with what it calls

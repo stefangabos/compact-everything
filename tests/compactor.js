@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const script = readFileSync(new URL('../extension/api/compactor/implementation.js', import.meta.url), 'utf8');
 
-const folder_flags = { ImapBox: 1, Offline: 2, Virtual: 4, Trash: 8, Junk: 16, ImapNoselect: 32 };
+export const folder_flags = { ImapBox: 1, Offline: 2, Virtual: 4, Trash: 8, Junk: 16, ImapNoselect: 32 };
 
 // a local folder of 1,000 bytes, with a change or two
 export function create_folder(uri, changes = {}) {

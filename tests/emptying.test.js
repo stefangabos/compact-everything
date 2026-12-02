@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { create_account, create_folder, load_compactor, wait_until_idle } from './compactor.js';
+import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor.js';
 
 // an IMAP trash with the messages of the given UIDs, on a server that empties it in the given way; as in Thunderbird,
 // its counter is of no use after it was emptied
@@ -9,7 +9,7 @@ function create_imap_trash(uids, empty, changes = {}) {
     let counter = uids.length;
     const list = uid => ({ messageKey: uid });
     const trash = create_folder('imap://trash', {
-        flags: 1 | 8,
+        flags: folder_flags.ImapBox | folder_flags.Trash,
         server: { type: 'imap' },
         expungedBytes: 0,
         serverTotal: uids.length,

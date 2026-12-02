@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { EMPTY_KINDS } from '../extension/shared/runs.js';
-import { create_account, create_folder, load_compactor, wait_until_idle } from './compactor.js';
+import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor.js';
 
 const schema_url = new URL('../extension/api/compactor/schema.json', import.meta.url);
 const [{ types }] = JSON.parse(readFileSync(schema_url, 'utf8'));
@@ -51,7 +51,7 @@ function check_value(value, described, path) {
 test('the state is what the schema describes', async () => {
     const seen = [];
     const look = () => seen.push(api.get_state());
-    const trash = create_folder('a://trash', { flags: 8, messages: [1], emptyTrash: look });
+    const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1], emptyTrash: look });
     const inbox = create_folder('b://inbox', { expungedBytes: 400 });
     const compact = inbox.compact;
     inbox.compact = listener => look() && compact(listener);
@@ -83,8 +83,9 @@ test('what compacting recovers is capped at the size of the store', () => {
 test('an IMAP folder recovers space only when its messages are on disk', () => {
     const recoverable_bytes = value_of('recoverable_bytes');
     const imap = { server: { type: 'imap' }, expungedBytes: 300 };
-    assert.equal(recoverable_bytes(create_folder('a://1', { ...imap, flags: 1 }), 1000), 0);
-    assert.equal(recoverable_bytes(create_folder('a://1', { ...imap, flags: 1 | 2 }), 1000), 300);
+    assert.equal(recoverable_bytes(create_folder('a://1', { ...imap, flags: folder_flags.ImapBox }), 1000), 0);
+    const offline = folder_flags.ImapBox | folder_flags.Offline;
+    assert.equal(recoverable_bytes(create_folder('a://1', { ...imap, flags: offline }), 1000), 300);
 });
 
 test('emptying adds what is left of a store, and all of the folders below it', () => {
@@ -137,16 +138,16 @@ test('waiting ends with what comes first, once, and cleans up', async () => {
 });
 
 test('a trash two accounts share is listed once', async () => {
-    const trash = create_folder('a://trash', { flags: 8, messages: [1, 2] });
+    const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1, 2] });
     const { api } = load_compactor([create_account('1', 'one', [trash]), create_account('2', 'two', [trash])]);
     const { scan } = await api.scan();
     assert.deepEqual(data(scan.empty.trash), { folder_count: 1, message_count: 2, bytes: 1000 });
 });
 
 test('a spam folder in the trash is emptied with it, and counted once', async () => {
-    const junk = create_folder('a://trash/junk', { flags: 16, size: 5000, messages: [1, 2] });
+    const junk = create_folder('a://trash/junk', { flags: folder_flags.Junk, size: 5000, messages: [1, 2] });
     const trash = create_folder('a://trash', {
-        flags: 8,
+        flags: folder_flags.Trash,
         messages: [3],
         descendants: [junk],
         getTotalMessages: deep => trash.messages.length + (deep ? junk.messages.length : 0),
@@ -168,8 +169,12 @@ test('a spam folder in the trash is emptied with it, and counted once', async ()
 });
 
 test('a spam folder that is gone for another reason is a failure', async () => {
-    const trash = create_folder('a://trash', { flags: 8, messages: [1], emptyTrash: () => remove_folder(junk) });
-    const junk = create_folder('a://junk', { flags: 16 });
+    const trash = create_folder('a://trash', {
+        flags: folder_flags.Trash,
+        messages: [1],
+        emptyTrash: () => remove_folder(junk),
+    });
+    const junk = create_folder('a://junk', { flags: folder_flags.Junk });
     const { api, remove_folder } = load_compactor([create_account('1', 'one', [trash, junk])]);
     await api.start({ empty_trash: true, empty_junk: true });
     const { result } = await wait_until_idle(api);
@@ -258,7 +263,7 @@ test('nothing is started twice', async () => {
 
 test('no listener to folders stays behind after a spam folder of Exchange was emptied', async () => {
     const junk = create_folder('a://junk', {
-        flags: 16,
+        flags: folder_flags.Junk,
         server: { type: 'ews' },
         messages: [1, 2],
         QueryInterface() {

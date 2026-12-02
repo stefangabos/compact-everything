@@ -1,4 +1,4 @@
-import './environment.js';
+import { settle } from './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -46,7 +46,6 @@ messenger.compactor = {
 globalThis.setInterval = () => {};
 
 await import('../extension/background/background.js');
-const settle = () => new Promise(resolve => setImmediate(resolve));
 
 test('a run shows on the toolbar button, and when it has ended it is kept and an update installed', async () => {
     on_update_available();

@@ -1,3 +1,4 @@
+import { settle } from './environment.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -6,7 +7,6 @@ import vm from 'node:vm';
 const script = readFileSync(new URL('../extension/api/add_on_updates/implementation.js', import.meta.url), 'utf8');
 const ID = 'compact-everything@example.org';
 const minute = 60 * 1000;
-const settle = () => new Promise(resolve => setImmediate(resolve));
 
 // an update of the add-on, which tells its listeners what becomes of it in the way the given install does
 function create_install(version, install = listener => listener.onInstallPostponed()) {

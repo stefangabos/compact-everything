@@ -1,4 +1,4 @@
-import './environment.js';
+import { settle } from './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -23,7 +23,6 @@ messenger.storage = {
         },
     },
 };
-const settle = () => new Promise(resolve => setImmediate(resolve));
 const taken = () => calls.splice(0);
 
 const { show_progress } = await import('../extension/background/toolbar_button.js');
