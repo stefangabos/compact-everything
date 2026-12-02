@@ -26,6 +26,24 @@ function show_check_status(text, is_status) {
     }
 }
 
+// the answer of the background page, or an error when there is none
+async function check_for_updates() {
+    try {
+        const result = await messenger.runtime.sendMessage({ type: 'check_for_updates' });
+        return result || { status: 'error', reason: 'the check did not answer' };
+    } catch (error) {
+        return { status: 'error', reason: error.message || String(error) };
+    }
+}
+
+function check_text(result) {
+    if (result.status === 'updating') {
+        const state = current_state();
+        return 'updating to ' + result.version + (state && state.busy ? ' after the current run' : '...');
+    }
+    return result.status === 'latest' ? 'you have the latest version' : result.reason;
+}
+
 // the check goes through the background page, which reloads the add-on once a found update is installed; the popup
 // closes with it and opens again on the release notes. every result shows for a moment before the button is back, also
 // an update that waits for the current run to end
@@ -35,20 +53,12 @@ element('check_updates_button').addEventListener('click', guarded(async () => {
     }
     update_check_busy = true;
     show_check_status('checking for updates...', true);
-    let result;
     try {
-        result = await messenger.runtime.sendMessage({ type: 'check_for_updates' });
-    } catch (error) {
-        result = { status: 'error', reason: error.message || String(error) };
+        const result = await check_for_updates();
+        show_check_status(check_text(result), true);
+        await wait(result.status === 'latest' ? LATEST_SHOWN_MS : OTHER_SHOWN_MS);
+    } finally {
+        show_check_status('check for updates', false);
+        update_check_busy = false;
     }
-    if (result.status === 'updating') {
-        const state = current_state();
-        const busy = state && state.busy;
-        show_check_status('updating to ' + result.version + (busy ? ' after the current run' : '...'), true);
-    } else {
-        show_check_status(result.status === 'latest' ? 'you have the latest version' : result.reason, true);
-    }
-    await wait(result.status === 'latest' ? LATEST_SHOWN_MS : OTHER_SHOWN_MS);
-    show_check_status('check for updates', false);
-    update_check_busy = false;
 }));
