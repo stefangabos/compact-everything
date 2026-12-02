@@ -603,15 +603,6 @@ async function synced_message_count(folder) {
     return message_count(folder);
 }
 
-// the messages on the server of the folders below an IMAP trash, which are deleted with it
-async function imap_below_message_count(folder) {
-    let count = 0;
-    for (const below of read_or([], () => folder.descendants)) {
-        count += await imap_own_message_count(below);
-    }
-    return count;
-}
-
 // what emptying a folder has come to; only an emptying that succeeds has emptied messages
 function emptying_outcome(status, count) {
     return { status, message_count: status === Cr.NS_OK ? count : 0 };
@@ -643,7 +634,8 @@ async function kept_message_count(folder, first_new_uid) {
 async function empty_imap_trash(folder) {
     const own_count = await imap_own_message_count(folder);
     const first_new_uid = read_or(0, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverNextUID);
-    const count = own_count + await imap_below_message_count(folder);
+    // the folders below count with what Thunderbird knows of them, as asking a server for each can take long
+    const count = message_count(folder) - own_message_count(folder) + own_count;
     const status = await run_empty_trash(folder);
     if (status !== Cr.NS_OK || own_count === 0) {
         return emptying_outcome(status, count);
