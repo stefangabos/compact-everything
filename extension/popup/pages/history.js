@@ -1,8 +1,9 @@
 // the page of the history: what the runs of a period recovered, as a chart and as a list
 
 import { log_error } from '../../shared/log.js';
+import { latest_first } from '../../shared/runs.js';
 import { with_defaults } from '../../shared/settings.js';
-import { latest_first, on_stored_change, stored_runs } from '../../shared/storage.js';
+import { on_stored_change, stored_runs } from '../../shared/storage.js';
 import { date_part, format_date } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';

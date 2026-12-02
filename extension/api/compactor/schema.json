@@ -102,7 +102,7 @@
       {
         "id": "Emptiable",
         "type": "object",
-        "description": "the folders that are emptied together",
+        "description": "the folders of one Kind, which are emptied together",
         "properties": {
           "folder_count": {
             "type": "integer",
@@ -317,7 +317,7 @@
       {
         "id": "Failure",
         "type": "object",
-        "description": "a folder that could not be emptied or compacted",
+        "description": "a folder that could not be emptied or compacted, or all of them when the scan after emptying failed",
         "properties": {
           "account_name": {
             "type": "string",

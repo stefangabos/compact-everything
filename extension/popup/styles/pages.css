@@ -1,6 +1,7 @@
 /* what the pages have in common */
 
-/* on pages with several groups, headings sit close to their content and the groups further apart */
+/* on pages with several groups, headings sit close to their content and the groups further apart; the settings page
+   sets its own gap */
 .page {
     gap: 20px;
 }

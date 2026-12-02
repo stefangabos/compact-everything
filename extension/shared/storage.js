@@ -1,5 +1,5 @@
 // what the add-on keeps in storage, and how it is read and watched:
-// - settings: what can be set in the popup, see settings.js
+// - settings: what can be set in the popup, as settings.js lists it
 // - schedule_state: since, when the schedule was set, and anchor, the latest slot that was run or null, both timestamps
 // - history: the runs of the last twelve months, each with finished_at, started_at, trigger, recovered_bytes,
 //   emptied_bytes, emptied_messages, emptied_kinds, folder_count, failed_count and stopped
@@ -10,10 +10,6 @@
 // the runs in what was read of the storage, which has none before the first run
 export function stored_runs(stored) {
     return Array.isArray(stored.history) ? stored.history : [];
-}
-
-export function latest_first(first, second) {
-    return second.finished_at - first.finished_at;
 }
 
 // calls a listener when any of the given keys changes in storage

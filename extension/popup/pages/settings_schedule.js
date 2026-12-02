@@ -1,8 +1,9 @@
 // the schedule of automatic runs on the settings page
 
 import { log_error } from '../../shared/log.js';
+import { latest_first } from '../../shared/runs.js';
 import { new_schedule_state, next_run } from '../../shared/schedule.js';
-import { latest_first, on_stored_change, stored_runs } from '../../shared/storage.js';
+import { on_stored_change, stored_runs } from '../../shared/storage.js';
 import { format_date, hour_name, needs_time_dropdowns, weekday_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { top_page } from '../pages.js';

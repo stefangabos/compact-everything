@@ -76,7 +76,7 @@ const STATUS_TEXTS = new Map([
 ]);
 
 // in place of a message window: no status bar text and no modal alerts, as failures arrive through the listeners. the
-// calls that took a window in older versions of Thunderbird take a boolean or nothing there in newer ones
+// calls that took a window in older versions of Thunderbird take a boolean or nothing in its place in newer ones
 const NO_WINDOW = null;
 
 // phases during which no new scan or run is started, and an update of the add-on waits
@@ -84,7 +84,7 @@ const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
 /* the state of scans and runs */
 
-// where scans and runs are, see snapshot
+// where scans and runs are, as snapshot reports them
 let phase = 'idle';
 let scan_result = null;
 let scan_error = null;
@@ -232,12 +232,6 @@ function has_nothing_to_compact(folder) {
 // without offline use are only expunged on the server
 function rewrites_store(folder) {
     return read_or(false, () => keeps_messages_on_disk(folder) && expunged_bytes(folder) > 0);
-}
-
-function with_store_rewrite_slot(task) {
-    const turn = store_rewrite_queue.then(task);
-    store_rewrite_queue = turn.catch(() => {});
-    return turn;
 }
 
 function folder_label(folder) {
@@ -814,6 +808,13 @@ async function compact_and_measure(folder) {
     }
     const after = await folder_disk_size(folder);
     return { status, recovered_bytes: before.total - after.total };
+}
+
+// runs a task once the store rewrites before it have ended
+function with_store_rewrite_slot(task) {
+    const turn = store_rewrite_queue.then(task);
+    store_rewrite_queue = turn.catch(() => {});
+    return turn;
 }
 
 // compacts the folder of an entry, or resolves with { skipped: true } when the run was stopped before it started

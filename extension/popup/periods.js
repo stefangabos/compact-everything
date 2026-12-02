@@ -2,8 +2,9 @@
 
 import { date_part } from './dates.js';
 
-// the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer; what
-// the labels under the bars are, and whether bars are narrower than their labels
+// the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer; the
+// pixels between bars and the radius of their corners, what the labels under them are, and whether bars are narrower
+// than their labels
 export const HISTORY_PERIODS = {
     '7d': { unit: 'day', count: 7, gap: 6, radius: 3, labels: 'weekday', narrow: false },
     '14d': { unit: 'day', count: 14, gap: 4, radius: 3, labels: 'day', narrow: false },

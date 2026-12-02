@@ -1,4 +1,4 @@
-// the runs: what they can empty and how far they are
+// the runs: what they can empty, how far they are and in which order they ended
 
 // folder roles that can be emptied before compacting, as in the compactor API, in the order they are shown, and how
 // each is named
@@ -23,4 +23,9 @@ export function running_part(state) {
 
 export function percent_done(progress) {
     return progress.total ? Math.floor((progress.done * 100) / progress.total) : 0;
+}
+
+// the run that ended last first
+export function latest_first(first, second) {
+    return second.finished_at - first.finished_at;
 }
