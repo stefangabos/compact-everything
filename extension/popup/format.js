@@ -25,12 +25,12 @@ export function format_duration(milliseconds) {
     const seconds = Math.max(1, Math.round(milliseconds / 1000));
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    const rest = seconds % 60;
+    const remaining_seconds = seconds % 60;
     if (hours) {
         return hours + 'h ' + minutes + 'm';
     }
     if (minutes) {
-        return minutes + 'm ' + rest + 's';
+        return minutes + 'm ' + remaining_seconds + 's';
     }
-    return rest + 's';
+    return remaining_seconds + 's';
 }

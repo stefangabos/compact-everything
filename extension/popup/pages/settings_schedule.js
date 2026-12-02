@@ -68,10 +68,10 @@ function render_schedule_controls() {
     const off = schedule.frequency === 'off';
     element('schedule_frequency').value = schedule.frequency;
     element('schedule_time').value = schedule.time;
-    const dropdowns = needs_time_dropdowns();
-    element('schedule_time').hidden = dropdowns;
-    element('schedule_time_dropdowns').hidden = !dropdowns;
-    element('schedule_time_label').htmlFor = dropdowns ? 'schedule_hour' : 'schedule_time';
+    const uses_dropdowns = needs_time_dropdowns();
+    element('schedule_time').hidden = uses_dropdowns;
+    element('schedule_time_dropdowns').hidden = !uses_dropdowns;
+    element('schedule_time_label').htmlFor = uses_dropdowns ? 'schedule_hour' : 'schedule_time';
     [element('schedule_hour').value, element('schedule_minute').value] = schedule.time.split(':');
     element('schedule_weekdays_part').hidden = schedule.frequency !== 'weekly';
     element('schedule_month_day_part').hidden = schedule.frequency !== 'monthly';

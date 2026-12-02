@@ -44,12 +44,6 @@ function render_elapsed() {
         : 'safe to close this popup, the work goes on and the toolbar button shows the progress';
 }
 
-setInterval(() => {
-    if (!element('view_running').hidden) {
-        render_elapsed();
-    }
-}, ELAPSED_TICK_MS);
-
 function render_stop_button(state) {
     const stop_button = element('stop_button');
     stop_button.disabled = state.phase === 'stopping';
@@ -78,7 +72,7 @@ export function render_running(state) {
     const part = running_part(state);
     const { label, figure, count } = work_texts(part);
     element('running_label').textContent = label;
-    element('running_recovered').textContent = figure;
+    element('running_figure').textContent = figure;
     element('running_count').textContent = count;
     render_progress(percent_done(part.work), count);
     render_current(part.work.current, state.scan.parallel_accounts);
@@ -88,3 +82,9 @@ export function render_running(state) {
 element('stop_button').addEventListener('click', guarded(async () => {
     show_state(await messenger.compactor.stop());
 }));
+
+setInterval(() => {
+    if (!element('view_running').hidden) {
+        render_elapsed();
+    }
+}, ELAPSED_TICK_MS);

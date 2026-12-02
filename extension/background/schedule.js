@@ -3,7 +3,7 @@
 import { log_error } from '../shared/log.js';
 import { latest_due_slot, new_schedule_state } from '../shared/schedule.js';
 import { with_defaults } from '../shared/settings.js';
-import { is_update_near } from './updates.js';
+import { is_update_pending } from './updates.js';
 
 // the schedule is checked this often; a check only compares dates and starts a run when one is due
 const SCHEDULE_CHECK_MS = 60 * 1000;
@@ -28,7 +28,7 @@ let last_tick_at = Date.now();
 // the due slot whose run did not start, when it is tried next, and the wait before that try
 let retry = NO_RETRY;
 let last_started_slot = null;
-let check_running = false;
+let schedule_check_running = false;
 
 // stores a slot that was run as the anchor. a schedule changed in the popup while the run was starting keeps its new
 // start, without this anchor
@@ -66,14 +66,14 @@ async function start_run(slot, schedule, since) {
 // runs the slot that is due, if there is one; while a run is going or an update waits to be installed the next check
 // tries again
 async function check_schedule() {
-    if (check_running || is_update_near()) {
+    if (schedule_check_running || is_update_pending()) {
         return;
     }
     // nothing starts while the accounts may still be connecting, or while Thunderbird has no network
     if (Date.now() < quiet_until || !navigator.onLine) {
         return;
     }
-    check_running = true;
+    schedule_check_running = true;
     try {
         const stored = await messenger.storage.local.get(['settings', 'schedule_state']);
         const { schedule } = with_defaults(stored.settings);
@@ -99,7 +99,7 @@ async function check_schedule() {
             await start_run(slot, schedule, state.since);
         }
     } finally {
-        check_running = false;
+        schedule_check_running = false;
     }
 }
 

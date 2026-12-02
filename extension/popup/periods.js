@@ -34,19 +34,19 @@ export function recovered_total(runs) {
 export function history_buckets(history, period, now) {
     const today = new Date(now);
     const buckets = [];
-    for (let back = period.count - 1; back >= 0; back--) {
+    for (let steps_back = period.count - 1; steps_back >= 0; steps_back--) {
         const start = period.unit === 'day'
-            ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - back)
-            : new Date(today.getFullYear(), today.getMonth() - back, 1);
+            ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - steps_back)
+            : new Date(today.getFullYear(), today.getMonth() - steps_back, 1);
         const end = period.unit === 'day'
-            ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - back + 1)
-            : new Date(today.getFullYear(), today.getMonth() - back + 1, 1);
+            ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - steps_back + 1)
+            : new Date(today.getFullYear(), today.getMonth() - steps_back + 1, 1);
         const runs = history.filter(entry =>
             entry.finished_at >= start.getTime() && entry.finished_at < end.getTime()
         );
         buckets.push({
             start,
-            current: back === 0,
+            current: steps_back === 0,
             run_count: runs.length,
             recovered_bytes: recovered_total(runs),
         });

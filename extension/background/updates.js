@@ -18,7 +18,7 @@ let update_asked_at = null;
 let reloading = false;
 
 // a run that starts would be cut short by an update that is about to be installed
-export function is_update_near() {
+export function is_update_pending() {
     return reloading || update_waiting;
 }
 

@@ -8,7 +8,7 @@ import { current_state } from '../state.js';
 const LATEST_SHOWN_MS = 2 * 1000;
 const OTHER_SHOWN_MS = 4 * 1000;
 
-let update_check_busy = false;
+let update_check_running = false;
 
 // the button shows the status of a check in its own place; status text is greyed out, does not react to clicks, is left
 // out of the tab order and is marked disabled for screen readers, which read each change out through aria-live
@@ -48,10 +48,10 @@ function check_text(result) {
 // closes with it and opens again on the release notes. every result shows for a moment before the button is back, also
 // an update that waits for the current run to end
 element('check_updates_button').addEventListener('click', guarded(async () => {
-    if (update_check_busy) {
+    if (update_check_running) {
         return;
     }
-    update_check_busy = true;
+    update_check_running = true;
     show_check_status('checking for updates...', true);
     try {
         const result = await check_for_updates();
@@ -59,6 +59,6 @@ element('check_updates_button').addEventListener('click', guarded(async () => {
         await wait(result.status === 'latest' ? LATEST_SHOWN_MS : OTHER_SHOWN_MS);
     } finally {
         show_check_status('check for updates', false);
-        update_check_busy = false;
+        update_check_running = false;
     }
 }));

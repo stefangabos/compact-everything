@@ -29,11 +29,11 @@ function render_total(result) {
     element('done_detail').textContent = run_detail(result);
 }
 
-// a list of gains, whose rows are shown with the given name or folder
-function render_gains(id, gains, row) {
+// a list of gains, whose rows are made by the given function, with a name or a folder
+function render_gains(id, gains, to_row) {
     element(id + '_block').hidden = gains.length === 0;
     fill_list(element(id), gains.map(gain => ({
-        ...row(gain),
+        ...to_row(gain),
         value: format_bytes(gain.recovered_bytes),
         amount: gain.recovered_bytes,
     })));
@@ -59,9 +59,9 @@ function failure_summary({ failed_count, empty_failed_count, rescan_failed }) {
 // the result lists a limited number of failures; the rest are only counted
 function render_failures(result) {
     const rows = result.failed.map(folder => ({ folder, detail: folder.reason }));
-    const rest = result.failed_count - rows.length;
-    if (rest > 0) {
-        rows.push({ name: '...and ' + rest.toLocaleString() + ' more' });
+    const unlisted = result.failed_count - rows.length;
+    if (unlisted > 0) {
+        rows.push({ name: '...and ' + unlisted.toLocaleString() + ' more' });
     }
     element('done_failed_block').hidden = result.failed_count === 0;
     element('done_failed_summary').textContent = failure_summary(result);

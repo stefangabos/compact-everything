@@ -17,6 +17,11 @@ const RENDERERS = {
     done: render_done,
 };
 
+// what a view does once it is shown and has its size
+const AFTER_SHOWN = {
+    done: state => place_failed_list(state.result),
+};
+
 let state_view = null;
 
 // the ready view stays during a rescan, with its numbers until the new ones are in; any other scan shows no numbers
@@ -69,8 +74,8 @@ function render(state) {
     }
     RENDERERS[state_view](state);
     show_state_view(state_view);
-    if (state_view === 'done') {
-        place_failed_list(state.result);
+    if (AFTER_SHOWN[state_view]) {
+        AFTER_SHOWN[state_view](state);
     }
 }
 

@@ -38,13 +38,13 @@ async function load_updates(stored = {}, installed_version = '1.7') {
 }
 
 test('an update is installed only while no scan or run is going', async () => {
-    const { install_update_when_idle, is_update_near, loaded } = await load_updates();
+    const { install_update_when_idle, is_update_pending, loaded } = await load_updates();
     install_update_when_idle({ busy: false });
-    assert.equal(is_update_near(), false);
+    assert.equal(is_update_pending(), false);
     loaded.state = { busy: true };
     loaded.listeners.available();
     await settle();
-    assert.equal(is_update_near(), true);
+    assert.equal(is_update_pending(), true);
     assert.equal(loaded.reloads, 0);
     install_update_when_idle({ busy: false });
     await settle();
