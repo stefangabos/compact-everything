@@ -1,4 +1,4 @@
-## version 1.7 (TBA)
+## version 1.7 (December 2, 2026)
 
 - fixed trash of IMAP accounts being reported as emptied when the server refuses to delete the messages
 - fixed a spam folder inside the trash being reported as not emptied, and counted twice in the estimate

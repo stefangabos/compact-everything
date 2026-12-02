@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Compact Everything",
   "description": "compacts every folder in every account and shows how much disk space was recovered",
-  "version": "1.6",
+  "version": "1.7",
   "author": "Stefan Gabos",
   "homepage_url": "https://github.com/stefangabos/compact-everything",
   "browser_specific_settings": {
