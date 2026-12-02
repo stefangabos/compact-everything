@@ -62,7 +62,7 @@ function render_history_chart(buckets, range) {
     const focused_index = [...chart.children].indexOf(document.activeElement);
     const largest = Math.max(0, ...buckets.map(bucket => bucket.recovered_bytes));
     chart.style.setProperty('--columns', String(range.count));
-    chart.classList.toggle('narrow', range.count > 14);
+    chart.classList.toggle('narrow', range.narrow);
     chart.style.setProperty('--gap', range.gap + 'px');
     chart.style.setProperty('--radius', range.radius + 'px');
     chart.replaceChildren(...buckets.map((bucket, index) => chart_column(bucket, range, index, largest)));

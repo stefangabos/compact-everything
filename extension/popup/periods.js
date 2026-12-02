@@ -2,13 +2,27 @@
 
 import { date_part } from './dates.js';
 
-// the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer
+// the periods the history can show: a bar per day for the shorter ones, a bar per calendar month for the longer; what
+// the labels under the bars are, and whether bars are narrower than their labels
 export const HISTORY_RANGES = {
-    '7d': { unit: 'day', count: 7, gap: 6, radius: 3 },
-    '14d': { unit: 'day', count: 14, gap: 4, radius: 3 },
-    '30d': { unit: 'day', count: 30, gap: 2, radius: 2 },
-    '6m': { unit: 'month', count: 6, gap: 6, radius: 3 },
-    '12m': { unit: 'month', count: 12, gap: 4, radius: 3 },
+    '7d': { unit: 'day', count: 7, gap: 6, radius: 3, labels: 'weekday', narrow: false },
+    '14d': { unit: 'day', count: 14, gap: 4, radius: 3, labels: 'day', narrow: false },
+    '30d': { unit: 'day', count: 30, gap: 2, radius: 2, labels: 'fifth_day', narrow: true },
+    '6m': { unit: 'month', count: 6, gap: 6, radius: 3, labels: 'month', narrow: false },
+    '12m': { unit: 'month', count: 12, gap: 4, radius: 3, labels: 'month', narrow: false },
+};
+
+// the labels under the bars, by their kind
+const LABELS = {
+    month: bucket => date_part(bucket.start, { month: 'short' }),
+    weekday: bucket => date_part(bucket.start, { weekday: 'short' }),
+    day: bucket => String(bucket.start.getDate()),
+    // today and every fifth day of the month, except the two days before today, whose label would run into the one of
+    // today
+    fifth_day: (bucket, range, index) => {
+        const day = bucket.start.getDate();
+        return bucket.current || (day % 5 === 0 && index < range.count - 3) ? String(day) : '';
+    },
 };
 
 // one entry per day or calendar month of the period, oldest first, with what its runs recovered
@@ -41,19 +55,6 @@ export function bucket_name(bucket, range) {
         : date_part(bucket.start, { month: 'long', year: 'numeric' });
 }
 
-// the labels under the bars: the short name of the day of the week for 7 days, the day of the month for 14 days, today
-// and every fifth day of the month for 30 days, and the short name of the month for the months. for 30 days, the two
-// days before today have no label, as it would run into the one of today
 export function bucket_label(bucket, range, index) {
-    if (range.unit === 'month') {
-        return date_part(bucket.start, { month: 'short' });
-    }
-    if (range.count <= 7) {
-        return date_part(bucket.start, { weekday: 'short' });
-    }
-    const day = bucket.start.getDate();
-    if (range.count <= 14 || bucket.current || (day % 5 === 0 && index < range.count - 3)) {
-        return String(day);
-    }
-    return '';
+    return LABELS[range.labels](bucket, range, index);
 }
