@@ -98,6 +98,10 @@ function render_schedule_controls() {
 function next_run_text(schedule, state) {
     const now = Date.now();
     const run_at = next_run(schedule, state && state.since ? state : new_schedule_state(now), now);
+    // a schedule without a day to run on, which the page does not let come about, has no next run
+    if (run_at === null) {
+        return 'next run: none';
+    }
     if (run_at > now) {
         return 'next run: ' + format_date(run_at, { weekday: 'short' });
     }
