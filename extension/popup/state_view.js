@@ -43,8 +43,8 @@ function render_summary(state) {
         ? state.result.recovered_bytes - state.result.emptied_bytes
         : 0;
     element('summary').textContent =
-        format_count(scan.account_count, 'account', 'accounts') + ', ' +
-        format_count(scan.folder_count, 'folder', 'folders') + ', ' +
+        format_count(scan.account_count, 'account') + ', ' +
+        format_count(scan.folder_count, 'folder') + ', ' +
         format_bytes(scan.size_bytes - recovered) + ' on disk';
 }
 

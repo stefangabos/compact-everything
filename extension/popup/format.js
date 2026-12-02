@@ -15,8 +15,9 @@ export function format_bytes(bytes) {
     return (negative ? '-' : '') + value.toFixed(digits) + ' ' + units[index];
 }
 
-export function format_count(count, singular, plural) {
-    return count.toLocaleString() + ' ' + (count === 1 ? singular : plural);
+// a count and the thing counted, which takes an s for any count but one
+export function format_count(count, noun) {
+    return count.toLocaleString() + ' ' + noun + (count === 1 ? '' : 's');
 }
 
 export function format_duration(milliseconds) {

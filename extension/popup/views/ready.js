@@ -38,7 +38,7 @@ function render_options(scan, chosen) {
         checkbox.checked = chosen.includes(kind);
         // a run is started with what is chosen at the click
         checkbox.disabled = starting;
-        element('empty_' + kind + '_count').textContent = format_count(message_count, 'message', 'messages');
+        element('empty_' + kind + '_count').textContent = format_count(message_count, 'message');
         if (chosen.includes(kind)) {
             estimate += bytes;
         }
@@ -71,7 +71,7 @@ function render_last_run() {
             'last run ' + format_date(last_result.finished_at) + ' - ' +
             format_bytes(last_result.recovered_bytes) + ' recovered' +
             (last_result.emptied_messages
-                ? ', ' + format_count(last_result.emptied_messages, 'message', 'messages') + ' emptied'
+                ? ', ' + format_count(last_result.emptied_messages, 'message') + ' emptied'
                 : '') +
             (last_result.stopped ? ' (stopped early)' : '');
     }

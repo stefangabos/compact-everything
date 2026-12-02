@@ -42,9 +42,9 @@ test('sizes have the decimals that make three digits, and bytes none', () => {
 });
 
 test('counts have a singular', () => {
-    assert.equal(format_count(1, 'folder', 'folders'), '1 folder');
-    assert.equal(format_count(0, 'folder', 'folders'), '0 folders');
-    assert.equal(format_count(2, 'folder', 'folders'), '2 folders');
+    assert.equal(format_count(1, 'folder'), '1 folder');
+    assert.equal(format_count(0, 'folder'), '0 folders');
+    assert.equal(format_count(2, 'folder'), '2 folders');
 });
 
 test('durations have two units at most, and are never nothing', () => {

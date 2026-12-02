@@ -59,12 +59,12 @@ function render_progress(percent) {
 }
 
 function count_of(work) {
-    return work.done.toLocaleString() + ' of ' + format_count(work.total, 'folder', 'folders');
+    return work.done.toLocaleString() + ' of ' + format_count(work.total, 'folder');
 }
 
 function render_emptying(emptying) {
     element('running_label').textContent = 'emptied so far';
-    element('running_recovered').textContent = format_count(emptying.emptied_messages, 'message', 'messages');
+    element('running_recovered').textContent = format_count(emptying.emptied_messages, 'message');
     element('running_count').textContent = 'emptying ' + empty_kinds_text(emptying.kinds) + ': ' + count_of(emptying);
 }
 

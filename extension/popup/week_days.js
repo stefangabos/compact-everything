@@ -20,7 +20,7 @@ export function weekdays_summary(weekdays) {
         return 'weekends';
     }
     if (chosen.size > 2) {
-        return format_count(chosen.size, 'day', 'days');
+        return format_count(chosen.size, 'day');
     }
     return WEEK_DAYS.filter(day => chosen.has(day)).map(day => week_day_name(day, 'short')).join(', ');
 }

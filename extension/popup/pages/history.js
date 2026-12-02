@@ -51,7 +51,7 @@ function chart_column(bucket, range, index, largest) {
     column.setAttribute(
         'aria-label',
         bucket_name(bucket, range) + ': ' +
-        format_bytes(bucket.recovered_bytes) + ' in ' + format_count(bucket.run_count, 'run', 'runs')
+        format_bytes(bucket.recovered_bytes) + ' in ' + format_count(bucket.run_count, 'run')
     );
     return column;
 }
@@ -101,18 +101,18 @@ function fit_month_labels() {
 function render_totals(runs) {
     const recovered = runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
     element('history_recovered').textContent = format_bytes(recovered);
-    element('history_label').textContent = 'recovered in ' + format_count(runs.length, 'run', 'runs');
+    element('history_label').textContent = 'recovered in ' + format_count(runs.length, 'run');
 }
 
 // a run as a row of the list; runs of older versions can have less to show
 function run_row(entry) {
     const details = [];
     if (entry.emptied_messages) {
-        details.push('emptied ' + format_count(entry.emptied_messages, 'message', 'messages'));
+        details.push('emptied ' + format_count(entry.emptied_messages, 'message'));
     }
-    details.push(format_count(entry.folder_count || 0, 'folder', 'folders'));
+    details.push(format_count(entry.folder_count || 0, 'folder'));
     if (entry.failed_count) {
-        details.push(format_count(entry.failed_count, 'problem', 'problems'));
+        details.push(format_count(entry.failed_count, 'problem'));
     }
     if (entry.stopped) {
         details.push('stopped early');

@@ -13,10 +13,10 @@ function render_total(result) {
     element('done_recovered').textContent = format_bytes(result.recovered_bytes);
     element('done_detail').textContent =
         (result.emptied_kinds.length
-            ? 'emptied ' + format_count(result.emptied_messages, 'message', 'messages') + ' from ' +
+            ? 'emptied ' + format_count(result.emptied_messages, 'message') + ' from ' +
               empty_kinds_text(result.emptied_kinds) + '\n'
             : '') +
-        format_count(result.folder_count, 'folder', 'folders') + ' processed in ' +
+        format_count(result.folder_count, 'folder') + ' processed in ' +
         format_duration(result.finished_at - result.started_at) + ', ' +
         (result.shrunk_count === 0
             ? 'nothing was left to compact'
@@ -42,10 +42,10 @@ function failure_summary({ failed_count, empty_failed_count, rescan_failed }) {
         parts.push('the folders could not be read after emptying');
     }
     if (compact_failed_count > 0) {
-        parts.push(format_count(compact_failed_count, 'folder', 'folders') + ' could not be compacted');
+        parts.push(format_count(compact_failed_count, 'folder') + ' could not be compacted');
     }
     if (empty_failed_count > 0) {
-        parts.push(format_count(empty_failed_count, 'folder', 'folders') + ' could not be emptied');
+        parts.push(format_count(empty_failed_count, 'folder') + ' could not be emptied');
     }
     return parts.join(', ');
 }
