@@ -11,7 +11,6 @@ function create_imap_trash(uids, empty, changes = {}) {
     const trash = create_folder('imap://trash', {
         flags: folder_flags.ImapBox | folder_flags.Trash,
         server: { type: 'imap' },
-        expungedBytes: 0,
         serverTotal: uids.length,
         serverNextUID: Math.max(0, ...uids) + 1,
         messages: uids.map(list),

@@ -23,7 +23,7 @@ test('the start of a run is answered before its end is reported, also when there
 });
 
 test('folders of two accounts with the same name are two folders', async () => {
-    const inbox = account => create_folder(account + '://inbox', { expungedBytes: 400, size: 1000 });
+    const inbox = account => create_folder(account + '://inbox', { expungedBytes: 400 });
     const { api } = load_compactor([
         create_account('1', 'work', [inbox('a')]),
         create_account('2', 'work', [inbox('b')]),
@@ -37,7 +37,6 @@ test('folders of two accounts with the same name are two folders', async () => {
 test('what emptying and compacting recover from a folder is one gain', async () => {
     const trash = create_folder('a://trash', {
         flags: folder_flags.Trash,
-        size: 1000,
         expungedBytes: 300,
         messages: [1, 2],
         emptyTrash: () => {

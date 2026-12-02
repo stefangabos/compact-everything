@@ -38,8 +38,6 @@
     margin: -2px 0 -2px auto;
     padding: 6px;
     border: 0;
-    border-radius: var(--corner_radius);
-    background: transparent;
     color: var(--muted);
     line-height: 0;
 }

@@ -1072,7 +1072,7 @@ async function start_run(options) {
     if (!scan_result || scan_error || Date.now() > scan_result.reusable_until) {
         await run_scan(false);
     }
-    if (shut_down || scan_error || !scan_result) {
+    if (shut_down || scan_error) {
         emit_update();
         return snapshot();
     }

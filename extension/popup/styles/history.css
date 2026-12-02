@@ -98,7 +98,6 @@
 .chart_value {
     display: none;
     position: absolute;
-    z-index: 3;
     bottom: calc(100% + 4px);
     left: 50%;
     transform: translateX(-50%);

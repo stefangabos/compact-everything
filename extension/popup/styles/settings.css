@@ -66,10 +66,6 @@
     cursor: pointer;
 }
 
-.day_picker summary::-webkit-details-marker {
-    display: none;
-}
-
 .day_picker_panel {
     position: absolute;
     z-index: 2;
