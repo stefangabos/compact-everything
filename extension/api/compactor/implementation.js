@@ -878,7 +878,7 @@ function by_recovered_bytes(first, second) {
     return second.recovered_bytes - first.recovered_bytes;
 }
 
-// ends a run, after which the sizes of the scan are not the ones on disk
+// ends a run with its result, or none when it failed as a whole; the sizes of its scan are out of date then
 function end_run(result) {
     run_result = result;
     scan_result.reusable_until = 0;
@@ -887,12 +887,12 @@ function end_run(result) {
     emit_update();
 }
 
-// ends a run with what it has come to
-function finish_run() {
+// what a run has come to, as its result
+function result_of_run() {
     const gains = [...progress.gains.values()].sort(by_recovered_bytes);
     // a run without emptying has emptied nothing
     const emptied = emptying || new_emptying([]);
-    end_run({
+    return {
         recovered_bytes: recovered_so_far(),
         emptied_bytes: emptied.recovered_bytes,
         emptied_kinds: [...emptied.emptied_kinds],
@@ -911,7 +911,7 @@ function finish_run() {
         finished_at: Date.now(),
         // a stop only counts when it left folders out
         stopped: stop_requested && progress.done < progress.total,
-    });
+    };
 }
 
 // compacts the folders of several accounts at the same time
@@ -968,7 +968,7 @@ async function run() {
         await run_compaction();
     }
     if (compacts || !shut_down) {
-        finish_run();
+        end_run(result_of_run());
     }
 }
 

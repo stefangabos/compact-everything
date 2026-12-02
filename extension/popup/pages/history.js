@@ -86,19 +86,19 @@ function render_history_chart(buckets, period) {
 // in languages whose short month names do not fit under the bars, every month has only its letter; nothing has a size
 // while the view is hidden
 function fit_month_labels() {
-    const chart = element('history_chart').getBoundingClientRect();
-    if (!chart.width) {
+    const chart_box = element('history_chart').getBoundingClientRect();
+    if (!chart_box.width) {
         return;
     }
     const labels = [...element('history_chart').querySelectorAll('.chart_label[data-letter]')];
-    const texts = labels.map(label => {
+    const text_boxes = labels.map(label => {
         const text_range = document.createRange();
         text_range.selectNodeContents(label);
         return text_range.getBoundingClientRect();
     });
-    const crowded = texts.some((text, index) =>
-        text.left < chart.left - LABEL_GAP || text.right > chart.right + LABEL_GAP ||
-        (index > 0 && text.left - texts[index - 1].right < LABEL_GAP)
+    const crowded = text_boxes.some((box, index) =>
+        box.left < chart_box.left - LABEL_GAP || box.right > chart_box.right + LABEL_GAP ||
+        (index > 0 && box.left - text_boxes[index - 1].right < LABEL_GAP)
     );
     if (crowded) {
         for (const label of labels) {
