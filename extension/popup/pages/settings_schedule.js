@@ -2,7 +2,7 @@
 
 import { log_error } from '../../shared/log.js';
 import { new_schedule_state, next_run } from '../../shared/schedule.js';
-import { latest_first, stored_runs } from '../../shared/stored.js';
+import { latest_first, on_stored_change, stored_runs } from '../../shared/stored.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { top_page } from '../pages.js';
@@ -170,8 +170,8 @@ for (const id of [
 }
 
 // an automatic run while the settings are open changes what the next and the last one are
-messenger.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.history || changes.schedule_state) && top_page() === 'settings') {
+on_stored_change(['history', 'schedule_state'], () => {
+    if (top_page() === 'settings') {
         render_schedule_status().catch(log_error);
     }
 });

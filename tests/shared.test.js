@@ -4,6 +4,7 @@ import test from 'node:test';
 import { compare_versions, HOMEPAGE_URL } from '../extension/shared/add_on.js';
 import { EMPTY_KINDS, empty_kinds_text, percent_done, running_part } from '../extension/shared/runs.js';
 import { with_defaults } from '../extension/shared/settings.js';
+import { on_stored_change } from '../extension/shared/stored.js';
 
 test('versions compare part by part, as numbers', () => {
     assert.ok(compare_versions('1.10', '1.9') > 0);
@@ -42,6 +43,19 @@ test('a run is emptying while its emptying is active, then compacting until it e
     assert.equal(part('done', false), null);
     assert.equal(part('ready', null), null);
     assert.equal(running_part({ phase: 'scanning', emptying: null, progress: null }), null);
+});
+
+test('a change in storage is told when it is of one of the keys, in the local storage', () => {
+    const listeners = [];
+    messenger.storage = { onChanged: { addListener: listener => listeners.push(listener) } };
+    let told = 0;
+    on_stored_change(['history', 'schedule_state'], () => told++);
+    listeners[0]({ schedule_state: {} }, 'local');
+    listeners[0]({ history: {}, settings: {} }, 'local');
+    listeners[0]({ settings: {} }, 'local');
+    listeners[0]({ history: {} }, 'sync');
+    assert.equal(told, 2);
+    delete messenger.storage;
 });
 
 test('settings that are missing get their defaults', () => {

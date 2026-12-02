@@ -3,6 +3,7 @@
 import { log_error } from '../shared/log.js';
 import { empty_kinds_text, percent_done, running_part } from '../shared/runs.js';
 import { with_defaults } from '../shared/settings.js';
+import { on_stored_change } from '../shared/stored.js';
 
 const BUTTON_LABEL = 'compact everything';
 
@@ -41,11 +42,7 @@ async function apply_label() {
     await messenger.browserAction.setLabel({ label: settings.show_label ? BUTTON_LABEL : '' });
 }
 
-messenger.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.settings) {
-        apply_label().catch(log_error);
-    }
-});
+on_stored_change(['settings'], () => apply_label().catch(log_error));
 
 apply_label().catch(log_error);
 

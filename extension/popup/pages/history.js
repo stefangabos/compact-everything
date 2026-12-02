@@ -1,7 +1,7 @@
 // the page of the history: what the runs of a period recovered, as a chart and as a list
 
 import { log_error } from '../../shared/log.js';
-import { latest_first, stored_runs } from '../../shared/stored.js';
+import { latest_first, on_stored_change, stored_runs } from '../../shared/stored.js';
 import { date_part, format_date } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
@@ -212,8 +212,8 @@ element('history_range').addEventListener('change', guarded(async event => {
 }));
 
 // a run that ends while the history is open shows up in it straight away
-messenger.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.history && top_page() === 'history') {
+on_stored_change(['history'], () => {
+    if (top_page() === 'history') {
         render_history().catch(log_error);
     }
 });

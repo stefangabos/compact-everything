@@ -15,3 +15,12 @@ export function stored_runs(stored) {
 export function latest_first(first, second) {
     return second.finished_at - first.finished_at;
 }
+
+// calls a listener when any of the given keys changes in storage
+export function on_stored_change(keys, listener) {
+    messenger.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && keys.some(key => key in changes)) {
+            listener();
+        }
+    });
+}
