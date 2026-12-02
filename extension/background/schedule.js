@@ -1,7 +1,7 @@
 // the automatic runs
 
 import { log_error } from '../shared/log.js';
-import { latest_due_slot } from '../shared/schedule.js';
+import { latest_due_slot, new_schedule_state } from '../shared/schedule.js';
 import { with_defaults } from '../shared/settings.js';
 import { is_update_near } from './updates.js';
 
@@ -20,9 +20,12 @@ const SCHEDULE_WAKE_GAP_MS = 3 * SCHEDULE_CHECK_MS;
 const SCHEDULE_RETRY_FIRST_MS = 15 * 60 * 1000;
 const SCHEDULE_RETRY_LONGEST_MS = 4 * 60 * 60 * 1000;
 
+// a slot whose run did not start, when it is tried again and how long was waited the last time, while there is none
+const NO_RETRY = { slot: null, at: 0, wait: 0 };
+
 let quiet_until = Date.now() + SCHEDULE_START_DELAY_MS;
 let last_tick_at = Date.now();
-let retry = { slot: null, at: 0, wait: 0 };
+let retry = NO_RETRY;
 let last_started_slot = null;
 let check_running = false;
 
@@ -53,7 +56,7 @@ async function start_run(slot, schedule, since) {
         retry = { slot, at: Date.now() + wait, wait };
         return;
     }
-    retry = { slot: null, at: 0, wait: 0 };
+    retry = NO_RETRY;
     if (started.progress && started.progress.trigger === 'automatic') {
         last_started_slot = slot;
         await store_anchor(slot, since);
@@ -79,7 +82,7 @@ async function check_schedule() {
         }
         let state = stored.schedule_state;
         if (!state || !state.since) {
-            state = { since: Date.now(), anchor: null };
+            state = new_schedule_state(Date.now());
             await messenger.storage.local.set({ schedule_state: state });
         }
         const slot = latest_due_slot(schedule, state, Date.now());

@@ -22,24 +22,32 @@ export function has_same_slots(first, second) {
     return timing(first) === timing(second);
 }
 
+// the state of a schedule that starts at a moment, with no slot run yet
+export function new_schedule_state(now) {
+    return { since: now, anchor: null };
+}
+
+// whether a schedule has runs: it is on, and the moment it was set is known
+function is_running(schedule, state) {
+    return schedule.frequency !== 'off' && Boolean(state && state.since);
+}
+
 // the slot of a schedule on a day, at the chosen time; built from local date parts, so a change to or from summer time
 // keeps the clock time
-function slot_on(schedule, year, month, day) {
+function slot_on(schedule, date) {
     const [hours, minutes] = schedule.time.split(':').map(Number);
-    return new Date(year, month, day, hours, minutes).getTime();
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hours, minutes).getTime();
 }
 
 // the nearest slot at or before a moment (direction -1) or after it (direction 1), looking up to a year away
 function slot_near(schedule, moment, direction) {
-    const year = new Date(moment).getFullYear();
-    const month = new Date(moment).getMonth();
-    const day = new Date(moment).getDate();
+    const start = new Date(moment);
     for (let offset = 0; offset <= 366; offset++) {
-        const date = new Date(year, month, day + offset * direction);
+        const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset * direction);
         if (!runs_on(schedule, date)) {
             continue;
         }
-        const slot = slot_on(schedule, date.getFullYear(), date.getMonth(), date.getDate());
+        const slot = slot_on(schedule, date);
         if (direction < 0 ? slot <= moment : slot > moment) {
             return slot;
         }
@@ -50,7 +58,7 @@ function slot_near(schedule, moment, direction) {
 // the slot an automatic run is due for: the latest one up to the current time, from the moment the schedule was set
 // (the state's since) and not run already (the state's anchor), so any number of missed slots leads to a single run
 export function latest_due_slot(schedule, state, now) {
-    if (schedule.frequency === 'off' || !state || !state.since) {
+    if (!is_running(schedule, state)) {
         return null;
     }
     const slot = slot_near(schedule, now, -1);
@@ -62,7 +70,7 @@ export function latest_due_slot(schedule, state, now) {
 
 // when the next automatic run happens: the slot that is due already, or the first one still ahead
 export function next_run(schedule, state, now) {
-    if (schedule.frequency === 'off' || !state || !state.since) {
+    if (!is_running(schedule, state)) {
         return null;
     }
     const due = latest_due_slot(schedule, state, now);

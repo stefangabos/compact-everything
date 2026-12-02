@@ -1,7 +1,7 @@
 // the schedule of automatic runs on the settings page
 
 import { log_error } from '../../shared/log.js';
-import { next_run } from '../../shared/schedule.js';
+import { new_schedule_state, next_run } from '../../shared/schedule.js';
 import { latest_first, stored_runs } from '../../shared/stored.js';
 import { format_date, hour_name, needs_time_dropdowns, week_day_name } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
@@ -102,7 +102,7 @@ async function render_schedule_status() {
     const parts = [];
     const state = stored.schedule_state && stored.schedule_state.since && !is_schedule_moved()
         ? stored.schedule_state
-        : { since: now, anchor: null };
+        : new_schedule_state(now);
     // automatic runs wait while Thunderbird works offline, and a due run then says so, without a time
     const run_at = next_run(schedule, state, now);
     if (run_at > now) {

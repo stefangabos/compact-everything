@@ -1,7 +1,7 @@
 // what the popup has read from storage, and the settings it stores
 
 import { log_error } from '../shared/log.js';
-import { has_same_slots } from '../shared/schedule.js';
+import { has_same_slots, new_schedule_state } from '../shared/schedule.js';
 import { with_defaults } from '../shared/settings.js';
 
 let last_result = null;
@@ -78,7 +78,7 @@ export async function store_settings() {
     }
     const values = { settings };
     if (is_schedule_moved()) {
-        values.schedule_state = { since: Date.now(), anchor: null };
+        values.schedule_state = new_schedule_state(Date.now());
     }
     try {
         await messenger.storage.local.set(values);
