@@ -378,7 +378,8 @@ async function scan_accounts() {
     const found = found_by_account.flat();
     const sizes = await measure_folders(found);
     const entries = found.map(({ entry }) => entry);
-    const emptiable = Object.fromEntries(EMPTY_KINDS.map(kind => [kind, emptying_totals(emptying_targets[kind], sizes)]));
+    const totals_of = kind => emptying_totals(emptying_targets[kind], sizes);
+    const emptiable = Object.fromEntries(EMPTY_KINDS.map(kind => [kind, totals_of(kind)]));
     const emptying_bytes = emptying_estimate(EMPTY_KINDS.flatMap(kind => emptying_targets[kind]), sizes);
     return {
         entries_by_account: found_by_account.map(account_folders => account_folders.map(({ entry }) => entry)),
@@ -406,8 +407,8 @@ function clean_up_safely(clean_up) {
 }
 
 // starts an operation that reports back later, and resolves with what it finishes with first: the result, the status of
-// an error it throws, or 'timeout' at the time limit. the clean-ups the operation hands to on_finish run then, or at once
-// when it has finished already
+// an error it throws, or 'timeout' at the time limit. the clean-ups the operation hands to on_finish run then, or at
+// once when it has finished already
 function wait_for(time_limit_ms, start) {
     return new Promise(resolve => {
         const clean_ups = [];

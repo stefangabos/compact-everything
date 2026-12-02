@@ -11,7 +11,7 @@ export function render_scanning(state) {
     element('scanning_label').textContent = failed ? 'could not read your accounts' : 'looking at your accounts';
     element('scanning_label').classList.toggle('error', failed);
     element('scanning_bar').hidden = failed;
-    // after "try again", the reason shows once the button has the focus back, so screen readers read it after the button
+    // after "try again", the reason shows once the button has the focus back, so screen readers read it after it
     const shows_reason = failed && !retrying;
     element('scan_error').hidden = !shows_reason;
     // the same text set again would be read out again by screen readers
