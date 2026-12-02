@@ -847,11 +847,13 @@ function end_run(result) {
 // ends a run with what it has come to
 function finish_run() {
     const gains = [...progress.gains.values()].sort(by_recovered_bytes);
+    // a run without emptying has emptied nothing
+    const emptied = emptying || new_emptying([]);
     end_run({
         recovered_bytes: recovered_so_far(),
-        emptied_bytes: emptying ? emptying.recovered_bytes : 0,
-        emptied_kinds: emptying ? [...emptying.emptied_kinds] : [],
-        emptied_messages: emptying ? emptying.emptied_messages : 0,
+        emptied_bytes: emptied.recovered_bytes,
+        emptied_kinds: [...emptied.emptied_kinds],
+        emptied_messages: emptied.emptied_messages,
         folder_count: progress.done,
         shrunk_count: gains.length,
         accounts: gains_by_account().sort(by_recovered_bytes),
@@ -859,8 +861,8 @@ function finish_run() {
             .map(gain => ({ ...shown_as(gain), recovered_bytes: gain.recovered_bytes })),
         failed: progress.failed.slice(),
         failed_count: progress.failed_count,
-        empty_failed_count: emptying ? emptying.failed_count : 0,
-        rescan_failed: Boolean(emptying && emptying.rescan_failed),
+        empty_failed_count: emptied.failed_count,
+        rescan_failed: emptied.rescan_failed,
         trigger: progress.trigger,
         started_at: progress.started_at,
         finished_at: Date.now(),
@@ -878,7 +880,6 @@ async function run_compaction() {
         }
     };
     await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL_ACCOUNTS, queue.length) }, worker));
-    finish_run();
 }
 
 // scans again, to measure what the emptying recovered and to compact the folders there are then; when that fails, they
@@ -899,24 +900,33 @@ async function rescan_after_emptying(emptied_targets) {
     }
 }
 
-// empties the chosen folders, then compacts; a stop during the emptying, or a scan after it that fails, ends the run
-// with what the emptying did
-async function run() {
-    if (emptying) {
-        const emptied_targets = await run_emptying();
-        if (shut_down) {
-            return;
-        }
-        await rescan_after_emptying(emptied_targets);
-        emptying.active = false;
-        if (stop_requested || emptying.rescan_failed) {
-            finish_run();
-            return;
-        }
-        phase = 'running';
-        emit_update();
+// empties the chosen folders and scans again, and resolves with whether the compacting follows: a stop, or a scan that
+// fails, leaves it out
+async function empty_and_rescan() {
+    const emptied_targets = await run_emptying();
+    if (shut_down) {
+        return false;
     }
-    await run_compaction();
+    await rescan_after_emptying(emptied_targets);
+    emptying.active = false;
+    if (stop_requested || emptying.rescan_failed) {
+        return false;
+    }
+    phase = 'running';
+    emit_update();
+    return true;
+}
+
+// empties the chosen folders, compacts them all and ends with the result; a shutdown during the emptying ends the run
+// without one
+async function run() {
+    const compacts = !emptying || await empty_and_rescan();
+    if (compacts) {
+        await run_compaction();
+    }
+    if (compacts || !shut_down) {
+        finish_run();
+    }
 }
 
 // the state, as schema.json describes it
