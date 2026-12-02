@@ -2,7 +2,7 @@
 
 import { EMPTY_KINDS, empty_kinds_text } from '../../shared/runs.js';
 import { format_date } from '../dates.js';
-import { element, guarded } from '../dom.js';
+import { element, guarded, set_read_out_text } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
 import { show_state, show_state_again } from '../state.js';
 import { change_settings, current_last_result, current_settings, store_settings } from '../stored.js';
@@ -57,10 +57,7 @@ function render_start_button(scan, chosen, refreshing) {
 function render_error(error) {
     const text = error ? 'could not read your accounts, the numbers may be out of date: ' + error : '';
     element('ready_error').hidden = !error;
-    // the same text set again would be read out again by screen readers
-    if (element('ready_error').textContent !== text) {
-        element('ready_error').textContent = text;
-    }
+    set_read_out_text('ready_error', text);
 }
 
 function last_run_text({ finished_at, recovered_bytes, emptied_messages, stopped }) {

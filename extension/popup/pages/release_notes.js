@@ -3,7 +3,7 @@
 import { HOMEPAGE_URL } from '../../shared/add_on.js';
 import { log_error } from '../../shared/log.js';
 import { parse_changelog, plain_text, versions_to_show } from '../changelog.js';
-import { create, element, guarded } from '../dom.js';
+import { create, element, guarded, open_in_browser } from '../dom.js';
 import { open_only_page, open_page, request_page } from '../pages.js';
 
 const RELEASES_URL = HOMEPAGE_URL + '/releases';
@@ -21,11 +21,7 @@ async function load_changelog() {
 
 function releases_link(text) {
     const link = create('a', 'text_link', text);
-    link.href = RELEASES_URL;
-    link.addEventListener('click', event => {
-        event.preventDefault();
-        messenger.windows.openDefaultBrowser(RELEASES_URL).catch(log_error);
-    });
+    open_in_browser(link, RELEASES_URL);
     return link;
 }
 

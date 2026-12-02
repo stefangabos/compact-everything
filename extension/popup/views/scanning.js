@@ -1,6 +1,6 @@
 // the view of a scan whose numbers are not shown yet, or that failed
 
-import { element, guarded } from '../dom.js';
+import { element, guarded, set_read_out_text } from '../dom.js';
 import { scan, show_state_again } from '../state.js';
 
 // set while "try again" waits for its scan
@@ -14,11 +14,7 @@ export function render_scanning(state) {
     // after "try again", the reason shows once the button has the focus back, so screen readers read it after it
     const shows_reason = failed && !retrying;
     element('scan_error').hidden = !shows_reason;
-    // the same text set again would be read out again by screen readers
-    const reason = shows_reason ? state.error : '';
-    if (element('scan_error_reason').textContent !== reason) {
-        element('scan_error_reason').textContent = reason;
-    }
+    set_read_out_text('scan_error_reason', shows_reason ? state.error : '');
     element('retry_button').hidden = !failed;
 }
 

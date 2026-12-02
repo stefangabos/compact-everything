@@ -1,4 +1,4 @@
-// the elements of the page, the ones added to it and the errors of handlers
+// the elements of the page, the ones added to it, the errors of handlers, read-out texts and links out
 
 import { log_error } from '../shared/log.js';
 
@@ -25,4 +25,21 @@ export function guarded(handler) {
             log_error(error);
         }
     };
+}
+
+// sets the text of an element that screen readers read out, only when it changed, as the same text set again would be
+// read out again
+export function set_read_out_text(id, text) {
+    if (element(id).textContent !== text) {
+        element(id).textContent = text;
+    }
+}
+
+// makes a link open its page in the default browser, outside Thunderbird
+export function open_in_browser(link, url) {
+    link.href = url;
+    link.addEventListener('click', guarded(async event => {
+        event.preventDefault();
+        await messenger.windows.openDefaultBrowser(url);
+    }));
 }
