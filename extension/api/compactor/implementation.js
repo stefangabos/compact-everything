@@ -455,9 +455,9 @@ function listen_to_folders(events, handlers, on_finish) {
     on_finish(() => MailServices.mailSession.RemoveFolderListener(listener));
 }
 
-// compacts a folder and resolves with the status Thunderbird reports
-function compact_folder(folder) {
-    return wait_for(FOLDER_TIMEOUT_MS, finish => {
+// compacts a folder and resolves with the status Thunderbird reports, or 'timeout' after the time limit
+function compact_folder(folder, time_limit_ms = FOLDER_TIMEOUT_MS) {
+    return wait_for(time_limit_ms, finish => {
         folder.compact(url_listener(finish), NO_WINDOW);
     });
 }
@@ -664,7 +664,7 @@ async function empty_junk(folder) {
     // IMAP only marks the deleted messages, an expunge on the server takes them away, so they are gone even when the
     // run stops before compacting or the account is skipped then
     if (status === Cr.NS_OK && deleted_messages && is_imap_folder(folder)) {
-        return emptying_outcome(await compact_folder(folder), count);
+        return emptying_outcome(await compact_folder(folder, EMPTY_TIMEOUT_MS), count);
     }
     return emptying_outcome(status, count);
 }

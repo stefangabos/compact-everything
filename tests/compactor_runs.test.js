@@ -134,6 +134,44 @@ test('the messages of a folder below a local trash count, also when its index wa
     assert.equal((await wait_until_idle(api)).result.emptied_messages, 5);
 });
 
+test('the expunge of an IMAP spam folder keeps to the time limit of emptying, and its failure says so', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const junk = create_folder('imap://junk', {
+        flags: folder_flags.Junk | folder_flags.ImapBox,
+        server: { type: 'imap' },
+        messages: [1, 2],
+        QueryInterface() {
+            return junk;
+        },
+        updateFolderWithListener: (nothing, listener) => listener.OnStopRunningUrl(null, 0),
+        deleteMessages: (messages, nothing, storage, move, listener) => listener.OnStopRunningUrl(null, 0),
+        // the expunge after deleting never answers, the compaction after it does
+        compact(listener) {
+            compactions++;
+            if (compactions > 1) {
+                listener.OnStopRunningUrl(null, 0);
+            }
+        },
+    });
+    let compactions = 0;
+    const { api, value_of } = load_compactor([create_account('1', 'one', [junk], 'imap')]);
+    // the state once the clock has gone on and what waited for it has settled, or the run has ended
+    const state_after = async milliseconds => {
+        t.mock.timers.tick(milliseconds);
+        for (let turn = 0; turn < 200 && (await api.get_state()).phase !== 'done'; turn++) {
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        return api.get_state();
+    };
+    await api.start({ empty_junk: true });
+    // the run begins on the next turn of the clock
+    await state_after(0);
+    assert.equal((await state_after(value_of('EMPTY_TIMEOUT_MS') - 1000)).phase, 'emptying');
+    const { result } = await state_after(1000 + 10);
+    const reasons = Array.from(result.failed, failure => failure.reason);
+    assert.deepEqual(reasons, ['not emptied: did not finish within 10 minutes']);
+});
+
 test('a folder that cannot be looked up is a failure, both when it is emptied and when it is compacted', async () => {
     const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1] });
     const { api, value_of } = load_compactor([create_account('1', 'one', [trash])]);

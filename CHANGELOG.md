@@ -10,7 +10,7 @@
 - fixed the popup staying on "looking at your accounts" after an update in rare cases
 - fixed automatic runs starting right away after a schedule that could not be saved at first was saved later
 - fixed messages of a folder inside the trash of local folders not being counted when that folder was never opened
-- fixed rare cases in which a run could stay busy, "check for updates" could stay on "checking for updates...", or a run could be missing from the history
+- fixed rare cases in which a run could stay busy, "check for updates" could stay on "checking for updates...", a run could be missing from the history, or emptying spam on IMAP could wait 30 minutes where it said 10
 
 ## version 1.6 (November 30, 2026)
 
