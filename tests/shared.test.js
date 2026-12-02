@@ -86,6 +86,9 @@ test('settings that are stored are kept', () => {
 });
 
 test('the defaults do not change with the settings made from them', () => {
-    with_defaults({}).schedule.time = '23:59';
+    const settings = with_defaults({});
+    settings.schedule.time = '23:59';
+    settings.schedule.weekdays.push(5);
     assert.equal(with_defaults({}).schedule.time, '03:00');
+    assert.deepEqual(with_defaults({}).schedule.weekdays, [1]);
 });

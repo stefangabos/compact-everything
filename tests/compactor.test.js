@@ -53,7 +53,10 @@ test('the state is what the schema describes', async () => {
     const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1], emptyTrash: look });
     const inbox = create_folder('b://inbox', { expungedBytes: 400 });
     const compact = inbox.compact;
-    inbox.compact = listener => look() && compact(listener);
+    inbox.compact = listener => {
+        look();
+        compact(listener);
+    };
     const { api, states } = load_compactor([
         create_account('1', 'one', [trash]),
         create_account('2', 'two', [inbox, create_folder('b://broken', failing(5))]),
@@ -308,7 +311,10 @@ test('no listener to folders stays behind after a spam folder of Exchange was em
     const loaded = load_compactor([create_account('1', 'one', [junk], 'ews')]);
     let added = 0;
     const add = loaded.listeners.add.bind(loaded.listeners);
-    loaded.listeners.add = listener => add(listener) && ++added;
+    loaded.listeners.add = listener => {
+        added++;
+        return add(listener);
+    };
     await loaded.api.start({ empty_junk: true });
     assert.equal((await wait_until_idle(loaded.api)).result.emptied_messages, 2);
     assert.ok(added > 0);

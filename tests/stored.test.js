@@ -1,21 +1,10 @@
-import './environment.js';
+import { create_local_storage } from './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 // what is stored, and whether it can be written
-let stored = {};
-let is_full = false;
-messenger.storage = {
-    local: {
-        get: async () => structuredClone(stored),
-        set: async values => {
-            if (is_full) {
-                throw new Error('the disk is full');
-            }
-            stored = { ...stored, ...structuredClone(values) };
-        },
-    },
-};
+const local = create_local_storage();
+messenger.storage = { local };
 
 const { change_settings, current_settings, load_stored, on_store, store_settings } =
     await import('../extension/popup/stored.js');
@@ -32,8 +21,8 @@ const daily = { ...weekly, frequency: 'daily' };
 const schedule_state = { since: 5, anchor: 6 };
 
 async function start_with(schedule) {
-    is_full = false;
-    stored = { settings: { schedule }, schedule_state };
+    local.failing_writes = 0;
+    local.stored = { settings: { schedule }, schedule_state };
     await load_stored();
 }
 
@@ -43,8 +32,8 @@ test('a schedule that runs at other times starts over', async t => {
         await start_with(weekly);
         change_settings({ schedule: { ...weekly, ...change } });
         await store_settings();
-        assert.deepEqual(stored.settings.schedule, { ...weekly, ...change });
-        assert.deepEqual(stored.schedule_state, { since: 1000, anchor: null });
+        assert.deepEqual(local.stored.settings.schedule, { ...weekly, ...change });
+        assert.deepEqual(local.stored.schedule_state, { since: 1000, anchor: null });
     }
 });
 
@@ -52,33 +41,33 @@ test('a schedule that empties something else goes on', async () => {
     await start_with(weekly);
     change_settings({ schedule: { ...weekly, empty_trash: true } });
     await store_settings();
-    assert.equal(stored.settings.schedule.empty_trash, true);
-    assert.deepEqual(stored.schedule_state, schedule_state);
+    assert.equal(local.stored.settings.schedule.empty_trash, true);
+    assert.deepEqual(local.stored.schedule_state, schedule_state);
 });
 
 test('a schedule that could not be stored starts over when it is stored with another setting', async t => {
     t.mock.timers.enable({ apis: ['Date'], now: 1000 });
     await start_with(weekly);
-    is_full = true;
+    local.failing_writes = Infinity;
     change_settings({ schedule: daily });
     await assert.rejects(store_settings());
-    assert.deepEqual(stored.settings.schedule, weekly);
-    is_full = false;
+    assert.deepEqual(local.stored.settings.schedule, weekly);
+    local.failing_writes = 0;
     t.mock.timers.tick(500);
     change_settings({ show_label: false });
     await store_settings();
-    assert.deepEqual(stored.settings.schedule, daily);
-    assert.deepEqual(stored.schedule_state, { since: 1500, anchor: null });
+    assert.deepEqual(local.stored.settings.schedule, daily);
+    assert.deepEqual(local.stored.schedule_state, { since: 1500, anchor: null });
 });
 
 test('who listens learns whether the settings are stored', async () => {
     const learned = [];
     on_store(is_stored => learned.push(is_stored));
     await start_with(weekly);
-    is_full = true;
+    local.failing_writes = Infinity;
     change_settings({ show_label: false });
     await assert.rejects(store_settings());
-    is_full = false;
+    local.failing_writes = 0;
     change_settings({ show_label: true });
     await store_settings();
     assert.deepEqual(learned, [false, true]);
@@ -94,5 +83,5 @@ test('settings are stored only over ones that could be read', async t => {
     change_settings({ empty_trash: true });
     assert.equal(current_settings().empty_trash, true);
     await assert.rejects(store_settings());
-    assert.deepEqual(stored, { settings: { schedule: weekly }, schedule_state });
+    assert.deepEqual(local.stored, { settings: { schedule: weekly }, schedule_state });
 });

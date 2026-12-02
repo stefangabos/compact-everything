@@ -10,7 +10,10 @@ test('the start of a run is answered before its end is reported, also when there
         await api.scan();
         const order = [];
         const add_phase = states.push.bind(states);
-        states.push = state => order.push(state.phase) && add_phase(state);
+        states.push = state => {
+            order.push(state.phase);
+            return add_phase(state);
+        };
         const answer = api.start({}).then(state => order.push('answer: ' + state.phase));
         await answer;
         // the answer goes through a few more turns on its way to the popup

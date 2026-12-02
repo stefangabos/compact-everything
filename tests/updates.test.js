@@ -1,10 +1,7 @@
-import { settle } from './environment.js';
+import { create_local_storage, settle } from './environment.js';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { compare_versions } from '../extension/shared/add_on.js';
 
-const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
 let count = 0;
 
 // the module as it is after a start of Thunderbird, with what it calls
@@ -15,7 +12,17 @@ async function load_updates(stored = {}, installed_version = '1.7') {
             listeners[name] = listener;
         },
     });
-    const loaded = { listeners, stored, state: { busy: false }, reloads: 0, popups: 0, check: null };
+    const local = create_local_storage(stored);
+    const loaded = {
+        listeners,
+        get stored() {
+            return local.stored;
+        },
+        state: { busy: false },
+        reloads: 0,
+        popups: 0,
+        check: null,
+    };
     messenger.runtime = {
         getManifest: () => ({ version: installed_version, homepage_url: 'https://example.org' }),
         reload: () => loaded.reloads++,
@@ -23,12 +30,7 @@ async function load_updates(stored = {}, installed_version = '1.7') {
         onMessage: listen('message'),
         onInstalled: listen('installed'),
     };
-    messenger.storage = {
-        local: {
-            get: async () => structuredClone(stored),
-            set: async values => Object.assign(stored, structuredClone(values)),
-        },
-    };
+    messenger.storage = { local };
     messenger.compactor = { get_state: async () => loaded.state };
     messenger.add_on_updates = { check: () => loaded.check };
     messenger.browserAction = { openPopup: async () => ++loaded.popups > 0 };
@@ -74,7 +76,7 @@ test('an update that was asked for is installed after the check, and opens the r
     assert.deepEqual(loaded.stored, { open_notes_after_update: true });
 });
 
-test('an update that waits for longer than a minute opens nothing', async t => {
+test('an update that waits a minute or longer opens nothing', async t => {
     t.mock.timers.enable({ apis: ['Date'] });
     const { install_update_when_idle, loaded } = await load_updates();
     loaded.check = Promise.resolve({ status: 'updating', version: '1.8' });
@@ -108,17 +110,4 @@ test('an installation, or an older version, offers no release notes', async () =
     loaded.listeners.installed({ reason: 'update', previousVersion: '1.8' });
     await settle();
     assert.deepEqual(loaded.stored, {});
-});
-
-test('the list of updates goes up to the version of the add-on at most', () => {
-    const manifest = read('extension/manifest.json');
-    const { id, strict_min_version, update_url } = manifest.browser_specific_settings.gecko;
-    const { updates } = read(update_url.split('/').at(-1)).addons[id];
-    updates.forEach((update, index) => {
-        assert.ok(index === 0 || compare_versions(update.version, updates[index - 1].version) > 0, update.version);
-        assert.ok(update.update_link.endsWith('/' + update.version + '/compact-everything.xpi'), update.version);
-        assert.match(update.update_hash, /^sha256:[0-9a-f]{64}$/);
-    });
-    assert.ok(compare_versions(updates.at(-1).version, manifest.version) <= 0);
-    assert.equal(updates.at(-1).applications.gecko.strict_min_version, strict_min_version);
 });

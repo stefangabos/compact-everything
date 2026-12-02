@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const script = readFileSync(new URL('../extension/api/add_on_updates/implementation.js', import.meta.url), 'utf8');
 const ID = 'compact-everything@example.org';
-const minute = 60 * 1000;
+const MINUTE = 60 * 1000;
 
 // an update of the add-on, which tells its listeners what becomes of it in the way the given install does
 function create_install(version, install = listener => listener.onInstallPostponed()) {
@@ -180,7 +180,7 @@ test('a check that does not finish is given up, and installs nothing it finds la
     });
     const given_up = check_for_update();
     await settle();
-    t.mock.timers.tick(5 * minute);
+    t.mock.timers.tick(5 * MINUTE);
     assert.deepEqual(await given_up, { status: 'error', reason: 'the update check did not finish' });
     answer();
     await settle();
@@ -196,7 +196,7 @@ test('an update still downloading when the check is given up is cancelled, one b
         const { check_for_update } = load_add_on_updates({ check: found(update) });
         const given_up = check_for_update();
         await settle();
-        t.mock.timers.tick(5 * minute);
+        t.mock.timers.tick(5 * MINUTE);
         assert.deepEqual(await given_up, { status: 'error', reason: 'the update check did not finish' });
         assert.equal(update.cancelled, cancelled, state);
     }

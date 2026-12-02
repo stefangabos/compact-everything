@@ -2,8 +2,8 @@ import { create_local_storage, settle } from './environment.js';
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 
-const minute = 60 * 1000;
-const noon = new Date(2026, 11, 1, 12).getTime();
+const MINUTE = 60 * 1000;
+const NOON = new Date(2026, 11, 1, 12).getTime();
 const at = (day, hour) => new Date(2026, 11, day, hour).getTime();
 
 const local = create_local_storage({
@@ -19,30 +19,30 @@ messenger.storage = { local };
 messenger.compactor = {
     get_state: async () => state,
     start: async options => {
-        starts.push({ minutes: (Date.now() - noon) / minute, options });
+        starts.push({ minutes: (Date.now() - NOON) / MINUTE, options });
         return answer;
     },
 };
 const network = { onLine: true };
 Object.defineProperty(globalThis, 'navigator', { value: network });
 
-mock.timers.enable({ apis: ['Date', 'setInterval'], now: noon });
+mock.timers.enable({ apis: ['Date', 'setInterval'], now: NOON });
 await import('../extension/background/schedule.js');
 
 // the tests follow one another on one clock, from noon on December 1, each from where the one before it stopped
 async function let_pass(minutes) {
     for (let passed = 0; passed < minutes; passed++) {
-        mock.timers.tick(minute);
+        mock.timers.tick(MINUTE);
         await settle();
     }
 }
 async function let_pass_until(moment) {
-    await let_pass((moment - Date.now()) / minute);
+    await let_pass((moment - Date.now()) / MINUTE);
 }
 
 const taken = () => starts.splice(0).map(start => start.minutes);
 
-test('a run that was missed starts three minutes after Thunderbird', async () => {
+test('a run that was missed starts three minutes after Thunderbird starts', async () => {
     await let_pass(2);
     assert.deepEqual(taken(), []);
     await let_pass(1);

@@ -8,7 +8,7 @@ messenger.storage = { local };
 
 const { remember_result } = await import('../extension/background/history.js');
 
-const day = 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
 const done = (finished_at, recovered_bytes = 1) => ({
     phase: 'done',
     result: {
@@ -58,9 +58,9 @@ test('the history keeps twelve calendar months, the current one included', async
 
 test('a history that does not exist yet starts with the last result', async () => {
     const now = Date.now();
-    local.stored = { last_result: { finished_at: now - day, recovered_bytes: 7 } };
+    local.stored = { last_result: { finished_at: now - DAY, recovered_bytes: 7 } };
     await remember_result(done(now + 2));
-    assert.deepEqual(finishes(), [now - day, now + 2]);
+    assert.deepEqual(finishes(), [now - DAY, now + 2]);
     assert.equal(local.stored.history[0].trigger, 'manual');
 });
 

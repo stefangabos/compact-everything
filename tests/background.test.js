@@ -1,9 +1,9 @@
-import { settle } from './environment.js';
+import { create_local_storage, settle } from './environment.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 // what is stored and shown, and how often the add-on was reloaded
-let stored = {};
+const local = create_local_storage();
 const titles = [];
 let reloads = 0;
 let on_update = null;
@@ -20,15 +20,7 @@ messenger.runtime = {
     onMessage: ignored,
     onInstalled: ignored,
 };
-messenger.storage = {
-    local: {
-        get: async () => structuredClone(stored),
-        set: async values => {
-            stored = { ...stored, ...structuredClone(values) };
-        },
-    },
-    onChanged: ignored,
-};
+messenger.storage = { local, onChanged: ignored };
 messenger.browserAction = {
     setBadgeText: async () => {},
     setTitle: async ({ title }) => titles.push(title),
@@ -58,7 +50,7 @@ test('a run shows on the toolbar button, and when it has ended it is kept and an
     on_update({ phase: 'done', busy: false, emptying: null, progress: { done: 2, total: 2 }, result });
     await settle();
     assert.equal(titles.at(-1), 'compact everything');
-    assert.equal(stored.last_result.recovered_bytes, 7);
-    assert.equal(stored.history.length, 1);
+    assert.equal(local.stored.last_result.recovered_bytes, 7);
+    assert.equal(local.stored.history.length, 1);
     assert.equal(reloads, 1);
 });

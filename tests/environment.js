@@ -1,4 +1,5 @@
-// stands in for the APIs of Thunderbird that the tested modules use
+// stands in for the APIs of Thunderbird that the tested modules use; imported before them, as they read messenger when
+// they load
 globalThis.messenger = {
     runtime: { getManifest: () => ({ homepage_url: 'https://example.org' }) },
     date_format: { get: async () => ({ locale: 'en-GB', hour_cycle: 'h23' }) },

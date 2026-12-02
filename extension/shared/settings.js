@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS = {
 
 // settings as they are stored, which can be missing or come from a version that had fewer, with the rest added
 export function with_defaults(stored_settings) {
-    const settings = { ...DEFAULT_SETTINGS, ...stored_settings };
-    return { ...settings, schedule: { ...DEFAULT_SETTINGS.schedule, ...settings.schedule } };
+    const defaults = structuredClone(DEFAULT_SETTINGS);
+    const settings = { ...defaults, ...stored_settings };
+    return { ...settings, schedule: { ...defaults.schedule, ...settings.schedule } };
 }
