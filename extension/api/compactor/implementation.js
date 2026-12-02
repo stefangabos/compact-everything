@@ -8,6 +8,8 @@ var { ExtensionCommon } = ChromeUtils.importESModule('resource://gre/modules/Ext
 var { MailServices } = ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs');
 var { setTimeout, clearTimeout } = ChromeUtils.importESModule('resource://gre/modules/Timer.sys.mjs');
 
+/* fixed values */
+
 // accounts are processed in parallel, the folders of one account one after the other
 const MAX_PARALLEL_ACCOUNTS = 3;
 
@@ -76,6 +78,8 @@ const STATUS_TEXTS = new Map([
 // phases during which no new scan or run is started, and an update of the add-on waits
 const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
+/* the state of scans and runs */
+
 // where scans and runs are, see snapshot
 let phase = 'idle';
 let scan_result = null;
@@ -98,6 +102,8 @@ const counts_when_emptied = new Map();
 // mail stores are rewritten one at a time, as each rewrite needs temporary free space about the size of the folder
 let store_rewrite_queue = Promise.resolve();
 
+/* helpers */
+
 // what is read from Thunderbird, or the default when reading it throws
 function read_or(default_value, read) {
     try {
@@ -106,6 +112,39 @@ function read_or(default_value, read) {
         return default_value;
     }
 }
+
+function error_text(error) {
+    return String(error && error.message ? error.message : error);
+}
+
+function sum(list, amount) {
+    return list.reduce((total, item) => total + amount(item), 0);
+}
+
+function wait(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+// what a status says: a code of Thunderbird, a word for what it has no code for, or the reason itself
+function status_text(status, timeout_ms) {
+    if (status === 'timeout') {
+        return 'did not finish within ' + Math.round(timeout_ms / (60 * 1000)) + ' minutes';
+    }
+    if (STATUS_TEXTS.has(status)) {
+        return STATUS_TEXTS.get(status);
+    }
+    if (typeof status === 'number') {
+        return 'error 0x' + (status >>> 0).toString(16);
+    }
+    return String(status);
+}
+
+// the status of an error Thunderbird threw
+function error_status(error) {
+    return typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE;
+}
+
+/* reading folders */
 
 // size of a regular file, read off the main thread; a missing or unreadable file counts as zero bytes
 async function file_size(file) {
@@ -242,31 +281,7 @@ function emptying_estimate(targets, sizes) {
     return sum([...bytes_by_uri.values()], bytes => bytes);
 }
 
-function error_text(error) {
-    return String(error && error.message ? error.message : error);
-}
-
-function sum(list, amount) {
-    return list.reduce((total, item) => total + amount(item), 0);
-}
-
-function wait(milliseconds) {
-    return new Promise(resolve => setTimeout(resolve, milliseconds));
-}
-
-// what a status says: a code of Thunderbird, a word for what it has no code for, or the reason itself
-function status_text(status, timeout_ms) {
-    if (status === 'timeout') {
-        return 'did not finish within ' + Math.round(timeout_ms / (60 * 1000)) + ' minutes';
-    }
-    if (STATUS_TEXTS.has(status)) {
-        return STATUS_TEXTS.get(status);
-    }
-    if (typeof status === 'number') {
-        return 'error 0x' + (status >>> 0).toString(16);
-    }
-    return String(status);
-}
+/* scanning */
 
 // the servers of all accounts whose folders can be compacted
 function account_servers() {
@@ -375,10 +390,7 @@ async function scan_accounts() {
     };
 }
 
-// the status of an error Thunderbird threw
-function error_status(error) {
-    return typeof error.result === 'number' ? error.result : Cr.NS_ERROR_FAILURE;
-}
+/* waiting for what Thunderbird reports */
 
 // starts an operation that reports back later, and resolves with what it finishes with first: the result, the status of
 // an error it throws, or 'timeout' at the time limit. what is passed to on_finish is called then too
@@ -542,6 +554,8 @@ function sync_server_folder(folder) {
     });
 }
 
+/* emptying */
+
 // the messages on the server of an IMAP folder itself, as far as Thunderbird knows
 function server_message_count(folder) {
     return read_or(-1, () => folder.QueryInterface(Ci.nsIMsgImapMailFolder).serverTotal);
@@ -657,6 +671,8 @@ async function empty_folder(kind, target) {
     }
     return is_imap_folder(folder) ? empty_imap_trash(folder) : empty_trash(folder);
 }
+
+/* runs: emptying, compacting and the result */
 
 function is_stopping() {
     return stop_requested || shut_down;
@@ -923,6 +939,8 @@ async function run() {
     }
 }
 
+/* the state for the popup and the background page */
+
 // the state, as schema.json describes it
 function snapshot() {
     return {
@@ -976,6 +994,8 @@ function schedule_update() {
         update_timer = setTimeout(emit_update, UPDATE_THROTTLE_MS);
     }
 }
+
+/* starting and stopping */
 
 // a failed scan keeps the previous result and reports the error; "ready" is only announced when asked for, so a scan
 // made right before a run goes straight from "scanning" to "running"
@@ -1076,6 +1096,8 @@ function stop_run() {
         emit_update();
     }
 }
+
+/* the API */
 
 this.compactor = class extends ExtensionCommon.ExtensionAPI {
     onShutdown() {
