@@ -152,6 +152,23 @@ test('waiting ends with what comes first, once, and cleans up', async () => {
     assert.equal(cleaned, 6);
 });
 
+test('a clean-up that throws keeps neither the result nor the other clean-ups from coming', async t => {
+    t.mock.method(console, 'error', () => {});
+    const wait_for = value_of('wait_for');
+    const cleaned = [];
+    const result = await wait_for(1000, (finish, on_finish) => {
+        on_finish(() => {
+            throw new Error('the listener cannot be removed');
+        });
+        on_finish(() => cleaned.push('second'));
+        finish(7);
+        on_finish(() => cleaned.push('after the end'));
+    });
+    assert.equal(result, 7);
+    assert.deepEqual(cleaned, ['second', 'after the end']);
+    assert.equal(console.error.mock.callCount(), 1);
+});
+
 test('a trash two accounts share is listed once', async () => {
     const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1, 2] });
     const { api } = load_compactor([create_account('1', 'one', [trash]), create_account('2', 'two', [trash])]);

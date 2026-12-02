@@ -396,8 +396,18 @@ async function scan_accounts() {
 
 /* waiting for what Thunderbird reports */
 
+// a clean-up that throws is logged, so it keeps no other clean-up from running
+function clean_up_safely(clean_up) {
+    try {
+        clean_up();
+    } catch (error) {
+        console.error('compact everything: a clean-up failed', error);
+    }
+}
+
 // starts an operation that reports back later, and resolves with what it finishes with first: the result, the status of
-// an error it throws, or 'timeout' at the time limit. what is passed to on_finish is called then too
+// an error it throws, or 'timeout' at the time limit. the clean-ups the operation hands to on_finish run then, or at once
+// when it has finished already
 function wait_for(time_limit_ms, start) {
     return new Promise(resolve => {
         const clean_ups = [];
@@ -408,12 +418,19 @@ function wait_for(time_limit_ms, start) {
             }
             finished = true;
             clearTimeout(timer);
-            clean_ups.forEach(clean_up => clean_up());
             resolve(result);
+            clean_ups.forEach(clean_up_safely);
+        };
+        const on_finish = clean_up => {
+            if (finished) {
+                clean_up_safely(clean_up);
+            } else {
+                clean_ups.push(clean_up);
+            }
         };
         const timer = setTimeout(() => finish('timeout'), time_limit_ms);
         try {
-            start(finish, clean_up => clean_ups.push(clean_up));
+            start(finish, on_finish);
         } catch (error) {
             finish(error_status(error));
         }
