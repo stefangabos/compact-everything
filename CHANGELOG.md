@@ -9,6 +9,8 @@
 - fixed the header of the popup jumping on its first opening
 - fixed the popup staying on "looking at your accounts" after an update in rare cases
 - fixed automatic runs starting right away after a schedule that could not be saved at first was saved later
+- fixed messages of a folder inside the trash not being counted when that folder was never opened
+- fixed rare cases in which a run could stay busy, "check for updates" could stay on "checking for updates...", or a run could be missing from the history
 
 ## version 1.6 (November 30, 2026)
 
