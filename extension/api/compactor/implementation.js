@@ -61,6 +61,18 @@ const EMPTY_KINDS = ['trash', 'junk'];
 const SUMMARY_OUT_OF_DATE_ERROR = 0x80550005;
 const SUMMARY_MISSING_ERROR = 0x80550006;
 
+// what the statuses that are not a reason of their own say
+const STATUS_TEXTS = new Map([
+    ['missing', 'folder no longer exists'],
+    ['offline', 'Thunderbird is offline'],
+    ['delete_failed', 'the messages could not be deleted'],
+    ['kept', 'the server did not delete all messages'],
+    [SUMMARY_OUT_OF_DATE_ERROR, 'the folder index could not be rebuilt'],
+    [SUMMARY_MISSING_ERROR, 'the folder index could not be rebuilt'],
+    [Cr.NS_ERROR_FILE_NO_DEVICE_SPACE, 'not enough free disk space'],
+    [Cr.NS_ERROR_NOT_IMPLEMENTED, 'not supported for this account type'],
+]);
+
 // phases during which no new scan or run is started, and an update of the add-on waits
 const BUSY_PHASES = new Set(['scanning', 'emptying', 'running', 'stopping']);
 
@@ -247,26 +259,8 @@ function status_text(status, timeout_ms) {
     if (status === 'timeout') {
         return 'did not finish within ' + Math.round(timeout_ms / (60 * 1000)) + ' minutes';
     }
-    if (status === 'missing') {
-        return 'folder no longer exists';
-    }
-    if (status === 'offline') {
-        return 'Thunderbird is offline';
-    }
-    if (status === 'delete_failed') {
-        return 'the messages could not be deleted';
-    }
-    if (status === 'kept') {
-        return 'the server did not delete all messages';
-    }
-    if (status === SUMMARY_OUT_OF_DATE_ERROR || status === SUMMARY_MISSING_ERROR) {
-        return 'the folder index could not be rebuilt';
-    }
-    if (status === Cr.NS_ERROR_FILE_NO_DEVICE_SPACE) {
-        return 'not enough free disk space';
-    }
-    if (status === Cr.NS_ERROR_NOT_IMPLEMENTED) {
-        return 'not supported for this account type';
+    if (STATUS_TEXTS.has(status)) {
+        return STATUS_TEXTS.get(status);
     }
     if (typeof status === 'number') {
         return 'error 0x' + (status >>> 0).toString(16);
@@ -520,13 +514,13 @@ async function reindex_local_folder(folder) {
 
 // a folder on a server can hold messages Thunderbird has not fetched yet, which an emptying that works from the local
 // message list leaves behind; the list is brought up to date first. Exchange reports only syncs that succeed, so a sync
-// where no message arrives for a while is taken as failed, and the emptying goes on with the messages known
+// where no message arrives for a while resolves with 'idle', and the emptying goes on with the messages known
 function sync_server_folder(folder) {
     return wait_for(SYNC_TIMEOUT_MS, (finish, on_finish) => {
         let idle_timer = null;
         const restart_idle_timer = () => {
             clearTimeout(idle_timer);
-            idle_timer = setTimeout(finish, SYNC_IDLE_TIMEOUT_MS);
+            idle_timer = setTimeout(() => finish('idle'), SYNC_IDLE_TIMEOUT_MS);
         };
         on_finish(() => clearTimeout(idle_timer));
         restart_idle_timer();
