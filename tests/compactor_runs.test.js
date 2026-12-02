@@ -111,6 +111,26 @@ test('a folder that cannot be worked on is a failure, and the others go on', asy
     assert.equal(result.shrunk_count, 1);
 });
 
+test('the messages of a folder below a local trash count, also when its index was never read', async () => {
+    const below = create_folder('a://trash/old', { messages: [] });
+    below.getDatabaseWithReparse = () => {
+        below.messages = [1, 2, 3, 4];
+    };
+    const trash = create_folder('a://trash', {
+        flags: folder_flags.Trash,
+        messages: [5],
+        descendants: [below],
+        getTotalMessages: deep => trash.messages.length + (deep ? below.messages.length : 0),
+        emptyTrash: () => {
+            trash.messages = [];
+            below.messages = [];
+        },
+    });
+    const { api } = load_compactor([create_account('1', 'one', [trash, below])]);
+    await api.start({ empty_trash: true });
+    assert.equal((await wait_until_idle(api)).result.emptied_messages, 5);
+});
+
 test('a folder that cannot be looked up is a failure, both when it is emptied and when it is compacted', async () => {
     const trash = create_folder('a://trash', { flags: folder_flags.Trash, messages: [1] });
     const { api, value_of } = load_compactor([create_account('1', 'one', [trash])]);

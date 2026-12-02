@@ -48,6 +48,17 @@ async function empty(trash, api = load(trash)) {
 
 const refusal = ['not emptied: the server did not delete all messages'];
 
+test('the messages of a folder below the trash count, also when Thunderbird has not listed them', async () => {
+    const below = create_folder('imap://trash/old', {
+        flags: folder_flags.ImapBox,
+        server: { type: 'imap' },
+        serverTotal: 4,
+        updateStatus: listener => listener.OnStopRunningUrl(null, 0),
+    });
+    const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0), { descendants: [below] });
+    assert.deepEqual(await empty(trash), [7, []]);
+});
+
 test('a trash the server empties is emptied', async () => {
     const trash = create_imap_trash([1, 2, 3], on_server => on_server.splice(0));
     assert.deepEqual(await empty(trash), [3, []]);
