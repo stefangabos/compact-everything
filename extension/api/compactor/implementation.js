@@ -745,7 +745,7 @@ function gains_by_account() {
     return [...accounts.values()];
 }
 
-// has a folder among the ones being worked on while a task goes on
+// lists a folder as being worked on for as long as a task runs
 async function while_current(list, folder, task) {
     const current = { ...shown_as(folder), started_at: Date.now(), on_server: folder.on_server };
     list.push(current);

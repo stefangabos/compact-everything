@@ -89,7 +89,7 @@ export function place_failed_list(result) {
 
 connect_scroll_thumb(element('done_failed_scroll'));
 
-// the list has no size until it is opened either
+// a list of failed folders that opens starts from the top, as it has no size while it is closed
 element('done_failed_block').addEventListener('toggle', () => show_from_top(element('done_failed_scroll')));
 
 element('rescan_button').addEventListener('click', guarded(async () => {

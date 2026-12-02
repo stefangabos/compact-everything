@@ -20,11 +20,12 @@ const SCHEDULE_WAKE_GAP_MS = 3 * SCHEDULE_CHECK_MS;
 const SCHEDULE_RETRY_FIRST_MS = 15 * 60 * 1000;
 const SCHEDULE_RETRY_LONGEST_MS = 4 * 60 * 60 * 1000;
 
-// a slot whose run did not start, when it is tried again and how long was waited the last time, while there is none
+// no slot waits to be tried again
 const NO_RETRY = { slot: null, at: 0, wait_ms: 0 };
 
 let quiet_until = Date.now() + SCHEDULE_START_DELAY_MS;
 let last_tick_at = Date.now();
+// the due slot whose run did not start, when it is tried next, and the wait before that try
 let retry = NO_RETRY;
 let last_started_slot = null;
 let check_running = false;
@@ -40,15 +41,14 @@ async function store_anchor(slot, since) {
 
 // starts the automatic run of a slot, with the schedule's own choices of what to empty; once the run has started, the
 // slot is stored as the anchor, so it is never run twice. a run that did not start, as when reading the accounts
-// failed, leaves the slot due
+// failed, leaves the slot due and waits longer before each new try; a manual run that began meanwhile only delays the
+// slot until it ends
 async function start_run(slot, schedule, since) {
     const started = await messenger.compactor.start({
         empty_trash: schedule.empty_trash,
         empty_junk: schedule.empty_junk,
         trigger: 'automatic',
     });
-    // a run that did not start, while nothing else is running either, waits longer before each new try; a manual run
-    // that began meanwhile only delays the slot until it ends
     if (!started.busy) {
         const wait_ms = slot === retry.slot
             ? Math.min(retry.wait_ms * 2, SCHEDULE_RETRY_LONGEST_MS)

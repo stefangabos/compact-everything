@@ -18,7 +18,7 @@ export function show_state(latest) {
     }
 }
 
-// shows what has changed next to the state
+// draws the latest state again, after something drawn with it has changed
 export function show_state_again() {
     show_state(state);
 }
