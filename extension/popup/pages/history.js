@@ -1,14 +1,14 @@
 // the page of the history: what the runs of a period recovered, as a chart and as a list
 
 import { log_error } from '../../shared/log.js';
-import { latest_first, on_stored_change, stored_runs } from '../../shared/stored.js';
+import { latest_first, on_stored_change, stored_runs } from '../../shared/storage.js';
 import { date_part, format_date } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
 import { fill_list } from '../lists.js';
 import { open_only_page, request_page, top_page } from '../pages.js';
 import { bucket_label, bucket_name, history_buckets, HISTORY_RANGES, recovered_total } from '../periods.js';
-import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
+import { connect_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
 import { change_settings, current_settings, read_storage, store_settings } from '../stored.js';
 
 // the latest runs that are listed
@@ -179,7 +179,7 @@ export async function open_history() {
     show_from_top(element('history_runs_scroll'));
 }
 
-add_scroll_thumb(element('history_runs_scroll'));
+connect_scroll_thumb(element('history_runs_scroll'));
 
 // the chart is a single stop for the Tab key, on the latest bar; the arrow keys, Home and End move between the bars
 element('history_chart').addEventListener('keydown', event => {

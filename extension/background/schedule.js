@@ -21,7 +21,7 @@ const SCHEDULE_RETRY_FIRST_MS = 15 * 60 * 1000;
 const SCHEDULE_RETRY_LONGEST_MS = 4 * 60 * 60 * 1000;
 
 // a slot whose run did not start, when it is tried again and how long was waited the last time, while there is none
-const NO_RETRY = { slot: null, at: 0, wait: 0 };
+const NO_RETRY = { slot: null, at: 0, wait_ms: 0 };
 
 let quiet_until = Date.now() + SCHEDULE_START_DELAY_MS;
 let last_tick_at = Date.now();
@@ -50,10 +50,10 @@ async function start_run(slot, schedule, since) {
     // a run that did not start, while nothing else is running either, waits longer before each new try; a manual run
     // that began meanwhile only delays the slot until it ends
     if (!started.busy) {
-        const wait = slot === retry.slot
-            ? Math.min(retry.wait * 2, SCHEDULE_RETRY_LONGEST_MS)
+        const wait_ms = slot === retry.slot
+            ? Math.min(retry.wait_ms * 2, SCHEDULE_RETRY_LONGEST_MS)
             : SCHEDULE_RETRY_FIRST_MS;
-        retry = { slot, at: Date.now() + wait, wait };
+        retry = { slot, at: Date.now() + wait_ms, wait_ms };
         return;
     }
     retry = NO_RETRY;

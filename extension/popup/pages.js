@@ -20,6 +20,11 @@ export function request_page() {
     return () => request === latest_request;
 }
 
+// a page that opens or closes right away makes the requests before it come too late
+export function drop_page_requests() {
+    latest_request++;
+}
+
 export function is_page_open() {
     return open_pages.length > 0;
 }
@@ -50,8 +55,9 @@ export function open_only_page(name) {
     open_page(name);
 }
 
-function close_page() {
-    request_page();
+// goes back to the page or the view under the topmost page
+function go_back() {
+    drop_page_requests();
     // the last open page stays until there is something to go back to
     if (open_pages.length === 1 && !current_state()) {
         return;
@@ -71,7 +77,7 @@ function close_page() {
 
 // shows the normal content again, once the state is known
 export function close_pages() {
-    request_page();
+    drop_page_requests();
     if (current_state()) {
         open_pages.length = 0;
         mark_header_buttons();
@@ -80,5 +86,5 @@ export function close_pages() {
 }
 
 for (const page of PAGES) {
-    element(page + '_back_button').addEventListener('click', close_page);
+    element(page + '_back_button').addEventListener('click', go_back);
 }

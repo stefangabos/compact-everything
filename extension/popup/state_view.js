@@ -5,7 +5,7 @@ import { format_bytes, format_count } from './format.js';
 import { is_page_open } from './pages.js';
 import { on_state } from './state.js';
 import { show_state_view } from './views.js';
-import { render_done, show_failed_list } from './views/done.js';
+import { render_done, place_failed_list } from './views/done.js';
 import { render_ready } from './views/ready.js';
 import { render_running } from './views/running.js';
 import { render_scanning } from './views/scanning.js';
@@ -70,7 +70,7 @@ function render(state) {
     RENDERERS[state_view](state);
     show_state_view(state_view);
     if (state_view === 'done') {
-        show_failed_list(state.result);
+        place_failed_list(state.result);
     }
 }
 

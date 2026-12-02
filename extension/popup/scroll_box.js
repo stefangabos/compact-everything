@@ -33,7 +33,7 @@ export function show_from_top(scroll_box) {
     update_scroll_box(scroll_box);
 }
 
-export function add_scroll_thumb(scroll_box) {
+export function connect_scroll_thumb(scroll_box) {
     const thumb = scroll_box.nextElementSibling;
     let hide_timer = null;
     let drag = null;

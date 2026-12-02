@@ -1,4 +1,4 @@
-// what the add-on keeps in storage:
+// what the add-on keeps in storage, and how it is read and watched:
 // - settings: what can be set in the popup, see settings.js
 // - schedule_state: since, when the schedule was set, and anchor, the latest slot that was run or null, both timestamps
 // - history: the runs of the last twelve months, each with finished_at, started_at, trigger, recovered_bytes,

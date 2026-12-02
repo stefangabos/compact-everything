@@ -4,7 +4,7 @@ import test from 'node:test';
 import { compare_versions, HOMEPAGE_URL } from '../extension/shared/add_on.js';
 import { EMPTY_KINDS, empty_kinds_text, percent_done, running_part } from '../extension/shared/runs.js';
 import { with_defaults } from '../extension/shared/settings.js';
-import { on_stored_change } from '../extension/shared/stored.js';
+import { on_stored_change } from '../extension/shared/storage.js';
 
 test('versions compare part by part, as numbers', () => {
     assert.ok(compare_versions('1.10', '1.9') > 0);

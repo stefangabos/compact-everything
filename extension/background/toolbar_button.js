@@ -3,7 +3,7 @@
 import { log_error } from '../shared/log.js';
 import { empty_kinds_text, percent_done, running_part } from '../shared/runs.js';
 import { with_defaults } from '../shared/settings.js';
-import { on_stored_change } from '../shared/stored.js';
+import { on_stored_change } from '../shared/storage.js';
 
 const BUTTON_LABEL = 'compact everything';
 

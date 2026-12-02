@@ -4,7 +4,7 @@ import { empty_kinds_text } from '../../shared/runs.js';
 import { element, guarded } from '../dom.js';
 import { format_bytes, format_count, format_duration } from '../format.js';
 import { fill_list } from '../lists.js';
-import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
+import { connect_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
 import { scan } from '../state.js';
 import { reload_last_result } from '../stored.js';
 
@@ -76,7 +76,7 @@ export function render_done({ result }) {
 }
 
 // the list has no size until its view is shown; the one of another result starts from the top
-export function show_failed_list(result) {
+export function place_failed_list(result) {
     const scroll_box = element('done_failed_scroll');
     const result_id = String(result.finished_at);
     if (scroll_box.dataset.result_id === result_id) {
@@ -87,7 +87,7 @@ export function show_failed_list(result) {
     }
 }
 
-add_scroll_thumb(element('done_failed_scroll'));
+connect_scroll_thumb(element('done_failed_scroll'));
 
 // the list has no size until it is opened either
 element('done_failed_block').addEventListener('toggle', () => show_from_top(element('done_failed_scroll')));
