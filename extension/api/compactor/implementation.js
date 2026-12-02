@@ -597,7 +597,6 @@ async function empty_trash(folder) {
 // cannot be fetched. the counters of a folder that was emptied are not reliable, its list is
 async function kept_message_count(folder, first_new_uid) {
     const status = await sync_server_folder(folder);
-    counts_when_emptied.set(folder.URI, server_message_count(folder));
     return status === Cr.NS_OK ? listed_uids(folder).filter(uid => uid < first_new_uid).length : 0;
 }
 
@@ -612,6 +611,7 @@ async function empty_imap_trash(folder) {
         return emptying_outcome(status, count);
     }
     const kept = await kept_message_count(folder, first_new_uid);
+    counts_when_emptied.set(folder.URI, server_message_count(folder));
     return { status: kept ? 'kept' : Cr.NS_OK, message_count: Math.max(0, count - kept) };
 }
 
