@@ -285,7 +285,7 @@ function account_servers() {
 function folder_identity(server, folder) {
     return {
         uri: folder.URI,
-        label: folder_label(folder),
+        folder_label: folder_label(folder),
         account_key: server.key,
         account_name: server.prettyName,
     };
@@ -668,20 +668,25 @@ function is_stopping() {
     return stop_requested || shut_down;
 }
 
+// how a folder is shown: its account and its path in it
+function shown_as(folder) {
+    return { account_name: folder.account_name, folder_label: folder.folder_label };
+}
+
 // failures are counted, and listed up to a limit
-function record_failure({ account_name, label }, reason) {
+function record_failure(folder, reason) {
     progress.failed_count++;
     if (progress.failed.length < MAX_LISTED_FAILURES) {
-        progress.failed.push({ account_name, folder_label: label, reason });
+        progress.failed.push({ ...shown_as(folder), reason });
     }
 }
 
 // the gain of a folder adds up what emptying and compacting each recovered from it
-function add_gain({ uri, label, account_key, account_name }, recovered_bytes) {
-    const gain = progress.gains.get(uri) ||
-        { account_key, account_name, folder_label: label, recovered_bytes: 0 };
+function add_gain(folder, recovered_bytes) {
+    const gain = progress.gains.get(folder.uri) ||
+        { account_key: folder.account_key, ...shown_as(folder), recovered_bytes: 0 };
     gain.recovered_bytes += recovered_bytes;
-    progress.gains.set(uri, gain);
+    progress.gains.set(folder.uri, gain);
 }
 
 function recovered_so_far() {
@@ -700,8 +705,8 @@ function gains_by_account() {
 }
 
 // has a folder among the ones being worked on while a task goes on
-async function while_current(list, { account_name, label, on_server }, task) {
-    const current = { account_name, folder_label: label, started_at: Date.now(), on_server };
+async function while_current(list, folder, task) {
+    const current = { ...shown_as(folder), started_at: Date.now(), on_server: folder.on_server };
     list.push(current);
     schedule_update();
     try {
@@ -850,11 +855,8 @@ function finish_run() {
         folder_count: progress.done,
         shrunk_count: gains.length,
         accounts: gains_by_account().sort(by_recovered_bytes),
-        top_folders: gains.slice(0, MAX_LISTED_GAINS).map(gain => ({
-            account_name: gain.account_name,
-            folder_label: gain.folder_label,
-            recovered_bytes: gain.recovered_bytes,
-        })),
+        top_folders: gains.slice(0, MAX_LISTED_GAINS)
+            .map(gain => ({ ...shown_as(gain), recovered_bytes: gain.recovered_bytes })),
         failed: progress.failed.slice(),
         failed_count: progress.failed_count,
         empty_failed_count: emptying ? emptying.failed_count : 0,
@@ -891,7 +893,7 @@ async function rescan_after_emptying(emptied_targets) {
         emptying.rescan_failed = true;
         console.error('compact everything: scan after emptying failed', error);
         record_failure(
-            { account_name: 'all accounts', label: 'all folders' },
+            { account_name: 'all accounts', folder_label: 'all folders' },
             'could not be read after emptying: ' + error_text(error)
         );
     }
