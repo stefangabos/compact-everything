@@ -2,7 +2,7 @@
 
 import { load_date_format } from './dates.js';
 import { element, guarded } from './dom.js';
-import { close_pages, top_page } from './pages.js';
+import { close_pages, HEADER_PAGES, top_page } from './pages.js';
 import { open_history } from './pages/history.js';
 import { offer_update_notes, show_update_notes } from './pages/release_notes.js';
 import { open_settings } from './pages/settings.js';
@@ -13,14 +13,16 @@ import './state_view.js';
 // the pages open and the state is shown only with the stored settings at hand, or the defaults when there are none
 const loading = Promise.all([load_stored(), load_date_format()]);
 
+const PAGE_OPENERS = { settings: open_settings, history: open_history };
+
 // a header button opens its page, or closes it when it is open
-for (const [page, open] of [['settings', open_settings], ['history', open_history]]) {
+for (const page of HEADER_PAGES) {
     element(page + '_button').addEventListener('click', guarded(async () => {
         await loading;
         if (top_page() === page) {
             close_pages();
         } else {
-            await open();
+            await PAGE_OPENERS[page]();
         }
     }));
 }

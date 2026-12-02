@@ -7,8 +7,9 @@ import { show_view } from './views.js';
 // the open pages; "back" closes the topmost one
 const open_pages = [];
 
-// each page has a button that opens it and one that goes back
-const PAGES = ['settings', 'history', 'release_notes'];
+// each page has a button that opens it and one that goes back; the pages of the header have their buttons there
+export const HEADER_PAGES = ['settings', 'history'];
+const PAGES = [...HEADER_PAGES, 'release_notes'];
 
 // each request for a page gets a number, so a slow one that finishes after a newer one or after "back" is dropped and
 // the page on screen is always the one asked for last
@@ -35,7 +36,7 @@ export function top_page() {
 
 // the header button of the open page is marked; release notes opened from the settings count as part of them
 function mark_header_buttons() {
-    for (const page of ['history', 'settings']) {
+    for (const page of HEADER_PAGES) {
         element(page + '_button').setAttribute('aria-pressed', String(open_pages.includes(page)));
     }
 }

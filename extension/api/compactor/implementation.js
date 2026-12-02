@@ -108,6 +108,11 @@ let store_rewrite_queue = Promise.resolve();
 
 /* helpers */
 
+// logs what failed, with the name of the add-on in front
+function log_failure(what, error) {
+    console.error('compact everything: ' + what, error);
+}
+
 // what is read from Thunderbird, or the default when reading it throws
 function read_or(default_value, read) {
     try {
@@ -396,7 +401,7 @@ function clean_up_safely(clean_up) {
     try {
         clean_up();
     } catch (error) {
-        console.error('compact everything: a clean-up failed', error);
+        log_failure('a clean-up failed', error);
     }
 }
 
@@ -936,7 +941,7 @@ async function rescan_after_emptying(emptied_targets) {
         progress.total = scan_result.folder_count;
     } catch (error) {
         emptying.rescan_failed = true;
-        console.error('compact everything: scan after emptying failed', error);
+        log_failure('scan after emptying failed', error);
         record_failure(
             { account_name: 'all accounts', folder_label: 'all folders' },
             'could not be read after emptying: ' + error_text(error)
@@ -1041,7 +1046,7 @@ async function run_scan(announce_ready) {
         scan_error = null;
     } catch (error) {
         scan_error = error_text(error);
-        console.error('compact everything: scan failed', error);
+        log_failure('scan failed', error);
     }
     phase = 'ready';
     if (announce_ready) {
@@ -1091,7 +1096,7 @@ function new_emptying(kinds) {
 
 // a run that failed as a whole ends without a result
 function abandon_run(error) {
-    console.error('compact everything: run failed', error);
+    log_failure('run failed', error);
     if (emptying) {
         emptying.active = false;
     }
