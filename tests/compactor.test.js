@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { EMPTY_KINDS } from '../extension/shared/runs.js';
-import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor.js';
+import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor_stand_in.js';
 
 const schema_url = new URL('../extension/api/compactor/schema.json', import.meta.url);
 const [{ types }] = JSON.parse(readFileSync(schema_url, 'utf8'));
@@ -42,7 +42,7 @@ function check_value(value, described, path) {
         }
         assert.deepEqual(Object.keys(value).filter(name => !(name in properties)), [], path);
     } else {
-        assert.equal(typeof value, type === 'integer' ? 'number' : type, path);
+        assert.ok(type === 'integer' ? Number.isInteger(value) : typeof value === type, path + ' is ' + value);
         assert.ok(!values || values.includes(value), path + ' is ' + value);
     }
 }
@@ -68,6 +68,22 @@ test('the state is what the schema describes', async () => {
     assert.equal(result.top_folders.length, 1);
     assert.equal(result.failed.length, 1);
     for (const state of [idle, emptying, running, ...states]) {
+        check_value(data(state), { $ref: 'State' }, 'state');
+    }
+});
+
+test('a state that is stopping, and one with a scan that failed, are what the schema describes', async () => {
+    const accounts = [create_account('1', 'one', [create_folder('a://1'), create_folder('a://2')])];
+    const { api } = load_compactor(accounts);
+    await api.start({});
+    const stopping = await api.stop();
+    await wait_until_idle(api);
+    accounts.map = () => {
+        throw new Error('no accounts');
+    };
+    const failed = await api.scan();
+    assert.deepEqual([stopping.phase, failed.error], ['stopping', 'no accounts']);
+    for (const state of [stopping, failed]) {
         check_value(data(state), { $ref: 'State' }, 'state');
     }
 });
@@ -271,7 +287,12 @@ test('no listener to folders stays behind after a spam folder of Exchange was em
         getNewMessages: (nothing, listener) => listener.OnStopRunningUrl(null, 0),
         deleteMessages: (messages, nothing, storage, move, listener) => listener.onStopCopy(0),
     });
-    const { state, listeners } = await run([create_account('1', 'one', [junk], 'ews')], { empty_junk: true });
-    assert.equal(state.result.emptied_messages, 2);
-    assert.equal(listeners.size, 0);
+    const loaded = load_compactor([create_account('1', 'one', [junk], 'ews')]);
+    let added = 0;
+    const add = loaded.listeners.add.bind(loaded.listeners);
+    loaded.listeners.add = listener => add(listener) && ++added;
+    await loaded.api.start({ empty_junk: true });
+    assert.equal((await wait_until_idle(loaded.api)).result.emptied_messages, 2);
+    assert.ok(added > 0);
+    assert.equal(loaded.listeners.size, 0);
 });

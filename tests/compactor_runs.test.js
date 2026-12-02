@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor.js';
+import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor_stand_in.js';
 
 // the popup shows whatever comes last, and stayed on the running view when that was the answer to the start
 test('the start of a run is answered before its end is reported, also when there is nothing to do', async () => {

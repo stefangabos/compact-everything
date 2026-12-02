@@ -30,6 +30,20 @@ test('the ids the modules name are on the page', () => {
     assert.deepEqual(named.filter(id => !ids.includes(id)), []);
 });
 
+// every id put together in the modules is one of these, and the test below checks what they make
+test('the ids the modules put together are the ones known here', () => {
+    const put_together = new Set(all_matches(modules, /element\(((?!'\w+'\))[^)]+)\)/g));
+    put_together.delete('id');
+    assert.deepEqual([...put_together].sort(), [
+        "'empty_' + kind + '_count'",
+        "'empty_' + kind + '_option'",
+        "closed + '_button'",
+        "id + '_block'",
+        "page + '_back_button'",
+        "page + '_button'",
+    ]);
+});
+
 test('the ids the modules put together are on the page', () => {
     const put_together = [
         ...EMPTY_KINDS.flatMap(kind => ['empty_' + kind + '_option', 'empty_' + kind + '_count']),
@@ -40,7 +54,8 @@ test('the ids the modules put together are on the page', () => {
 });
 
 test('labels and descriptions are of elements on the page', () => {
-    const referred_to = all_matches(page, / (?:for|aria-labelledby)="([\w ]+)"/g).flatMap(list => list.split(' '));
+    const referred_to = all_matches(page, / (?:for|aria-labelledby|aria-describedby|aria-controls)="([\w ]+)"/g)
+        .flatMap(list => list.split(' '));
     assert.ok(referred_to.length > 5);
     assert.deepEqual(referred_to.filter(id => !ids.includes(id)), []);
 });
@@ -66,4 +81,5 @@ test('the styles and the script the page loads are there', () => {
     assert.deepEqual(imported.sort(), readdirSync(new URL('styles/', popup)).sort());
     assert.match(page, /<link rel="stylesheet" href="popup\.css">/);
     assert.match(page, /<script type="module" src="popup\.js"><\/script>/);
+    assert.ok(readdirSync(popup).includes('popup.js'));
 });

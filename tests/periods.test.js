@@ -47,7 +47,8 @@ test('days are whole days when summer time begins and ends', () => {
 });
 
 test('months go back over the new year, also from the last day of a month', () => {
-    const buckets = history_buckets([run(2025, 10, 31, 23)], HISTORY_PERIODS['6m'], new Date(2026, 2, 31, 12).getTime());
+    const now = new Date(2026, 2, 31, 12).getTime();
+    const buckets = history_buckets([run(2025, 10, 31, 23)], HISTORY_PERIODS['6m'], now);
     assert.deepEqual(buckets.map(bucket => bucket.start.getMonth()), [9, 10, 11, 0, 1, 2]);
     assert.deepEqual(buckets.map(bucket => bucket.run_count), [1, 0, 0, 0, 0, 0]);
 });

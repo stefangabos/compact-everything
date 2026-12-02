@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor.js';
+import { create_account, create_folder, folder_flags, load_compactor, wait_until_idle } from './compactor_stand_in.js';
 
 // an IMAP trash with the messages of the given UIDs, on a server that empties it in the given way; as in Thunderbird,
 // its counter is of no use after it was emptied
