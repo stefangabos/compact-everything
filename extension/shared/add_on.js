@@ -2,6 +2,11 @@
 
 export const HOMEPAGE_URL = messenger.runtime.getManifest().homepage_url;
 
+// the version that is installed
+export function installed_version() {
+    return messenger.runtime.getManifest().version;
+}
+
 // compares dotted version numbers part by part; a part like "3b1" compares by its number
 export function compare_versions(first, second) {
     const first_parts = String(first).split('.').map(part => parseInt(part, 10) || 0);

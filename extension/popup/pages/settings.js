@@ -1,6 +1,6 @@
 // the page of the settings
 
-import { HOMEPAGE_URL } from '../../shared/add_on.js';
+import { HOMEPAGE_URL, installed_version } from '../../shared/add_on.js';
 import { element, guarded, open_in_browser } from '../dom.js';
 import { drop_page_requests, open_only_page } from '../pages.js';
 import { are_settings_read, change_settings, current_settings, on_store, store_settings } from '../stored.js';
@@ -12,7 +12,7 @@ export function open_settings() {
     element('settings_error').hidden = are_settings_read();
     element('show_label_setting').checked = current_settings().show_label;
     show_schedule();
-    element('version_value').textContent = 'version ' + messenger.runtime.getManifest().version;
+    element('version_value').textContent = 'version ' + installed_version();
     open_only_page('settings');
 }
 

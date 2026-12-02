@@ -1,6 +1,6 @@
 // the page of the release notes, and the pill that offers them after an update
 
-import { HOMEPAGE_URL } from '../../shared/add_on.js';
+import { HOMEPAGE_URL, installed_version } from '../../shared/add_on.js';
 import { log_error } from '../../shared/log.js';
 import { parse_changelog, plain_text, versions_to_show } from '../changelog.js';
 import { create, element, guarded, open_in_browser } from '../dom.js';
@@ -54,7 +54,7 @@ export function offer_update_notes(notice) {
 async function notes_content(notice) {
     let versions = [];
     try {
-        versions = versions_to_show(await load_changelog(), notice || messenger.runtime.getManifest().version);
+        versions = versions_to_show(await load_changelog(), notice || installed_version());
     } catch (error) {
         log_error(error);
     }

@@ -1,6 +1,7 @@
 // the page of the history: what the runs of a period recovered, as a chart and as a list
 
 import { log_error } from '../../shared/log.js';
+import { with_defaults } from '../../shared/settings.js';
 import { latest_first, on_stored_change, stored_runs } from '../../shared/storage.js';
 import { date_part, format_date } from '../dates.js';
 import { create, element, guarded } from '../dom.js';
@@ -147,7 +148,7 @@ function no_runs_text(stored, period_name) {
 async function render_history() {
     const stored = await read_storage('history');
     const { history_range } = current_settings();
-    const period_key = HISTORY_PERIODS[history_range] ? history_range : '12m';
+    const period_key = HISTORY_PERIODS[history_range] ? history_range : with_defaults().history_range;
     const period = HISTORY_PERIODS[period_key];
     element('history_range').value = period_key;
     const period_name = element('history_range').selectedOptions[0].textContent;
