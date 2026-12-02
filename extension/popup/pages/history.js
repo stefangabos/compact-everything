@@ -7,7 +7,7 @@ import { create, element, guarded } from '../dom.js';
 import { format_bytes, format_count } from '../format.js';
 import { fill_list } from '../lists.js';
 import { open_only_page, request_page, top_page } from '../pages.js';
-import { bucket_label, bucket_name, history_buckets, HISTORY_RANGES } from '../periods.js';
+import { bucket_label, bucket_name, history_buckets, HISTORY_RANGES, recovered_total } from '../periods.js';
 import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_box.js';
 import { change_settings, current_settings, read_storage, store_settings } from '../stored.js';
 
@@ -108,8 +108,7 @@ function fit_month_labels() {
 }
 
 function render_totals(runs) {
-    const recovered = runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
-    element('history_recovered').textContent = format_bytes(recovered);
+    element('history_recovered').textContent = format_bytes(recovered_total(runs));
     element('history_label').textContent = 'recovered in ' + format_count(runs.length, 'run');
 }
 

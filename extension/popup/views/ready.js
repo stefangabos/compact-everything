@@ -63,17 +63,19 @@ function render_error(error) {
     }
 }
 
+function last_run_text({ finished_at, recovered_bytes, emptied_messages, stopped }) {
+    const parts = ['last run ' + format_date(finished_at) + ' - ' + format_bytes(recovered_bytes) + ' recovered'];
+    if (emptied_messages) {
+        parts.push(format_count(emptied_messages, 'message') + ' emptied');
+    }
+    return parts.join(', ') + (stopped ? ' (stopped early)' : '');
+}
+
 function render_last_run() {
     const last_result = current_last_result();
     element('last_run').hidden = !last_result;
     if (last_result) {
-        element('last_run').textContent =
-            'last run ' + format_date(last_result.finished_at) + ' - ' +
-            format_bytes(last_result.recovered_bytes) + ' recovered' +
-            (last_result.emptied_messages
-                ? ', ' + format_count(last_result.emptied_messages, 'message') + ' emptied'
-                : '') +
-            (last_result.stopped ? ' (stopped early)' : '');
+        element('last_run').textContent = last_run_text(last_result);
     }
 }
 

@@ -8,19 +8,25 @@ import { add_scroll_thumb, show_from_top, update_scroll_box } from '../scroll_bo
 import { scan } from '../state.js';
 import { reload_last_result } from '../stored.js';
 
+// what a run did: what it emptied, on a line of its own, then the folders, how long it took and what got smaller
+function run_detail(result) {
+    const lines = [];
+    if (result.emptied_kinds.length) {
+        const emptied = format_count(result.emptied_messages, 'message');
+        lines.push('emptied ' + emptied + ' from ' + empty_kinds_text(result.emptied_kinds));
+    }
+    const shrunk = result.shrunk_count === 0
+        ? 'nothing was left to compact'
+        : result.shrunk_count.toLocaleString() + ' got smaller';
+    const duration = format_duration(result.finished_at - result.started_at);
+    lines.push(format_count(result.folder_count, 'folder') + ' processed in ' + duration + ', ' + shrunk);
+    return lines.join('\n');
+}
+
 function render_total(result) {
     element('done_label').textContent = result.stopped ? 'recovered before stopping' : 'recovered';
     element('done_recovered').textContent = format_bytes(result.recovered_bytes);
-    element('done_detail').textContent =
-        (result.emptied_kinds.length
-            ? 'emptied ' + format_count(result.emptied_messages, 'message') + ' from ' +
-              empty_kinds_text(result.emptied_kinds) + '\n'
-            : '') +
-        format_count(result.folder_count, 'folder') + ' processed in ' +
-        format_duration(result.finished_at - result.started_at) + ', ' +
-        (result.shrunk_count === 0
-            ? 'nothing was left to compact'
-            : result.shrunk_count.toLocaleString() + ' got smaller');
+    element('done_detail').textContent = run_detail(result);
 }
 
 // a list of gains, whose rows are shown with the given name or folder

@@ -25,6 +25,11 @@ const LABELS = {
     },
 };
 
+// what runs recovered together; a run of an older version without an amount recovered nothing
+export function recovered_total(runs) {
+    return runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0);
+}
+
 // one entry per day or calendar month of the period, oldest first, with what its runs recovered
 export function history_buckets(history, range, now) {
     const today = new Date(now);
@@ -43,7 +48,7 @@ export function history_buckets(history, range, now) {
             start,
             current: back === 0,
             run_count: runs.length,
-            recovered_bytes: runs.reduce((total, entry) => total + (entry.recovered_bytes || 0), 0),
+            recovered_bytes: recovered_total(runs),
         });
     }
     return buckets;
