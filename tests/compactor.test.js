@@ -181,6 +181,7 @@ test('a spam folder in the trash is emptied with it, and counted once', async ()
     assert.equal(result.failed_count, 0);
     assert.equal(result.emptied_messages, 3);
     assert.equal(result.emptied_bytes, 6000);
+    assert.deepEqual(Array.from(result.emptied_kinds), ['trash', 'junk']);
 });
 
 test('a spam folder that is gone for another reason is a failure', async () => {

@@ -739,15 +739,17 @@ async function run_emptying() {
             .catch(error => ({ status: error_text(error), message_count: 0 }));
         emptying.done++;
         emptying.emptied_messages += outcome.message_count;
-        if (outcome.status === Cr.NS_OK || outcome.message_count > 0) {
+        // a folder below one that was emptied is gone with it, and counts as emptied
+        const is_gone_with_another = outcome.status === 'missing' &&
+            emptied_targets.some(({ tree_uris }) => tree_uris.includes(target.uri));
+        const is_emptied = outcome.status === Cr.NS_OK || is_gone_with_another;
+        if (is_emptied || outcome.message_count > 0) {
             emptying.emptied_kinds.add(kind);
         }
-        // a folder below one that was emptied is gone with it
-        const is_below_emptied = emptied_targets.some(({ tree_uris }) => tree_uris.includes(target.uri));
         if (outcome.status === Cr.NS_OK || outcome.status === 'kept') {
             emptied_targets.push(target);
         }
-        if (outcome.status !== Cr.NS_OK && !(outcome.status === 'missing' && is_below_emptied)) {
+        if (!is_emptied) {
             emptying.failed_count++;
             record_failure(target, 'not emptied: ' + status_text(outcome.status, EMPTY_TIMEOUT_MS));
         }
